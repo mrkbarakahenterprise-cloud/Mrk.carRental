@@ -1,0 +1,61 @@
+// Fungsi bersama untuk laman pelanggan dan panel staf
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS = ['Kompak','Sedan','MPV','SUV','Pikap','Van'];
+const ST = {tersedia:'Tersedia', disewa:'Disewa', servis:'Dalam servis'};
+const PAY = ['Dibayar','Deposit','Belum bayar'];
+
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today = () => ymd(new Date());
+const fmtD = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return d+'/'+m+'/'+y; };
+const pd = s => { const [y,m,d] = (s||'').split('-').map(Number); return new Date(y||2000,(m||1)-1,d||1); };
+const addDays = (s,n) => { const d = pd(s); d.setDate(d.getDate()+n); return ymd(d); };
+const nDays = (a,b) => Math.max(1, Math.round((pd(b)-pd(a))/864e5));
+const rm = n => 'RM' + Number(n||0).toLocaleString('en-MY',{maximumFractionDigits:2});
+const km = n => Number(n||0).toLocaleString('en-MY') + ' km';
+const carLbl = c => c ? `${c.brand} ${c.name} (${c.plate})` : '';
+const byName = (a,b) => (a.brand+a.name).localeCompare(b.brand+b.name);
+const waNum = s => String(s||'').replace(/\D/g,'');
+
+function toast(t){
+  const e = $('toast'); if(!e) return;
+  e.textContent = t; e.classList.remove('hide');
+  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 2600);
+}
+
+// Lakaran kereta ikut kategori & warna
+function carSvg(cat, color){
+  const c = /^#[0-9a-f]{6}$/i.test(color||'') ? color : '#888';
+  const tall = cat==='MPV'||cat==='Van'||cat==='SUV', pick = cat==='Pikap';
+  const roof = tall ? 'M70 58 Q80 22 120 20 H230 Q262 22 280 58' : pick ? 'M90 58 Q100 28 130 26 H190 Q205 28 212 58' : 'M85 58 Q110 26 150 24 H210 Q245 26 265 58';
+  const w1 = tall ? 'M88 56 Q95 32 122 30 H175 V56Z' : pick ? 'M100 56 Q108 34 132 32 H170 V56Z' : 'M102 56 Q120 34 152 32 H178 V56Z';
+  const w2 = tall ? 'M184 56 V30 H228 Q252 32 266 56Z' : pick ? 'M176 56 V32 H190 Q200 34 204 56Z' : 'M186 56 V32 H208 Q238 34 252 56Z';
+  return `<svg viewBox="0 0 360 150" aria-hidden="true">
+  <ellipse cx="180" cy="132" rx="150" ry="8" fill="#000" opacity=".12"/>
+  <path d="${roof}" fill="${c}"/><path d="${roof}" fill="#fff" opacity=".1"/>
+  <path d="${w1}" fill="#bfe0f2" opacity=".85"/><path d="${w2}" fill="#bfe0f2" opacity=".85"/>
+  <rect x="26" y="56" width="308" height="52" rx="18" fill="${c}"/>
+  <rect x="26" y="56" width="308" height="14" rx="7" fill="#fff" opacity=".18"/>
+  <rect x="26" y="92" width="308" height="16" rx="8" fill="#000" opacity=".18"/>
+  <rect x="318" y="70" width="14" height="10" rx="3" fill="#ffd66b"/><rect x="28" y="70" width="12" height="10" rx="3" fill="#e2312a"/>
+  ${[90,270].map(x => `<circle cx="${x}" cy="108" r="24" fill="#1b1b1b"/><circle cx="${x}" cy="108" r="11" fill="#c9c9c9"/><circle cx="${x}" cy="108" r="4" fill="#555"/>`).join('')}
+  </svg>`;
+}
+
+// Label sel jadual untuk paparan telefon
+new MutationObserver(() => {
+  for (const c of document.querySelectorAll('.stack td:not([data-l])')) {
+    let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan;
+    c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || '';
+  }
+}).observe(document, {childList:true, subtree:true});
+
+// Sambungan Supabase
+const CONFIG_OK = window.SUPABASE_URL && !/XXXX/.test(window.SUPABASE_URL) && window.SUPABASE_ANON_KEY && !/ISI_/.test(window.SUPABASE_ANON_KEY);
+const sb = CONFIG_OK ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
+function configNotice(){
+  if (CONFIG_OK) return;
+  const n = document.createElement('div'); n.className = 'notice';
+  n.textContent = 'Supabase belum disambung. Isi SUPABASE_URL dan SUPABASE_ANON_KEY dalam js/config.js (lihat README.md).';
+  document.body.prepend(n);
+}

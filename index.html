@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sewa Kereta</title>
+<meta name="description" content="Sewa kereta harian. Lihat kereta yang tersedia, pilih tarikh dan tempah terus melalui WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#"><b>KL</b><span class="bName">Sewa Kereta</span></a>
+  <nav class="tabs"><a href="#kereta">Kereta</a><a href="#cara">Cara tempah</a><a href="#hubungi">Hubungi</a></nav>
+</div></header>
+
+<main>
+  <section class="band hero"><div class="wrap heroG">
+    <div>
+      <h1>Sewa kereta mudah, harga jelas setiap hari</h1>
+      <p id="hTag">Lihat kereta yang tersedia sekarang, pilih tarikh, dan tempah terus melalui WhatsApp.</p>
+      <div class="row"><a class="btn pri" href="#kereta">Lihat kereta tersedia</a><a class="btn hide" id="heroWa" target="_blank" rel="noopener">WhatsApp kami</a></div>
+      <ul class="facts" id="hFacts"></ul>
+    </div>
+    <div class="heroPic" id="heroPic"></div>
+  </div></section>
+
+  <section class="band searchBand" id="kereta"><div class="wrap">
+    <h2 class="sec">Cari kereta</h2>
+    <form class="search" id="sForm">
+      <div class="f q"><label for="sQ">Model atau jenama</label><input id="sQ" type="search" placeholder="Contoh: Myvi, Vios, Alza"></div>
+      <div class="f"><label for="sDate">Tarikh ambil</label><input id="sDate" type="date"></div>
+      <div class="f"><label for="sTrans">Transmisi</label><select id="sTrans"><option value="">Semua</option><option>Auto</option><option>Manual</option></select></div>
+      <div class="f"><label for="sSeats">Tempat duduk</label><select id="sSeats"><option value="0">Semua</option><option value="5">5+</option><option value="7">7+</option><option value="10">10+</option></select></div>
+      <div class="f"><label for="sMax">Harga maks / hari</label><select id="sMax"><option value="0">Semua</option><option>100</option><option>150</option><option>200</option><option>300</option></select></div>
+      <button class="btn dark" type="reset">Set semula</button>
+    </form>
+    <div class="chips" id="cats"></div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="bar">
+      <h2 id="count">Memuatkan…</h2>
+      <div class="f"><label for="sSort">Susun</label><select id="sSort"><option value="price">Harga: rendah ke tinggi</option><option value="-price">Harga: tinggi ke rendah</option><option value="name">Nama</option></select></div>
+    </div>
+    <label class="small chk" style="margin-bottom:14px"><input type="checkbox" id="sOnly" checked> Tunjuk kereta tersedia sahaja</label>
+    <div class="grid" id="list"></div>
+  </div></section>
+
+  <section class="band" id="cara"><div class="wrap">
+    <h2 class="sec">Cara tempah</h2>
+    <div class="steps">
+      <div class="step"><b>Pilih tarikh dan kereta</b><p>Masukkan tarikh ambil untuk lihat kereta yang tersedia pada hari itu.</p></div>
+      <div class="step"><b>Hantar WhatsApp</b><p>Tekan “Tempah via WhatsApp”. Mesej dengan model, plat dan tarikh sudah siap ditulis.</p></div>
+      <div class="step"><b>Sahkan dan ambil</b><p>Staf sahkan ketersediaan dan deposit, kemudian kereta sedia untuk diambil.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band hero" id="hubungi"><div class="wrap">
+    <h2 class="sec">Hubungi kami</h2>
+    <div class="contact" id="contact"></div>
+  </div></section>
+</main>
+<footer class="foot"><div class="wrap">© <span id="yr"></span> <span class="bName">Sewa Kereta</span> · <a href="admin.html">Staf</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/public.js"></script>
+</body>
+</html>

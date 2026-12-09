@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel Staf · Sewa Kereta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top staffTop"><div class="wrap">
+  <a class="logo" href="#armada"><b>STAF</b><span class="bName">Sewa Kereta</span></a>
+  <nav class="tabs hide" id="nav"><a href="#armada">Armada</a><a href="#jualan">Jualan</a><a href="#mileage">Mileage</a><a href="index.html" target="_blank">Laman pelanggan</a><button type="button" id="logout">Log keluar</button></nav>
+</div></header>
+
+<!-- Log masuk -->
+<form class="login hide" id="loginForm">
+  <h1>Log masuk staf</h1>
+  <div class="f"><label for="lEmail">Emel</label><input id="lEmail" type="email" autocomplete="username" required></div>
+  <div class="f"><label for="lPass">Kata laluan</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+  <button class="btn pri" type="submit" id="lBtn">Log masuk</button>
+  <p class="small" id="lMsg">Akaun staf dicipta oleh pemilik di Supabase.</p>
+</form>
+
+<main id="app" class="hide"><section class="band"><div class="wrap">
+
+  <!-- ARMADA -->
+  <div id="pArmada">
+    <div class="bar"><h2>Pengurusan armada</h2><button class="btn pri" id="addBtn">+ Tambah kereta</button></div>
+    <div class="alerts" id="alerts"></div>
+    <div class="stats" id="stats"></div>
+    <div class="f" style="max-width:360px;margin-bottom:10px"><label for="aQ">Cari dalam armada</label><input id="aQ" type="search" placeholder="Nama atau plat"></div>
+    <table class="stack"><thead><tr><th>Kereta</th><th>Plat</th><th>Kategori</th><th class="num">RM/hari</th><th>Status</th><th>Ada semula</th><th></th></tr></thead><tbody id="aBody"></tbody></table>
+    <form class="settings" id="cfgForm">
+      <div class="f"><label for="cName">Nama syarikat</label><input id="cName"></div>
+      <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
+      <div class="f"><label for="cAddr">Alamat / lokasi ambil</label><input id="cAddr"></div>
+      <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
+      <button class="btn dark" type="submit">Simpan maklumat syarikat</button>
+    </form>
+  </div>
+
+  <!-- JUALAN -->
+  <div id="pJualan" class="hide">
+    <div class="bar"><h2>Rekod jualan</h2>
+      <div class="row"><div class="f"><label for="jMonth">Bulan</label><input type="month" id="jMonth"></div><button class="btn" id="jCsv">Muat turun CSV</button><button class="btn pri" id="jAdd">+ Rekod sewaan</button></div></div>
+    <div class="stats" id="jStats"></div>
+    <h3 class="h">Hasil ikut kereta</h3><div class="bars" id="jBars"></div>
+    <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Pelanggan</th><th class="num">Hari</th><th class="num">Jumlah (RM)</th><th>Bayaran</th><th></th></tr></thead><tbody id="jBody"></tbody></table>
+  </div>
+
+  <!-- MILEAGE -->
+  <div id="pMil" class="hide">
+    <div class="bar"><h2>Rekod mileage</h2>
+      <div class="row"><div class="f"><label for="mCarF">Tapis kereta</label><select id="mCarF"></select></div><button class="btn" id="mCsv">Muat turun CSV</button><button class="btn pri" id="mAdd">+ Rekod mileage</button></div></div>
+    <div class="odo" id="mCards"></div>
+    <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Jenis</th><th class="num">Odometer</th><th class="num">Jarak</th><th>Nota</th><th></th></tr></thead><tbody id="mBody"></tbody></table>
+  </div>
+
+</div></section></main>
+
+<!-- Borang kereta -->
+<div class="ov hide" id="ov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <h3 id="mTitle">Tambah kereta</h3>
+  <form id="mForm" class="fgrid">
+    <div class="f"><label for="f_brand">Jenama</label><input id="f_brand" required placeholder="Perodua"></div>
+    <div class="f"><label for="f_name">Model</label><input id="f_name" required placeholder="Myvi 1.5 AV"></div>
+    <div class="f"><label for="f_plate">No. plat</label><input id="f_plate" required placeholder="VKA 1234"></div>
+    <div class="f"><label for="f_year">Tahun</label><input id="f_year" type="number" min="2000" max="2035"></div>
+    <div class="f"><label for="f_category">Kategori</label><select id="f_category"></select></div>
+    <div class="f"><label for="f_transmission">Transmisi</label><select id="f_transmission"><option>Auto</option><option>Manual</option></select></div>
+    <div class="f"><label for="f_seats">Tempat duduk</label><input id="f_seats" type="number" min="2" max="15" value="5"></div>
+    <div class="f"><label for="f_fuel">Bahan api</label><select id="f_fuel"><option>Petrol</option><option>Diesel</option><option>Hibrid</option><option>Elektrik</option></select></div>
+    <div class="f"><label for="f_price">Harga sehari (RM)</label><input id="f_price" type="number" min="0" step="1" required></div>
+    <div class="f"><label for="f_deposit">Deposit (RM)</label><input id="f_deposit" type="number" min="0" step="1"></div>
+    <div class="f"><label for="f_status">Status</label><select id="f_status"><option value="tersedia">Tersedia</option><option value="disewa">Disewa</option><option value="servis">Servis</option></select></div>
+    <div class="f"><label for="f_available_from">Ada semula pada</label><input id="f_available_from" type="date"></div>
+    <div class="f"><label for="f_color">Warna kereta</label><input id="f_color" type="color" value="#c0392b"></div>
+    <div class="f"><label for="f_location">Cawangan</label><input id="f_location" placeholder="Shah Alam"></div>
+    <div class="f"><label for="f_odometer">Odometer semasa (km)</label><input id="f_odometer" type="number" min="0"></div>
+    <div class="f"><label for="f_next_service_km">Servis seterusnya pada (km)</label><input id="f_next_service_km" type="number" min="0"></div>
+    <div class="f"><label for="f_road_tax_expiry">Tamat cukai jalan</label><input id="f_road_tax_expiry" type="date"></div>
+    <div class="f"><label for="f_insurance_expiry">Tamat insurans</label><input id="f_insurance_expiry" type="date"></div>
+    <div class="f full"><label for="f_notes">Nota untuk pelanggan</label><textarea id="f_notes" placeholder="Contoh: termasuk insurans asas, had 300km sehari"></textarea></div>
+  </form>
+  <div class="mfoot"><button class="btn" type="button" data-close="ov">Batal</button><button class="btn pri" type="button" id="mSave">Simpan</button></div>
+</div></div>
+
+<!-- Borang sewaan -->
+<div class="ov hide" id="sov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <h3 id="sTitle">Rekod sewaan</h3>
+  <form id="sfForm" class="fgrid">
+    <div class="f full"><label for="jCar">Kereta</label><select id="jCar" required></select></div>
+    <div class="f"><label for="jCust">Nama pelanggan</label><input id="jCust" required></div>
+    <div class="f"><label for="jPhone">No. telefon</label><input id="jPhone" inputmode="tel"></div>
+    <div class="f"><label for="jStart">Tarikh ambil</label><input id="jStart" type="date" required></div>
+    <div class="f"><label for="jEnd">Tarikh pulang</label><input id="jEnd" type="date" required></div>
+    <div class="f"><label for="jRate">Harga sehari (RM)</label><input id="jRate" type="number" min="0" step="1" required></div>
+    <div class="f"><label for="jExtra">Caj tambahan (RM)</label><input id="jExtra" type="number" min="0" step="1" value="0"></div>
+    <div class="f"><label for="jDisc">Diskaun (RM)</label><input id="jDisc" type="number" min="0" step="1" value="0"></div>
+    <div class="f"><label for="jPay">Status bayaran</label><select id="jPay"><option>Dibayar</option><option>Deposit</option><option>Belum bayar</option></select></div>
+    <div class="f"><label for="jMethod">Kaedah bayaran</label><select id="jMethod"><option>Tunai</option><option>Pindahan bank</option><option>DuitNow QR</option><option>Kad</option></select></div>
+    <div class="f full"><label for="jNotes">Nota</label><textarea id="jNotes" placeholder="Contoh: caj tambahan untuk penghantaran ke KLIA"></textarea></div>
+    <div class="full total" id="jTotal"></div>
+    <label class="full chk"><input type="checkbox" id="jMark" checked> Tukar status kereta kepada “Disewa” sehingga tarikh pulang</label>
+  </form>
+  <div class="mfoot"><button class="btn" type="button" data-close="sov">Batal</button><button class="btn pri" type="button" id="jSave">Simpan</button></div>
+</div></div>
+
+<!-- Borang mileage -->
+<div class="ov hide" id="kov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="kTitle">
+  <h3 id="kTitle">Rekod mileage</h3>
+  <form id="kForm" class="fgrid">
+    <div class="f full"><label for="kCar">Kereta</label><select id="kCar" required></select></div>
+    <div class="f"><label for="kDate">Tarikh</label><input id="kDate" type="date" required></div>
+    <div class="f"><label for="kType">Jenis</label><select id="kType"><option>Pulang sewa</option><option>Ambil sewa</option><option>Servis</option><option>Semakan biasa</option></select></div>
+    <div class="f"><label for="kOdo">Bacaan odometer (km)</label><input id="kOdo" type="number" min="0" required></div>
+    <div class="f"><label for="kFuel">Paras minyak</label><select id="kFuel"><option value="">—</option><option>Penuh</option><option>3/4</option><option>1/2</option><option>1/4</option><option>Rendah</option></select></div>
+    <div class="f full hide" id="kNextWrap"><label for="kNext">Servis seterusnya pada (km)</label><input id="kNext" type="number" min="0"></div>
+    <div class="f full"><label for="kNotes">Nota / kerosakan</label><textarea id="kNotes" placeholder="Contoh: calar kecil di pintu kiri"></textarea></div>
+    <div class="full small" id="kHint"></div>
+  </form>
+  <div class="mfoot"><button class="btn" type="button" data-close="kov">Batal</button><button class="btn pri" type="button" id="kSave">Simpan</button></div>
+</div></div>
+
+<!-- Pengesahan padam -->
+<div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
+  <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="cov">Batal</button><button class="btn pri" type="button" id="cYes">Ya, padam</button></div>
+</div></div>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+/* Sewa Kereta — gaya bersama (laman pelanggan & panel staf)
+   Idea: plat nombor & tag kunci kereta sewa. Putih, hitam plat, merah isyarat. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--soft:light-dark(#f3f3f1,#1d1f21);--ink:light-dark(#141414,#f1f1ee);--mute:light-dark(#5e5e5a,#a7a7a2);--line:light-dark(#dcdcd7,#33363a);--red:#e2312a;--plate:#111;--ok:light-dark(#127a3d,#4fd48a);--warn:light-dark(#a35a00,#ffb44d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.dark{background:var(--plate);color:#fff;border-color:var(--plate)}
+.hide{display:none!important}
+.small{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.top{background:var(--plate);color:#fff;padding:12px max(5vw,16px);position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Barlow Condensed";font-size:26px;font-weight:700;color:#fff;text-decoration:none}
+.logo b{background:#fff;color:#111;border-radius:5px;padding:0 8px;font-size:20px}
+.tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tabs a,.tabs button{color:#fff;background:none;border:0;text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tabs [aria-current]{background:var(--red)}
+.staffTop{background:#22303c}
+
+/* borang */
+.f label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.f textarea{min-height:70px;padding:10px 12px}.f input[type=color]{padding:4px}
+
+/* laman pelanggan */
+.hero{background:var(--soft)}
+.heroG{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{margin:10px 0 18px;color:var(--mute);max-width:60ch}
+.heroPic svg{width:100%;height:auto}
+@media(max-width:760px){.heroG{grid-template-columns:1fr}}
+.facts{list-style:none;padding:0;margin:22px 0 0;display:flex;gap:10px 28px;flex-wrap:wrap}
+.facts li{color:var(--mute);font-size:14px}.facts b{display:block;color:var(--ink);font:700 32px/1 "Barlow Condensed"}
+.sec{font-size:clamp(28px,4vw,40px);margin-bottom:16px}
+.searchBand{border-bottom:1px solid var(--line)}
+.search{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
+@media(max-width:900px){.search{grid-template-columns:repeat(2,minmax(0,1fr))}.search .q{grid-column:1/-1}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.bar h2{font-size:clamp(28px,4vw,40px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.pic{background:var(--soft);aspect-ratio:16/8;position:relative;display:grid;place-items:center}
+.pic svg{width:86%;height:auto}
+.badge{position:absolute;top:10px;left:10px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg)}
+.badge.tersedia{color:var(--ok)}.badge.disewa{color:var(--red)}.badge.servis{color:var(--warn)}
+.plate{position:absolute;right:10px;bottom:10px;background:var(--plate);color:#fff;font:700 15px/1 "Barlow Condensed";letter-spacing:1.5px;padding:5px 9px;border-radius:4px;border:2px solid #444}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:24px}
+.specs{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mute);font-size:14px}
+.price{display:flex;align-items:baseline;gap:6px;margin-top:auto;flex-wrap:wrap}
+.price strong{font:700 30px/1 "Barlow Condensed";white-space:nowrap}
+.price span{color:var(--mute);font-size:14px;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+.book{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--red);color:#fff;text-decoration:none;font-weight:700}
+.book.off{background:var(--soft);color:var(--mute);pointer-events:none}
+.empty{padding:40px 20px;text-align:center;border:2px dashed var(--line);border-radius:16px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.step{background:var(--soft);border-radius:14px;padding:18px;border-top:4px solid var(--red)}
+.step b{font:700 22px/1.1 "Barlow Condensed"}.step p{margin:6px 0 0;color:var(--mute)}
+@media(max-width:700px){.steps{grid-template-columns:1fr}}
+.contact{padding:18px;border-radius:14px;background:var(--bg);display:flex;gap:14px 32px;flex-wrap:wrap}
+.contact b{display:block;font-size:13px;color:var(--mute)}.contact a{color:inherit}
+.foot{padding:20px max(5vw,16px);background:var(--plate);color:#bbb;font-size:14px}.foot a{color:#fff}
+.notice{background:#fff3cd;color:#5c4200;padding:12px max(5vw,16px);font-size:14px}
+
+/* panel staf */
+.login{max-width:420px;margin:8vh auto;padding:24px;border:1px solid var(--line);border-radius:16px;display:grid;gap:12px}
+.login h1{font-size:34px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+.stat{background:var(--soft);border-radius:12px;padding:14px}.stat b{display:block;font:700 30px/1.05 "Barlow Condensed"}
+.stat.g b{color:var(--ok)}.stat.r b{color:var(--red)}.stat.y b{color:var(--warn)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+td select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.acts button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.acts .del{color:var(--red)}
+.settings{margin-top:28px;padding:18px;border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+@media(max-width:800px){.settings{grid-template-columns:1fr}}
+.alerts{display:grid;gap:8px;margin-bottom:18px}
+.alert{padding:10px 14px;border-radius:10px;background:var(--soft);border-left:4px solid var(--warn)}.alert.bad{border-color:var(--red)}
+.h{font-size:24px;margin:6px 0 10px}
+.bars{display:grid;gap:8px;margin-bottom:26px}
+.brow{display:grid;grid-template-columns:minmax(0,220px) 1fr auto;gap:10px;align-items:center;font-size:14px}
+.btrack{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin:6px 0}.btrack i{display:block;height:100%;background:var(--red);border-radius:6px}
+.brow b{white-space:nowrap;text-align:right}
+@media(max-width:520px){.brow{grid-template-columns:1fr auto}.brow .btrack{grid-column:1/-1;grid-row:2}}
+.odo{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:24px}
+.oc{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.oc b{font:700 28px/1.1 "Barlow Condensed";white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:50}
+.modal{background:var(--bg);border-radius:16px;padding:20px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.modal h3{font-size:28px;margin-bottom:12px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fgrid .full{grid-column:1/-1}
+@media(max-width:520px){.fgrid{grid-template-columns:1fr}}
+.mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.warnbox{background:var(--soft);border-left:4px solid var(--red);padding:12px;border-radius:8px}
+.total{font:700 24px/1.15 "Barlow Condensed";padding:10px 12px;background:var(--soft);border-radius:10px}
+.chk{display:flex;gap:8px;align-items:center}.chk input{width:20px;height:20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;z-index:60}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack .acts{justify-content:flex-start}}

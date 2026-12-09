@@ -1,0 +1,150 @@
+-- =========================================================
+-- Sewa Kereta — skema Supabase
+-- Jalankan sekali di Supabase: SQL Editor > New query > Run
+-- =========================================================
+
+-- ---------- Jadual ----------
+create table if not exists public.staff (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  name text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.settings (
+  id int primary key default 1 check (id = 1),
+  name text default 'Sewa Kereta',
+  whatsapp text default '',
+  address text default '',
+  tagline text default ''
+);
+
+create table if not exists public.cars (
+  id uuid primary key default gen_random_uuid(),
+  brand text not null,
+  name text not null,
+  plate text not null unique,
+  year int,
+  category text not null default 'Kompak'
+    check (category in ('Kompak','Sedan','MPV','SUV','Pikap','Van')),
+  transmission text not null default 'Auto' check (transmission in ('Auto','Manual')),
+  seats int not null default 5,
+  fuel text not null default 'Petrol',
+  price numeric(10,2) not null default 0,
+  deposit numeric(10,2),
+  status text not null default 'tersedia' check (status in ('tersedia','disewa','servis')),
+  available_from date,
+  color text default '#c0392b',
+  location text,
+  notes text,
+  odometer int,
+  next_service_km int,
+  road_tax_expiry date,
+  insurance_expiry date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.sales (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid references public.cars(id) on delete set null,
+  car_label text not null,
+  customer text not null,
+  phone text,
+  start_date date not null,
+  end_date date not null,
+  days int not null,
+  rate numeric(10,2) not null,
+  extra numeric(10,2) not null default 0,
+  discount numeric(10,2) not null default 0,
+  total numeric(10,2) not null,
+  payment text not null default 'Dibayar' check (payment in ('Dibayar','Deposit','Belum bayar')),
+  method text,
+  notes text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.mileage (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid references public.cars(id) on delete set null,
+  car_label text not null,
+  date date not null,
+  type text not null,
+  odometer int not null,
+  fuel text,
+  notes text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists sales_start_idx on public.sales(start_date);
+create index if not exists mileage_car_idx on public.mileage(car_id, odometer);
+
+-- updated_at automatik
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at = now(); return new; end $$;
+drop trigger if exists cars_touch on public.cars;
+create trigger cars_touch before update on public.cars
+  for each row execute function public.touch_updated_at();
+
+-- ---------- Siapa staf ----------
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.staff where user_id = auth.uid());
+$$;
+
+-- ---------- Keselamatan (RLS) ----------
+alter table public.staff    enable row level security;
+alter table public.settings enable row level security;
+alter table public.cars     enable row level security;
+alter table public.sales    enable row level security;
+alter table public.mileage  enable row level security;
+
+-- staf: setiap orang hanya boleh semak rekod dirinya
+drop policy if exists staff_self on public.staff;
+create policy staff_self on public.staff for select using (user_id = auth.uid());
+
+-- settings & cars: semua orang boleh baca, staf sahaja boleh ubah
+drop policy if exists settings_read on public.settings;
+create policy settings_read on public.settings for select using (true);
+drop policy if exists settings_write on public.settings;
+create policy settings_write on public.settings for all using (public.is_staff()) with check (public.is_staff());
+
+drop policy if exists cars_read on public.cars;
+create policy cars_read on public.cars for select using (true);
+drop policy if exists cars_write on public.cars;
+create policy cars_write on public.cars for all using (public.is_staff()) with check (public.is_staff());
+
+-- jualan & mileage: staf sahaja (data pelanggan tidak boleh dibaca orang awam)
+drop policy if exists sales_staff on public.sales;
+create policy sales_staff on public.sales for all using (public.is_staff()) with check (public.is_staff());
+drop policy if exists mileage_staff on public.mileage;
+create policy mileage_staff on public.mileage for all using (public.is_staff()) with check (public.is_staff());
+
+-- ---------- Realtime: laman pelanggan dikemas kini serta-merta ----------
+do $$ begin
+  alter publication supabase_realtime add table public.cars;
+exception when duplicate_object then null; end $$;
+
+-- ---------- Data permulaan (contoh — ubah atau padam) ----------
+insert into public.settings (id, name, whatsapp, address, tagline)
+values (1, 'KL Sewa Kereta', '60123456789', 'Seksyen 13, Shah Alam, Selangor', '')
+on conflict (id) do nothing;
+
+insert into public.cars (brand,name,plate,year,category,transmission,seats,fuel,price,deposit,status,available_from,color,location,notes,odometer,next_service_km,road_tax_expiry,insurance_expiry) values
+('Perodua','Axia 1.0 G','VKA 2381',2023,'Kompak','Auto',5,'Petrol',90,100,'tersedia',null,'#c0392b','Shah Alam','Jimat minyak, sesuai dalam bandar',18420,20000,'2027-03-15','2027-03-15'),
+('Perodua','Myvi 1.5 AV','VKB 7712',2024,'Kompak','Auto',5,'Petrol',120,150,'tersedia',null,'#1f6fd1','Shah Alam',null,9650,10000,'2026-12-28','2026-12-28'),
+('Perodua','Bezza 1.3 X','WC 5560 K',2022,'Sedan','Auto',5,'Petrol',100,150,'disewa','2026-12-14','#8a8f96','Petaling Jaya',null,41200,50000,'2027-06-02','2027-06-02'),
+('Honda','City 1.5 V','VMH 4021',2024,'Sedan','Auto',5,'Petrol',180,200,'tersedia',null,'#f2f2f0','Shah Alam','Termasuk insurans asas',12880,20000,'2027-08-10','2027-08-10'),
+('Toyota','Vios 1.5 G','VJT 8834',2023,'Sedan','Auto',5,'Petrol',170,200,'servis','2026-12-11','#2b2b2b','Petaling Jaya',null,30010,40000,'2027-04-21','2027-04-21'),
+('Perodua','Alza 1.5 AV','VNA 1209',2024,'MPV','Auto',7,'Petrol',200,250,'tersedia',null,'#7a1f2b','Shah Alam','Sesuai untuk keluarga balik kampung',15300,20000,'2027-09-01','2027-09-01'),
+('Proton','X50 1.5T Premium','VPX 3345',2024,'SUV','Auto',5,'Petrol',230,300,'disewa','2026-12-20','#16595a','Petaling Jaya',null,22750,30000,'2027-05-30','2027-05-30'),
+('Toyota','Hilux 2.4 Double Cab','VHL 6620',2022,'Pikap','Manual',5,'Diesel',250,400,'tersedia',null,'#d9d9d4','Shah Alam',null,68900,70000,'2027-02-14','2027-02-14'),
+('Hyundai','Starex 2.5 CRDi','WD 9017 S',2021,'Van','Auto',11,'Diesel',350,500,'tersedia',null,'#e8e8e4','Petaling Jaya','Muat 11 orang, sesuai untuk rombongan',95400,100000,'2027-01-05','2027-01-05')
+on conflict (plate) do nothing;
+
+-- ---------- Tambah akaun staf ----------
+-- 1) Supabase > Authentication > Users > Add user (emel + kata laluan)
+-- 2) Jalankan baris di bawah dengan emel staf tersebut:
+-- insert into public.staff (user_id, name)
+-- select id, 'Nama Staf' from auth.users where email = 'staf@contoh.com';
