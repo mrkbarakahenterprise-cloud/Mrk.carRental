@@ -1,8 +1,8 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null, affs = [], affPts = [], affOpen = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords'];
-const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent'];
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords','price_week','price_month'];
+const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent','price_week','price_month'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
 
 configNotice();
@@ -119,7 +119,7 @@ async function loadSettings(){
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   renderTiers(cfg.long_tiers); lockSettings();
 }
-function renderAll(){ renderJadual(); renderAgentPrices(); renderUtama(); renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
+function renderAll(){ renderPackages(); renderJadual(); renderAgentPrices(); renderUtama(); renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
 
 /* ---------- Armada ---------- */
 function renderArmada(){
@@ -826,6 +826,25 @@ $('egForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!isOwner) return;
   const { error } = await sb.from('agent_settings').update({ default_pct: Math.min(90, Math.max(0, +$('egPct').value || 0)) }).eq('id', 1);
   toast(error ? 'Gagal simpan' : 'Diskaun ejen lalai disimpan'); if (!error) loadAgents();
+});
+
+/* ---------- Harga pakej mingguan & bulanan (jadual pantas) ---------- */
+function renderPackages(){
+  if (!$('pkBody')) return;
+  const L = [...cars].sort(byName), n = L.filter(c => +c.price_week || +c.price_month).length;
+  $('pkN').textContent = `${n}/${L.length} kereta ada pakej`;
+  const pct = (v, d, k) => v && d ? `<span class="small pk-pct">jimat ${Math.round((1 - v / (d * k)) * 100)}%</span>` : '';
+  $('pkBody').innerHTML = L.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b><div class="small">${esc(c.plate)}</div></td><td class="num">${esc(rm(c.price))}</td>
+    <td class="num"><input class="ag-in" type="number" min="0" step="0.01" data-pk="price_week" data-id="${esc(c.id)}" value="${c.price_week != null ? esc(+c.price_week) : ''}" placeholder="cth ${esc(Math.round(c.price * 6))}" aria-label="Harga mingguan ${esc(c.brand + ' ' + c.name)}">${pct(+c.price_week, +c.price, 7)}</td>
+    <td class="num"><input class="ag-in" type="number" min="0" step="0.01" data-pk="price_month" data-id="${esc(c.id)}" value="${c.price_month != null ? esc(+c.price_month) : ''}" placeholder="cth ${esc(Math.round(c.price * 22))}" aria-label="Harga bulanan ${esc(c.brand + ' ' + c.name)}">${pct(+c.price_month, +c.price, 30)}</td></tr>`).join('');
+}
+$('pkBody').addEventListener('change', async e => {
+  const i = e.target.closest('[data-pk]'); if (!i) return;
+  const v = i.value.trim() === '' ? null : r2(+i.value), c = cars.find(x => x.id === i.dataset.id);
+  if (v != null && c && v > c.price * (i.dataset.pk === 'price_week' ? 7 : 30)) toast('Amaran: harga pakej lebih mahal daripada harga harian — pelanggan akan dikenakan harga harian');
+  const { error } = await sb.from('cars').update({ [i.dataset.pk]: v }).eq('id', i.dataset.id);
+  if (error) return toast('Gagal simpan: ' + error.message);
+  if (c) c[i.dataset.pk] = v; renderPackages(); toast('Harga pakej disimpan');
 });
 
 /* ---------- Tugasan runner (hantar / ambil kereta) ---------- */

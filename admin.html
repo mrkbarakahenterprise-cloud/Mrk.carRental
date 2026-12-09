@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100336">
+<link rel="stylesheet" href="css/admin.css?v=202612100347">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -134,6 +134,10 @@
       <div class="panel-h"><h3 class="h">Senarai kereta</h3><div class="f search"><input id="aQ" type="search" placeholder="Cari nama atau plat" aria-label="Cari kereta"></div></div>
       <table class="stack"><thead><tr><th>Kereta</th><th>Plat</th><th>Kategori</th><th class="num">RM/hari</th><th>Status</th><th>Ada semula</th><th></th></tr></thead><tbody id="aBody"></tbody></table>
     </div>
+    <details class="panel pk-panel" id="pkWrap"><summary><h3 class="h">💰 Harga pakej mingguan &amp; bulanan</h3><span class="small" id="pkN"></span></summary>
+      <p class="small" style="margin:6px 0 10px;color:var(--mute)">Isi harga untuk 7 hari dan 30 hari. Pelanggan nampak harga ini dan peratus jimat di laman web; sistem guna harga paling murah secara automatik. Kosongkan jika tiada pakej. Disimpan terus.</p>
+      <table class="stack"><thead><tr><th>Kereta</th><th class="num">Harian</th><th class="num">Mingguan (7 hari)</th><th class="num">Bulanan (30 hari)</th></tr></thead><tbody id="pkBody"></tbody></table>
+    </details>
     <div class="panel">
       <div class="panel-h"><h3 class="h">Maklumat syarikat</h3><span class="small">Dipaparkan di laman pelanggan</span></div>
       <p class="lock-note hide" id="cfgLock">🔒 Hanya pemilik boleh mengubah maklumat syarikat.</p>
@@ -251,6 +255,8 @@
     <div class="f"><label for="f_seats">Tempat duduk</label><input id="f_seats" type="number" min="2" max="15" value="5"></div>
     <div class="f"><label for="f_fuel">Bahan api</label><select id="f_fuel"><option>Petrol</option><option>Diesel</option><option>Hibrid</option><option>Elektrik</option></select></div>
     <div class="f"><label for="f_price">Harga sehari (RM)</label><input id="f_price" type="number" min="0" step="0.01" required></div>
+    <div class="f"><label for="f_price_week">Harga seminggu / 7 hari (RM)</label><input id="f_price_week" type="number" min="0" step="0.01" placeholder="Kosong = tiada pakej"></div>
+    <div class="f"><label for="f_price_month">Harga sebulan / 30 hari (RM)</label><input id="f_price_month" type="number" min="0" step="0.01" placeholder="Kosong = tiada pakej"></div>
     <div class="f"><label for="f_deposit">Deposit (RM)</label><input id="f_deposit" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="f_agent">Harga ejen sehari (RM)</label><input id="f_agent" type="number" min="0" step="0.01"><small class="hint" id="f_agentHint">Kosong = auto ikut diskaun ejen</small></div>
     <div class="f"><label for="f_status">Status</label><select id="f_status"><option value="tersedia">Tersedia</option><option value="disewa">Disewa</option><option value="servis">Servis</option></select></div>
@@ -538,12 +544,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100336"></script>
-<script src="js/common.js?v=202612100336"></script>
+<script src="js/config.js?v=202612100347"></script>
+<script src="js/common.js?v=202612100347"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100336"></script>
-<script src="js/idscan.js?v=202612100336"></script>
-<script src="js/waparse.js?v=202612100336"></script>
-<script src="js/admin.js?v=202612100336"></script>
+<script src="js/agreement-pdf.js?v=202612100347"></script>
+<script src="js/idscan.js?v=202612100347"></script>
+<script src="js/waparse.js?v=202612100347"></script>
+<script src="js/admin.js?v=202612100347"></script>
 </body>
 </html>

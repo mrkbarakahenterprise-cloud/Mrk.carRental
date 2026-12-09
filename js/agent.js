@@ -61,7 +61,7 @@ function render(){
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
         ${feats.length ? `<ul class="feats">${feats.slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${feats.length > 5 ? `<li>+${feats.length - 5} lagi</li>` : ''}</ul>` : ''}
         <div class="ag-px">
-          <div><small>Harga runcit</small>${p.q.promo ? `<s>${esc(rm(c.price))}</s> ` : ''}<b>${esc(rm(p.q.rate))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.q.total))}${p.q.lp ? ` (-${p.q.lp}%)` : ''}</div></div>
+          <div><small>Harga runcit</small>${p.q.promo ? `<s>${esc(rm(c.price))}</s> ` : ''}<b>${esc(rm(p.q.rate))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.q.total))}${p.q.plan !== 'harian' ? ` (pakej ${p.q.plan})` : p.q.lp ? ` (-${p.q.lp}%)` : ''}</div>${planSummary(c).length ? `<div class="tt">${planSummary(c).map(x => `${x.k} ${esc(rm(x.price))}`).join(' · ')}</div>` : ''}</div>
           <div class="ag"><small>Harga ejen</small><b>${esc(rm(p.ag))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.agTot))}</div></div>
         </div>
         ${p.profit > 0 ? `<div class="ag-profit">Untung anda: ${esc(rm(p.profit))} untuk ${p.d} hari</div>` : ''}
@@ -81,7 +81,8 @@ function shareText(c){
     `${c.seats} tempat · ${c.transmission} · ${c.fuel}`,
     feats.length ? 'Ciri: ' + feats.join(', ') : '',
     s.days ? `Tarikh: ${fmtRange(s)} (${s.days} hari)` : '',
-    `Harga: ${rm(p.q.rate)}/hari${s.days ? ` · Jumlah ${rm(p.q.total)}` : ''}${p.q.lp ? ` (termasuk diskaun ${p.q.lp}%)` : ''}`,
+    `Harga: ${rm(c.price)}/hari${planSummary(c).map(x => ` · ${x.k} ${rm(x.price)}`).join('')}`,
+    s.days ? `Jumlah ${s.days} hari: ${rm(p.q.total)}${p.q.plan !== 'harian' ? ` (pakej ${p.q.plan})` : p.q.lp ? ` (termasuk diskaun ${p.q.lp}%)` : ''}` : '',
     c.deposit ? `Deposit: ${rm(c.deposit)} (dipulangkan)` : '',
     imgOk(c.image_url) ? `Gambar: ${c.image_url}` : ''].filter(Boolean).join('\n');
 }

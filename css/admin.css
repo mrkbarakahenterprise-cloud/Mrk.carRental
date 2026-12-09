@@ -409,3 +409,8 @@ a.li:hover b{color:var(--brand)}
 .wa-opt input{width:20px;height:20px;accent-color:var(--brand);flex:none}
 .wa-opt.on{border-color:var(--brand);background:var(--redbg)}
 .wa-opt.dis{opacity:.45;cursor:not-allowed}
+.pk-panel summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
+.pk-panel summary::-webkit-details-marker{display:none}
+.pk-panel summary .h{margin:0}.pk-panel summary .h::after{content:" ▾";color:var(--mute)}
+.pk-panel[open] summary .h::after{content:" ▴"}
+.pk-pct{display:block;color:var(--ok);font-weight:700}

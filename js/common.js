@@ -73,9 +73,25 @@ function longPct(days, tiers){
   let p = 0; (Array.isArray(tiers) ? tiers : []).forEach(t => { if (days > +t.min_days && +t.percent > p) p = +t.percent; });
   return p;
 }
+// Harga mingguan (7+ hari) & bulanan (30+ hari): sistem pilih yang paling murah untuk pelanggan
+const weekRate = c => +c.price_week > 0 ? r2(c.price_week / 7) : 0;
+const monthRate = c => +c.price_month > 0 ? r2(c.price_month / 30) : 0;
 function quote(c, days, date, tiers){
   const rate = priceOn(c, date), sub = r2(rate * days), lp = longPct(days, tiers), ld = r2(sub * lp / 100);
-  return { rate, sub, lp, ld, total: r2(sub - ld), promo: promoOn(c, date) };
+  let q = { rate, sub, lp, ld, total: r2(sub - ld), promo: promoOn(c, date), plan: 'harian', full: r2(+c.price * days) };
+  const opts = [];
+  if (days >= 7 && weekRate(c)) opts.push(['mingguan', r2(+c.price_week / 7 * days)]);
+  if (days >= 30 && monthRate(c)) opts.push(['bulanan', r2(+c.price_month / 30 * days)]);
+  opts.forEach(([plan, tot]) => { if (tot < q.total) q = { rate: r2(tot / days), sub: tot, lp: 0, ld: 0, total: tot, promo: false, plan, full: q.full }; });
+  q.save = r2(Math.max(0, q.full - q.total));
+  return q;
+}
+// ringkasan pakej untuk kad kereta
+function planSummary(c){
+  const d = +c.price, out = [];
+  if (+c.price_week > 0) out.push({ k:'Mingguan', price: +c.price_week, per:'7 hari', pct: d ? Math.round((1 - c.price_week / (d * 7)) * 100) : 0 });
+  if (+c.price_month > 0) out.push({ k:'Bulanan', price: +c.price_month, per:'30 hari', pct: d ? Math.round((1 - c.price_month / (d * 30)) * 100) : 0 });
+  return out;
 }
 
 // ---------- Mod gelap / terang ----------

@@ -329,3 +329,10 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .bk-busy{margin:0;font-size:13px;background:var(--soft);border-left:4px solid var(--warn);border-radius:10px;padding:10px 12px;color:var(--ink)}
 .bk-clash{color:var(--brand)}
 .bk-clash .linkbtn{margin-left:4px}
+/* Pakej harian / mingguan / bulanan */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.plans .pl{background:var(--soft);border-radius:10px;padding:6px 8px;display:grid;line-height:1.25;text-align:center}
+.plans small{font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.plans b{font-size:14.5px}
+.plans em{font-style:normal;font-size:11px;font-weight:800;color:var(--ok)}
+.bk-tip{margin:0;font-size:13px;font-weight:700;color:var(--ok);background:rgba(17,135,93,.08);border-radius:10px;padding:8px 10px}

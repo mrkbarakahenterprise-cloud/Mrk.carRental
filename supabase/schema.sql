@@ -791,3 +791,7 @@ alter table public.car_blocks add column if not exists no_sale_reason text check
 -- ===== Jadual: upah runner & nama runner =====
 alter table public.car_blocks add column if not exists runner_fee numeric(10,2);
 alter table public.car_blocks add column if not exists runner_name text check (char_length(runner_name) <= 60);
+
+-- ===== Harga pakej mingguan (7 hari) & bulanan (30 hari) =====
+alter table public.cars add column if not exists price_week numeric(10,2) check (price_week is null or price_week >= 0);
+alter table public.cars add column if not exists price_month numeric(10,2) check (price_month is null or price_month >= 0);

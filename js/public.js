@@ -106,9 +106,10 @@ function render(){
         ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 5 ? `<li class="more" title="${esc(featList(c).slice(5).join(', '))}">+${featList(c).length - 5} lagi</li>` : ''}</ul>` : ''}
         ${addonList(c).length ? `<div class="addon-line">+ Add-on: ${addonList(c).map(a => esc(a.name)).join(', ')}</div>` : ''}
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
+        ${planSummary(c).length ? `<div class="plans"><span class="pl"><small>Harian</small><b>${esc(rm(c.price))}</b></span>${planSummary(c).map(p => `<span class="pl"><small>${p.k}</small><b>${esc(rm(p.price))}</b>${p.pct > 0 ? `<em>jimat ${p.pct}%</em>` : ''}</span>`).join('')}</div>` : ''}
         ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(+c.promo_percent)}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
-          <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari: ${esc(rm(q.total))}${q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
+          <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari: ${esc(rm(q.total))}${q.plan !== 'harian' ? ` <span class="save">pakej ${q.plan}</span>` : q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
           <div class="ft-acts"><button type="button" class="btn-share" data-share="${esc(c.id)}" aria-label="Kongsi ${esc(c.brand + ' ' + c.name)}" title="Kongsi">${icon('i-share')}</button>${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<button type="button" class="btn btn-pri btn-later" data-book="${esc(c.id)}">Tempah tarikh lain</button>`) : ''}</div>
         </div>
       </div></article>`;
@@ -171,10 +172,14 @@ function bkRender(){
   $('bkBusy').classList.toggle('hide', !up.length);
   bkClash = clash ? `Kereta ini sudah disewa pada tarikh itu dan ada semula pada ${fmtD(clash)}. Pilih tarikh ambil ${fmtD(clash)} atau selepasnya.` : '';
   $('bkSum').innerHTML = (bkClash ? `<p class="bk-warn bk-clash">${esc(bkClash)} <button type="button" class="linkbtn" id="bkFix">Guna ${esc(fmtD(nextFree(c, st, days || 1)))}</button></p>` : '') + (days ? '' : `<p class="bk-warn">${bad ? 'Masa pulang mesti selepas masa ambil.' : 'Pilih tarikh ambil dan pulang untuk jumlah yang tepat. Anggaran di bawah untuk 1 hari.'}</p>`)
-    + line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub)))
+    + (q.plan !== 'harian'
+      ? line(`Pakej ${q.plan} · ${d} hari <em class="pr">≈ ${esc(rm(q.rate))}/hari</em>`, esc(rm(q.sub))) + (q.save ? `<div class="row disc"><span>Jimat berbanding harga harian (${esc(rm(c.price))}/hari)</span><b>${esc(rm(q.save))}</b></div>` : '')
+      : line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub))))
     + (q.lp ? line(`Diskaun sewa panjang ${q.lp}%`, '-' + esc(rm(q.ld)), 'disc') : '')
     + adds.map(x => line(esc(x.a.name) + (x.a.per === 'hari' ? ` (${esc(rm(x.a.price))} × ${d} hari)` : ''), esc(rm(x.cost)))).join('')
     + (dl ? line(`Penghantaran ${dl.kmBill} km × ${esc(rm(dl.rate))}${dl.legs === 2 ? ' × 2 hala' : ''}${dl.fee > dl.kmBill * dl.rate * dl.legs ? ' (caj minimum)' : ''}`, esc(rm(dl.fee))) : (dMode() === 'deliver' ? `<div class="row"><span>Penghantaran</span><b class="muted">${dest ? 'mengira…' : 'pilih lokasi'}</b></div>` : ''))
+    + (() => { const hint = [[7, +c.price_week, 'seminggu (7 hari)'], [30, +c.price_month, 'sebulan (30 hari)']].find(([n, p]) => p > 0 && d < n && p < q.total);
+        return hint ? `<p class="bk-tip">💡 Sewa ${hint[2]} cuma ${esc(rm(hint[1]))} — lebih murah daripada ${d} hari (${esc(rm(q.total))}).</p>` : ''; })()
     + line('Jumlah', esc(rm(total)), 'tot')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
