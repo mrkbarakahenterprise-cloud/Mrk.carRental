@@ -20,6 +20,7 @@ async function boot(){
   const { data:mine } = await sb.from('staff').select('role').eq('user_id', me).maybeSingle();
   isOwner = mine?.role === 'pemilik';
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
+  lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet()]);
 }
@@ -88,7 +89,7 @@ async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || '';
-  renderTiers(cfg.long_tiers);
+  renderTiers(cfg.long_tiers); lockSettings();
 }
 function renderAll(){ renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
 
@@ -265,6 +266,12 @@ $('aBody').addEventListener('click', e => {
   if (ed) openCar(cars.find(x => x.id === ed.dataset.ed));
   if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); const p = storagePath(c.image_url); if (p) sb.storage.from(BUCKET).remove([p]); loadCars(); }); }
 });
+function lockSettings(){
+  const f = $('cfgForm'); if (!f) return;
+  f.querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = !isOwner);
+  f.classList.toggle('locked', !isOwner);
+  $('cfgLock').classList.toggle('hide', isOwner);
+}
 function renderTiers(t){
   const rows = (Array.isArray(t) ? t : []).slice(0, 3); while (rows.length < 3) rows.push({});
   $('tiers').innerHTML = rows.map((r, i) => `<div class="tier">Sewa lebih <input type="number" min="1" max="60" id="tD${i}" value="${esc(r.min_days ?? '')}" aria-label="Bilangan hari"> hari → diskaun <input type="number" min="0" max="50" step="0.5" id="tP${i}" value="${esc(r.percent ?? '')}" aria-label="Peratus diskaun"> %</div>`).join('');

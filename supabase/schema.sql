@@ -267,3 +267,7 @@ values ('fleet-uploads', 'fleet-uploads', true, 5242880, array['image/jpeg','ima
 drop policy if exists fleet_uploads_public_insert on storage.objects;
 create policy fleet_uploads_public_insert on storage.objects for insert to anon, authenticated
   with check (bucket_id = 'fleet-uploads' and (storage.foldername(name))[1] = 'app');
+
+-- ---------- Maklumat syarikat: pemilik sahaja boleh ubah ----------
+drop policy if exists settings_write on public.settings;
+create policy settings_write on public.settings for all to authenticated using (public.is_owner()) with check (public.is_owner());

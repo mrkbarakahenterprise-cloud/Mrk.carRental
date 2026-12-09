@@ -209,3 +209,7 @@ td .pr{color:var(--brand2)}
 
 .caps{text-transform:uppercase}
 .caps::placeholder{text-transform:none}
+.lock-note{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--warnbg);color:#6b4100;font-weight:600;font-size:14px}
+:root[data-theme=dark] .lock-note{color:#ffd28a}
+.settings.locked input,.settings.locked textarea{opacity:.75;cursor:not-allowed}
+.settings.locked .btn{display:none}

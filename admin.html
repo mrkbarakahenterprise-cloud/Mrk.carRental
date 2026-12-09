@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092223">
+<link rel="stylesheet" href="css/admin.css?v=202612092226">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -68,6 +68,7 @@
     </div>
     <div class="panel">
       <div class="panel-h"><h3 class="h">Maklumat syarikat</h3><span class="small">Dipaparkan di laman pelanggan</span></div>
+      <p class="lock-note hide" id="cfgLock">🔒 Hanya pemilik boleh mengubah maklumat syarikat.</p>
       <form class="settings" id="cfgForm">
         <div class="f"><label for="cName">Nama syarikat</label><input id="cName"></div>
         <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
@@ -231,8 +232,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092223"></script>
-<script src="js/common.js?v=202612092223"></script>
-<script src="js/admin.js?v=202612092223"></script>
+<script src="js/config.js?v=202612092226"></script>
+<script src="js/common.js?v=202612092226"></script>
+<script src="js/admin.js?v=202612092226"></script>
 </body>
 </html>
