@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092149">
+<link rel="stylesheet" href="css/admin.css?v=202612092156">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,6 +65,10 @@
         <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
         <div class="f"><label for="cAddr">Alamat / lokasi ambil</label><input id="cAddr"></div>
         <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
+        <div class="f full tiers"><span class="lbl">Diskaun sewa panjang (automatik)</span>
+          <div id="tiers"></div>
+          <span class="small">Contoh: "lebih 3 hari → 3%" bermaksud sewa 4 hari ke atas dapat diskaun 3% daripada jumlah sewa. Kosongkan baris untuk buang.</span>
+        </div>
         <button class="btn dark" type="submit">Simpan maklumat</button>
       </form>
     </div>
@@ -113,6 +117,15 @@
     <div class="f"><label for="f_next_service_km">Servis seterusnya pada (km)</label><input id="f_next_service_km" type="number" min="0"></div>
     <div class="f"><label for="f_road_tax_expiry">Tamat cukai jalan</label><input id="f_road_tax_expiry" type="date"></div>
     <div class="f"><label for="f_insurance_expiry">Tamat insurans</label><input id="f_insurance_expiry" type="date"></div>
+    <div class="f full promo-box"><span class="lbl">Promosi (pilihan)</span>
+      <div class="fgrid">
+        <div class="f"><label for="f_promo_percent">Diskaun promosi (%)</label><input id="f_promo_percent" type="number" min="0" max="99" step="0.5" placeholder="Contoh: 10"></div>
+        <div class="f"><label for="f_promo_label">Nama promosi</label><input id="f_promo_label" placeholder="Contoh: Promo Cuti Sekolah"></div>
+        <div class="f"><label for="f_promo_start">Tarikh mula</label><input id="f_promo_start" type="date"></div>
+        <div class="f"><label for="f_promo_end">Tarikh akhir</label><input id="f_promo_end" type="date"></div>
+      </div>
+      <span class="small" id="promoHint">Kosongkan peratus untuk tiada promosi. Tarikh kosong bermaksud promosi berjalan tanpa had.</span>
+    </div>
     <div class="f full"><span class="lbl">Gambar kereta (pilihan)</span>
       <input id="f_image_url" type="hidden">
       <div class="upl">
@@ -146,6 +159,7 @@
     <div class="f"><label for="jPay">Status bayaran</label><select id="jPay"><option>Dibayar</option><option>Deposit</option><option>Belum bayar</option></select></div>
     <div class="f"><label for="jMethod">Kaedah bayaran</label><select id="jMethod"><option>Tunai</option><option>Pindahan bank</option><option>DuitNow QR</option><option>Kad</option></select></div>
     <div class="f full"><label for="jNotes">Nota</label><textarea id="jNotes" placeholder="Contoh: caj tambahan untuk penghantaran ke KLIA"></textarea></div>
+    <div class="full small" id="jNoteAuto"></div>
     <div class="full total" id="jTotal"></div>
     <label class="full chk"><input type="checkbox" id="jMark" checked> Tukar status kereta kepada “Disewa” sehingga tarikh pulang</label>
   </form>
@@ -176,8 +190,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092149"></script>
-<script src="js/common.js?v=202612092149"></script>
-<script src="js/admin.js?v=202612092149"></script>
+<script src="js/config.js?v=202612092156"></script>
+<script src="js/common.js?v=202612092156"></script>
+<script src="js/admin.js?v=202612092156"></script>
 </body>
 </html>

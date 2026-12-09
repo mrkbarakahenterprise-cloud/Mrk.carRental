@@ -11,7 +11,7 @@ const fmtD = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return d+'/'
 const pd = s => { const [y,m,d] = (s||'').split('-').map(Number); return new Date(y||2000,(m||1)-1,d||1); };
 const addDays = (s,n) => { const d = pd(s); d.setDate(d.getDate()+n); return ymd(d); };
 const nDays = (a,b) => Math.max(1, Math.round((pd(b)-pd(a))/864e5));
-const rm = n => 'RM' + Number(n||0).toLocaleString('en-MY',{maximumFractionDigits:2});
+const rm = n => { const v = Number(n||0); return 'RM' + v.toLocaleString('en-MY', v % 1 ? {minimumFractionDigits:2, maximumFractionDigits:2} : {maximumFractionDigits:0}); };
 const km = n => Number(n||0).toLocaleString('en-MY') + ' km';
 const carLbl = c => c ? `${c.brand} ${c.name} (${c.plate})` : '';
 const byName = (a,b) => (a.brand+a.name).localeCompare(b.brand+b.name);
@@ -58,4 +58,22 @@ function configNotice(){
   const n = document.createElement('div'); n.className = 'notice';
   n.textContent = 'Supabase belum disambung. Isi SUPABASE_URL dan SUPABASE_ANON_KEY dalam js/config.js (lihat README.md).';
   document.body.prepend(n);
+}
+
+// ---------- Harga, promosi & diskaun sewa panjang ----------
+// Promosi aktif jika ada peratus dan tarikh (ambil, atau hari ini) dalam tempoh promosi
+function promoOn(c, date){
+  const d = date || today(), p = +c.promo_percent || 0;
+  return p > 0 && (!c.promo_start || c.promo_start <= d) && (!c.promo_end || c.promo_end >= d);
+}
+const r2 = n => Math.round(n * 100) / 100;
+function priceOn(c, date){ return promoOn(c, date) ? r2(c.price * (1 - c.promo_percent / 100)) : +c.price; }
+// tiers: [{min_days:3, percent:3}] bermaksud sewa LEBIH daripada 3 hari dapat 3%
+function longPct(days, tiers){
+  let p = 0; (Array.isArray(tiers) ? tiers : []).forEach(t => { if (days > +t.min_days && +t.percent > p) p = +t.percent; });
+  return p;
+}
+function quote(c, days, date, tiers){
+  const rate = priceOn(c, date), sub = r2(rate * days), lp = longPct(days, tiers), ld = r2(sub * lp / 100);
+  return { rate, sub, lp, ld, total: r2(sub - ld), promo: promoOn(c, date) };
 }

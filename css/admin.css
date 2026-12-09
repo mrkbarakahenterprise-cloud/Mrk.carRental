@@ -145,3 +145,10 @@ td select.st-servis{color:#8a5200;background:var(--warnbg);border-color:transpar
 .upl-btns input:focus-visible+label,.upl-btns label:focus-within{outline:3px solid var(--brand)}
 .logo-img{width:44px;height:44px;border-radius:50%;flex:none;display:block;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .login .logo-img{width:56px;height:56px}
+.promo-box{background:#fff6f7;border:1px dashed #f3b6be;border-radius:14px;padding:14px}
+.promo-box .fgrid{margin-bottom:6px}
+.tier{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-weight:600;font-size:14px}
+.tier input{width:76px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:center}
+.pbadge{display:inline-block;background:var(--redbg);color:var(--brand2);font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px}
+td .pr{color:var(--brand2)}
+#jNoteAuto{color:#0b5a3e;font-weight:600}

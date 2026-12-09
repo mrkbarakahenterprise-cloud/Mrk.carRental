@@ -1,9 +1,9 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url'];
-const NUM = ['year','seats','price','deposit','odometer','next_service_km'];
-const DATE = ['available_from','road_tax_expiry','insurance_expiry'];
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end'];
+const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent'];
+const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
 
 configNotice();
 $('f_category').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
@@ -77,6 +77,7 @@ async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || '';
+  renderTiers(cfg.long_tiers);
 }
 function renderAll(){ renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); }
 
@@ -86,7 +87,7 @@ function renderArmada(){
   $('stats').innerHTML = `<div class="stat"><b>${cars.length}</b>Jumlah kereta</div><div class="stat g"><b>${cnt('tersedia')}</b>Tersedia</div><div class="stat r"><b>${cnt('disewa')}</b>Disewa</div><div class="stat y"><b>${cnt('servis')}</b>Servis</div>`;
   const q = $('aQ').value.trim().toLowerCase();
   const r = cars.filter(c => !q || (c.brand+' '+c.name+' '+c.plate).toLowerCase().includes(q)).sort(byName);
-  $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b></td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${esc(c.price)}</td>
+  $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b></td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${promoOn(c) ? `<s class="small">${esc(c.price)}</s> <b class="pr">${esc(priceOn(c))}</b><br><span class="pbadge">-${esc(+c.promo_percent)}%</span>` : esc(c.price)}</td>
     <td><select class="st-${esc(c.status)}" data-st="${esc(c.id)}" aria-label="Status">${Object.keys(ST).map(k => `<option value="${k}"${c.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select></td>
     <td>${c.status === 'tersedia' ? '—' : esc(fmtD(c.available_from)) || '—'}</td>
     <td><div class="acts"><button data-ed="${esc(c.id)}">Sunting</button><button class="del" data-dl="${esc(c.id)}">Padam</button></div></td></tr>`).join('')
@@ -217,6 +218,8 @@ $('mSave').onclick = async () => {
   NUM.forEach(k => o[k] = o[k] === '' ? null : Number(o[k]));
   DATE.forEach(k => o[k] = o[k] || null);
   o.plate = o.plate.toUpperCase(); if (o.status === 'tersedia') o.available_from = null;
+  if (o.promo_start && o.promo_end && o.promo_end < o.promo_start) return toast('Tarikh akhir promosi mesti selepas tarikh mula');
+  if (!o.promo_percent) { o.promo_percent = null; }
   $('mSave').disabled = true;
   try {
     if (imgBlob) {
@@ -246,9 +249,18 @@ $('aBody').addEventListener('click', e => {
   if (ed) openCar(cars.find(x => x.id === ed.dataset.ed));
   if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); const p = storagePath(c.image_url); if (p) sb.storage.from(BUCKET).remove([p]); loadCars(); }); }
 });
+function renderTiers(t){
+  const rows = (Array.isArray(t) ? t : []).slice(0, 3); while (rows.length < 3) rows.push({});
+  $('tiers').innerHTML = rows.map((r, i) => `<div class="tier">Sewa lebih <input type="number" min="1" max="60" id="tD${i}" value="${esc(r.min_days ?? '')}" aria-label="Bilangan hari"> hari → diskaun <input type="number" min="0" max="50" step="0.5" id="tP${i}" value="${esc(r.percent ?? '')}" aria-label="Peratus diskaun"> %</div>`).join('');
+}
+function readTiers(){
+  const out = [];
+  for (let i = 0; i < 3; i++) { const d = +$('tD'+i).value, p = +$('tP'+i).value; if (d > 0 && p > 0) out.push({ min_days:d, percent:p }); }
+  return out.sort((a,b) => a.min_days - b.min_days);
+}
 $('cfgForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim()});
+  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), long_tiers:readTiers()});
   toast(error ? 'Gagal simpan' : 'Maklumat disimpan'); if (!error) loadSettings();
 });
 
@@ -278,11 +290,19 @@ function calcSale(){
   return {d, t, rate, ex, di};
 }
 $('sfForm').addEventListener('input', calcSale);
-$('jCar').addEventListener('change', () => { const c = cars.find(x => x.id === $('jCar').value); if (c) $('jRate').value = c.price ?? ''; calcSale(); });
+function autoSale(){
+  const c = cars.find(x => x.id === $('jCar').value); if (!c) return calcSale();
+  const st = $('jStart').value, en = $('jEnd').value, d = st && en && en >= st ? nDays(st, en) : 1;
+  const q = quote(c, d, st, cfg.long_tiers);
+  $('jRate').value = q.rate; $('jDisc').value = q.ld || 0;
+  $('jNoteAuto').textContent = [q.promo ? `Harga promosi${c.promo_label ? ' ' + c.promo_label : ''} -${+c.promo_percent}% digunakan.` : '', q.lp ? `Diskaun sewa panjang ${q.lp}% (${rm(q.ld)}) dimasukkan dalam Diskaun.` : ''].filter(Boolean).join(' ');
+  calcSale();
+}
+['jCar','jStart','jEnd'].forEach(i => $(i).addEventListener('change', autoSale));
 $('jAdd').onclick = () => {
   if (!cars.length) return toast('Tambah kereta dahulu');
   $('sfForm').reset(); renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
-  const c = cars.find(x => x.id === $('jCar').value); $('jRate').value = c?.price ?? ''; calcSale();
+  autoSale();
   $('sov').classList.remove('hide'); $('jCust').focus();
 };
 $('jSave').onclick = async () => {

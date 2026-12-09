@@ -190,3 +190,13 @@ create policy car_images_staff_update on storage.objects for update to authentic
 drop policy if exists car_images_staff_delete on storage.objects;
 create policy car_images_staff_delete on storage.objects for delete to authenticated
   using (bucket_id = 'car-images' and public.is_staff());
+
+-- ---------- Promosi setiap kereta & diskaun sewa panjang ----------
+alter table public.cars
+  add column if not exists promo_percent numeric(5,2) check (promo_percent is null or (promo_percent >= 0 and promo_percent < 100)),
+  add column if not exists promo_label text,
+  add column if not exists promo_start date,
+  add column if not exists promo_end date;
+-- [{"min_days":3,"percent":3}] = sewa LEBIH daripada 3 hari dapat 3%
+alter table public.settings
+  add column if not exists long_tiers jsonb not null default '[{"min_days":3,"percent":3}]'::jsonb;
