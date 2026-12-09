@@ -331,8 +331,20 @@ async function loadSettings(){
   cfg = data || {}; renderSettings(); render();
 }
 
+/* Rakan niaga & pengiktirafan (diurus di panel admin) */
+async function loadPartners(){
+  const { data, error } = await sb.from('partners').select('*').eq('active', true).order('sort').order('created_at');
+  if (error || !data) return;   // kekal paparan asal jika gagal
+  const img = p => { const im = `<img src="${esc(p.logo_url)}" alt="${esc(p.name)}" loading="eager">`; return p.link_url ? `<a href="${esc(p.link_url)}" target="_blank" rel="noopener">${im}</a>` : im; };
+  const n = data.filter(p => p.kind === 'niaga'), r = data.filter(p => p.kind === 'rasmi');
+  $('pLogos').innerHTML = n.map(p => `<li${p.light_bg ? ' class="ggm"' : ''}>${img(p)}</li>`).join('');
+  $('pNiaga').classList.toggle('hide', !n.length);
+  $('pRasmi').innerHTML = '<span class="p-label">Pengiktirafan rasmi</span>' + r.map(img).join('');
+  $('pRasmi').classList.toggle('hide', !r.length);
+  document.querySelector('.partners')?.classList.toggle('hide', !n.length && !r.length);
+}
 if (sb) {
-  loadSettings(); loadCars(); showRefBar(); payEnabled();
+  loadSettings(); loadCars(); loadPartners(); showRefBar(); payEnabled();
   sb.channel('cars-public').on('postgres_changes', {event:'*', schema:'public', table:'cars'}, loadCars).subscribe();
 } else {
   $('count').textContent = 'Senarai kereta belum disambung.';

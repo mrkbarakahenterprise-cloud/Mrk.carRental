@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners()]);
   booted = true; renderOverdue();
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -1189,6 +1189,59 @@ function renderPendingSales(){
       <div class="acts">${b.start_date > td ? '<span class="pill">Akan datang</span>' : done ? '<span class="pill p-batal">Sudah tamat</span>' : '<span class="pill p-baru">Sedang berjalan</span>'}<button class="ok" data-psale="${esc(b.id)}">Rekod jualan</button></div></div>`; }).join('');
 }
 $('jPend').addEventListener('click', e => { const b = e.target.closest('[data-psale]'); if (b) { const x = blocks.find(k => k.id === b.dataset.psale); if (x) saleFromBlock(x); } });
+
+/* ---------- Rakan niaga & pengiktirafan ---------- */
+let partners = [], ptEdit = null, ptUrl = null;
+async function loadPartners(){ const { data, error } = await sb.from('partners').select('*').order('kind').order('sort').order('created_at'); if (!error) { partners = data || []; renderPartners(); } }
+function renderPartners(){
+  if (!$('ptList')) return;
+  const grp = k => partners.filter(p => p.kind === k);
+  const row = (p, i, L) => `<div class="li pt-row${p.active ? '' : ' off'}"><div class="pt-l"><span class="pt-th${p.light_bg ? ' lt' : ''}"><img src="${esc(p.logo_url)}" alt=""></span><div><b>${esc(p.name)}</b>${p.active ? '' : ' <span class="pill p-batal">Disembunyi</span>'}${p.link_url ? `<div class="small">${esc(p.link_url)}</div>` : ''}</div></div>
+    ${isOwner ? `<div class="acts"><button data-pt="up" data-id="${esc(p.id)}" ${i === 0 ? 'disabled' : ''} aria-label="Naik">▲</button><button data-pt="down" data-id="${esc(p.id)}" ${i === L.length - 1 ? 'disabled' : ''} aria-label="Turun">▼</button><button data-pt="edit" data-id="${esc(p.id)}">Edit</button><button data-pt="tog" data-id="${esc(p.id)}">${p.active ? 'Sembunyi' : 'Papar'}</button><button class="del" data-pt="del" data-id="${esc(p.id)}">Padam</button></div>` : ''}</div>`;
+  $('ptList').innerHTML = [['niaga','Rakan niaga'],['rasmi','Pengiktirafan rasmi']].map(([k, l]) => { const L = grp(k); return `<h4 class="pt-h">${l} <span class="small">(${L.length})</span></h4>` + (L.length ? L.map((p, i) => row(p, i, L)).join('') : '<p class="empty">Tiada logo.</p>'); }).join('');
+}
+$('ptList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pt]'); if (!b || !isOwner) return; const p = partners.find(x => x.id === b.dataset.id); if (!p) return;
+  const act = b.dataset.pt;
+  if (act === 'edit') return openPartner(p);
+  if (act === 'del') return confirmDel(`Padam logo "${p.name}" daripada laman?`, async () => { const { error } = await sb.from('partners').delete().eq('id', p.id); if (error) throw error; await loadPartners(); });
+  if (act === 'tog') { const { error } = await sb.from('partners').update({ active: !p.active }).eq('id', p.id); if (error) return toast('Gagal: ' + error.message); return loadPartners(); }
+  const L = partners.filter(x => x.kind === p.kind), i = L.indexOf(p), j = act === 'up' ? i - 1 : i + 1; if (j < 0 || j >= L.length) return;
+  [L[i], L[j]] = [L[j], L[i]];
+  const ch = L.map((x, k) => ({ x, s: (k + 1) * 10 })).filter(o => o.x.sort !== o.s);
+  const res = await Promise.all(ch.map(o => sb.from('partners').update({ sort: o.s }).eq('id', o.x.id)));
+  if (res.some(r => r.error)) toast('Gagal menyusun'); loadPartners();
+});
+function openPartner(p){
+  ptEdit = p || null; ptUrl = p?.logo_url || null; $('ptErr').textContent = ''; $('ptMsg').textContent = 'PNG berlatar telus paling cantik.';
+  $('ptTitle').textContent = p ? 'Edit logo rakan' : 'Tambah logo rakan';
+  $('pt_name').value = p?.name || ''; $('pt_kind').value = p?.kind || 'niaga'; $('pt_link').value = p?.link_url || ''; $('pt_light').checked = !!p?.light_bg;
+  $('ptPrev').src = ptUrl || LOGO_DEFAULT; $('ptPrev').classList.toggle('hide', !ptUrl); $('ptov').classList.remove('hide');
+}
+$('ptAdd').onclick = () => openPartner(null);
+$('ptFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('ptMsg').textContent = 'Memuat naik…'; $('ptSave').disabled = true;
+  try {
+    const blob = await logoBlob(f, 800), path = `partners/p-${Date.now()}.png`;
+    const up = await sb.storage.from('site-assets').upload(path, blob, { contentType:'image/png', cacheControl:'31536000' }); if (up.error) throw up.error;
+    ptUrl = sb.storage.from('site-assets').getPublicUrl(path).data.publicUrl; $('ptPrev').src = ptUrl; $('ptPrev').classList.remove('hide'); $('ptMsg').textContent = '✅ Gambar dimuat naik. Tekan Simpan.';
+  } catch (err) { $('ptMsg').textContent = 'Gagal: ' + (err.message || err); }
+  finally { $('ptSave').disabled = false; }
+});
+$('ptSave').onclick = async () => {
+  const name = $('pt_name').value.trim(), link = $('pt_link').value.trim();
+  if (!ptUrl) return $('ptErr').textContent = 'Sila pilih gambar logo.';
+  if (!name) return $('pt_name').focus();
+  if (link && !/^https?:\/\//i.test(link)) return $('ptErr').textContent = 'Pautan mesti bermula dengan https://';
+  const kind = $('pt_kind').value, row = { name, logo_url: ptUrl, link_url: link || null, kind, light_bg: $('pt_light').checked };
+  if (!ptEdit || ptEdit.kind !== kind) row.sort = (Math.max(0, ...partners.filter(x => x.kind === kind).map(x => x.sort)) || 0) + 10;
+  $('ptSave').disabled = true;
+  const { error } = ptEdit ? await sb.from('partners').update(row).eq('id', ptEdit.id) : await sb.from('partners').insert(row);
+  $('ptSave').disabled = false;
+  if (error) return $('ptErr').textContent = 'Gagal: ' + error.message;
+  $('ptov').classList.add('hide'); toast('Logo rakan disimpan'); loadPartners();
+};
 
 /* ---------- Pengesahan dokumen pelanggan (KYC) ---------- */
 const KY_ST = { belum:['🪪 Belum upload dokumen',''], dihantar:['🪪 Dokumen perlu disemak','p-baru'], lulus:['🪪 Dokumen lulus','p-disahkan'], ditolak:['🪪 Dokumen ditolak','p-batal'] };

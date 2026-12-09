@@ -963,3 +963,24 @@ drop policy if exists site_assets_owner_update on storage.objects;
 create policy site_assets_owner_update on storage.objects for update to authenticated using (bucket_id = 'site-assets' and public.is_owner());
 drop policy if exists site_assets_owner_delete on storage.objects;
 create policy site_assets_owner_delete on storage.objects for delete to authenticated using (bucket_id = 'site-assets' and public.is_owner());
+
+-- ===== Rakan niaga & pengiktirafan (logo di laman pelanggan, diurus pemilik) =====
+create table if not exists public.partners (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 120),
+  logo_url text not null check (logo_url ~ '^(https://|assets/)'),
+  link_url text check (link_url is null or link_url ~ '^https?://'),
+  kind text not null default 'niaga' check (kind in ('niaga','rasmi')),
+  light_bg boolean not null default false,
+  sort int not null default 0,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.partners enable row level security;
+drop policy if exists partners_read on public.partners;
+create policy partners_read on public.partners for select to anon, authenticated using (active or public.is_staff());
+drop policy if exists partners_owner on public.partners;
+create policy partners_owner on public.partners for all to authenticated using (public.is_owner()) with check (public.is_owner());
+revoke all on public.partners from anon, authenticated;
+grant select on public.partners to anon, authenticated;
+grant insert, update, delete on public.partners to authenticated;

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100727">
+<link rel="stylesheet" href="css/admin.css?v=202612100731">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -166,6 +166,11 @@
         </div>
         <button class="btn dark" type="submit">Simpan maklumat</button>
       </form>
+    </div>
+    <div class="panel" id="ptPanel">
+      <div class="panel-h"><h3 class="h">Rakan niaga &amp; pengiktirafan</h3><button class="btn sm ownerOnly" type="button" id="ptAdd">+ Tambah logo</button></div>
+      <p class="small">Logo yang dipaparkan di bahagian atas laman pelanggan. Susun guna ▲▼; tekan Sembunyi untuk keluarkan sementara.</p>
+      <div id="ptList"></div>
     </div>
   </div>
 
@@ -468,6 +473,21 @@
   <div class="mfoot"><button class="btn" type="button" data-close="dov">Batal</button><button class="btn pri" type="button" id="dSave">Simpan</button></div>
 </div></div>
 
+<!-- Rakan niaga -->
+<div class="ov hide" id="ptov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ptTitle">
+  <h3 id="ptTitle">Logo rakan</h3>
+  <form id="ptForm" class="fgrid">
+    <div class="f full"><span class="lbl">Logo</span>
+      <div class="logo-up"><img id="ptPrev" alt="" width="96" height="96"><div><label class="btn sm" for="ptFile">📷 Pilih gambar logo</label><input type="file" id="ptFile" accept="image/png,image/jpeg,image/webp" class="vh"><p class="small" id="ptMsg">PNG berlatar telus paling cantik.</p></div></div></div>
+    <div class="f full"><label for="pt_name">Nama (untuk pembaca skrin & carian Google)</label><input id="pt_name" maxlength="120" required></div>
+    <div class="f"><label for="pt_kind">Bahagian</label><select id="pt_kind"><option value="niaga">Rakan niaga</option><option value="rasmi">Pengiktirafan rasmi</option></select></div>
+    <div class="f"><label for="pt_link">Pautan laman web (pilihan)</label><input id="pt_link" type="url" placeholder="https://"></div>
+    <label class="f full chk"><input type="checkbox" id="pt_light"> Latar putih (untuk logo berwarna gelap)</label>
+  </form>
+  <p class="bk-err" id="ptErr" role="alert"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="ptov">Batal</button><button class="btn pri" type="button" id="ptSave">Simpan</button></div>
+</div></div>
+
 <!-- Semakan dokumen pelanggan -->
 <div class="ov hide" id="kyov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="kyTitle">
   <h3 id="kyTitle">Semak dokumen</h3>
@@ -574,12 +594,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100727"></script>
-<script src="js/common.js?v=202612100727"></script>
+<script src="js/config.js?v=202612100731"></script>
+<script src="js/common.js?v=202612100731"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100727"></script>
-<script src="js/idscan.js?v=202612100727"></script>
-<script src="js/waparse.js?v=202612100727"></script>
-<script src="js/admin.js?v=202612100727"></script>
+<script src="js/agreement-pdf.js?v=202612100731"></script>
+<script src="js/idscan.js?v=202612100731"></script>
+<script src="js/waparse.js?v=202612100731"></script>
+<script src="js/admin.js?v=202612100731"></script>
 </body>
 </html>

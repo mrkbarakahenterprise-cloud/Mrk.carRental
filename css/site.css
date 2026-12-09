@@ -352,3 +352,5 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .brand-logo,.foot .logo .f-logo{object-fit:contain}
 @media(max-width:560px){.btn-wa-hdr{font-size:0;gap:0;width:46px;min-width:46px;padding:0;flex:none}.btn-wa-hdr .ico{width:24px;height:24px}.hdr .wrap{gap:10px}}
 @media(max-width:380px){.brand-txt b{font-size:14px}.brand-txt em{font-size:12px}}
+.p-logos a,.p-cert a{display:block}
+.p-cert{gap:8px}
