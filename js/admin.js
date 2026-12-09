@@ -870,7 +870,7 @@ function runnerJobs(d){
     const base = { car: lbl(c), name: who, phone: ph, ref: b.source === 'whatsapp' ? 'Job WhatsApp' : 'Jadual', blockId: b.id, recorded: !!b.sale_id };
     if (b.start_date === d) { const del = b.out_mode === 'hantar', pl = b.out_place || c?.location || '';
       J.push({ ...base, key:'jd-out-' + b.id, type: b.out_mode ? (del ? 'hantar' : 'serah') : 'keluar', time: b.start_time, place: pl, map: mapQ(pl),
-        notes: [b.note, b.total != null && `Kutip ${rm(b.total)}${b.deposit ? ' + deposit ' + rm(b.deposit) : ''}`].filter(Boolean) }); }
+        notes: [b.note, b.total != null && `Kutip ${rm(b.total)}${b.delivery_fee ? ' + caj hantar ' + rm(b.delivery_fee) : ''}${b.deposit ? ' + deposit ' + rm(b.deposit) : ''}`, b.runner_fee != null && `Upah runner ${rm(b.runner_fee)}`].filter(Boolean), runnerDefault: b.runner_name }); }
     const lastDay = addDays(b.end_date, -1);
     if ((b.in_mode || b.end_time ? lastDay : b.end_date) === d) { const back = b.in_mode === 'ambil', pl = b.in_place || c?.location || '';
       J.push({ ...base, key:'jd-in-' + b.id, type: b.in_mode ? (back ? 'ambil' : 'terima') : 'pulang', time: b.end_time, place: pl, map: mapQ(pl),
@@ -897,7 +897,7 @@ function renderRunner(){
         ${j.blockId ? (j.recorded ? '<div class="rj-sale ok">✓ Jualan sudah direkod</div>' : `<button type="button" class="linkbtn rj-sale" data-rsale="${esc(j.blockId)}">💰 Rekod jualan</button>`) : ''}
       </div>
       <div class="rj-side">
-        <input class="rj-runner" list="rRunners" placeholder="Runner" value="${esc(m.runner || '')}" data-rk="${esc(j.key)}" aria-label="Nama runner" maxlength="60">
+        <input class="rj-runner" list="rRunners" placeholder="Runner" value="${esc(m.runner || j.runnerDefault || '')}" data-rk="${esc(j.key)}" aria-label="Nama runner" maxlength="60">
         <label class="rj-done"><input type="checkbox" data-rdone="${esc(j.key)}"${m.done_at ? ' checked' : ''}> Siap</label>
       </div></article>`; }).join('')
     : `<p class="empty">Tiada kereta perlu dihantar atau diambil pada tarikh ini.</p>`;
@@ -1005,7 +1005,7 @@ function openBlock(b, pre = {}){
   $('j_stime').value = b?.start_time || ''; $('j_etime').value = b?.end_time || ''; $('j_customer').value = b?.customer || ''; $('j_phone').value = b?.phone || '';
   $('j_omode').value = b?.out_mode || 'base'; $('j_imode').value = b?.in_mode || 'base';
   $('j_oplace').value = b?.out_place ?? (car?.location || cfg.base_name || ''); $('j_iplace').value = b?.in_place ?? (car?.location || cfg.base_name || '');
-  $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; jPlaceUpd();
+  $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd();
   $('jInfo').textContent = b?.source === 'sheet' ? 'Diimport daripada Google Sheet.' : b?.source === 'whatsapp' ? 'Dicipta daripada mesej WhatsApp.' : '';
   $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
   $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
@@ -1029,7 +1029,7 @@ $('jbSave').onclick = async () => {
   const v = id => $(id).value.trim(), n = id => $(id).value === '' ? null : +$(id).value;
   const o = { car_id: $('j_car').value, start_date: s, end_date: addDays(last, 1), note: v('j_note') || null,
     customer: v('j_customer') || null, phone: v('j_phone') || null, start_time: v('j_stime') || null, end_time: v('j_etime') || null,
-    out_mode: $('j_omode').value, out_place: v('j_oplace') || null, in_mode: $('j_imode').value, in_place: v('j_iplace') || null, total: n('j_total'), deposit: n('j_deposit'), delivery_fee: n('j_deliv') };
+    out_mode: $('j_omode').value, out_place: v('j_oplace') || null, in_mode: $('j_imode').value, in_place: v('j_iplace') || null, total: n('j_total'), deposit: n('j_deposit'), delivery_fee: n('j_deliv'), runner_fee: n('j_runfee'), runner_name: v('j_runner') || null };
   o.label = (v('j_label') || v('j_customer') || 'TEMPAHAN').toUpperCase().slice(0, 40);
   const cl = clashWith(o.car_id, o.start_date, o.end_date, jdEdit?.id);
   if (cl && !$('jbSave').dataset.force) { $('jErr').textContent = `Bertindih dengan "${cl.label}" (${fmtD(cl.s)} – ${fmtD(addDays(cl.e, -1))}). Tekan Simpan sekali lagi untuk simpan juga.`; $('jbSave').dataset.force = '1'; return; }
@@ -1053,8 +1053,8 @@ function saleFromBlock(b){
   const d = Math.max(1, nDays($('jStart').value, $('jEnd').value));
   if (b.total != null) { $('jRate').value = r2(b.total / d); $('jExtra').value = 0; $('jDisc').value = 0; }
   if ($('jMark')) $('jMark').checked = false;
-  $('jDeliv').value = +b.delivery_fee || 0; $('jDep').value = +b.deposit || 0;
-  const rn = [...rMarks.values()].find(r => (r.job_key === 'jd-out-' + b.id || r.job_key === 'jd-in-' + b.id) && r.runner); $('jRunner').value = rn ? rn.runner : '';
+  $('jDeliv').value = +b.delivery_fee || 0; $('jDep').value = +b.deposit || 0; $('jRunFee').value = +b.runner_fee || 0;
+  const rn = [...rMarks.values()].find(r => (r.job_key === 'jd-out-' + b.id || r.job_key === 'jd-in-' + b.id) && r.runner); $('jRunner').value = rn ? rn.runner : (b.runner_name || '');
   $('jNotes').value = [b.source === 'whatsapp' ? 'Job WhatsApp' : 'Jadual', b.label && b.label !== (b.customer || '').toUpperCase() ? 'Label: ' + b.label : '', b.deposit ? 'Deposit ' + rm(b.deposit) : '', b.note].filter(Boolean).join('. ');
   $('jNoteAuto').textContent = `Diisi daripada jadual (${b.label}, ${fmtD(b.start_date)} – ${fmtD(last)}). ${b.total == null ? 'Tiada jumlah dalam jadual — semak harga. ' : ''}Semak, kemudian Simpan.`;
   salePtsInfo(); calcSale();
@@ -1169,7 +1169,7 @@ function renderWaRows(){
       </div>
       <div class="wa-sum">👤 <b>${esc(r.customer || '—')}</b>${r.phone ? ' · 📞 ' + esc(r.phone) : ''} · 🏷 ${esc(r.label)}<br>
         🚗 ${r.out_mode === 'hantar' ? 'Hantar ke: ' : 'Ambil di base: '}${esc(r.out_place || '—')} → ${r.in_mode === 'ambil' ? 'Ambil balik di: ' : r.in_mode === 'base' ? 'Pulang ke base: ' : 'Pulangan: '}${esc(r.in_place || '—')}<br>
-        ${r.total != null ? '💰 ' + esc(rm(r.total)) : ''}${r.deposit != null ? ' · deposit ' + esc(rm(r.deposit)) : ''}${r.note ? ' · 📝 ' + esc(r.note) : ''}</div>
+        ${r.total != null ? '💰 ' + esc(rm(r.total)) : ''}${r.deposit != null ? ' · deposit ' + esc(rm(r.deposit)) : ''}${r.delivery_fee != null ? ' · caj hantar ' + esc(rm(r.delivery_fee)) : ''}${r.runner_fee != null ? ' · 🏍 upah runner ' + esc(rm(r.runner_fee)) : ''}${r.runner_name ? ' (' + esc(r.runner_name) + ')' : ''}${r.note ? ' · 📝 ' + esc(r.note) : ''}</div>
     </div>`; }).join('');
 }
 $('wOut').addEventListener('change', e => {
@@ -1186,7 +1186,7 @@ $('wSave').onclick = async () => {
       label: r.label || (r.customer || 'TEMPAHAN').toUpperCase(), customer: r.customer || null, phone: r.phone || null,
       out_mode: r.out_mode || 'base', out_place: r.out_place || (r.out_mode === 'hantar' ? null : car.location || cfg.base_name || null),
       in_mode: r.in_mode || 'base', in_place: r.in_place || ((r.in_mode || 'base') === 'base' ? car.location || cfg.base_name || null : null),
-      total: r.total, deposit: r.deposit, note: r.note || null, source: 'whatsapp', raw_text: r.raw.slice(0, 3000) }; });
+      total: r.total, deposit: r.deposit, runner_fee: r.runner_fee, runner_name: r.runner_name || null, delivery_fee: r.delivery_fee, note: r.note || null, source: 'whatsapp', raw_text: r.raw.slice(0, 3000) }; });
   $('wSave').disabled = true;
   const { error } = await sb.from('car_blocks').insert(rows);
   $('wSave').disabled = false;

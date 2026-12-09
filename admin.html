@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100310">
+<link rel="stylesheet" href="css/admin.css?v=202612100323">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -411,6 +411,8 @@
     <div class="f"><label for="j_total">Jumlah sewa (RM)</label><input id="j_total" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="j_deposit">Deposit (RM)</label><input id="j_deposit" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="j_deliv">Caj hantar / ambil (RM)</label><input id="j_deliv" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="j_runfee">Upah runner (RM)</label><input id="j_runfee" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="j_runner">Nama runner</label><input id="j_runner" maxlength="60" list="rRunners"></div>
     <div class="f full"><label for="j_label">Label dalam jadual (ejen / staf / nama)</label><input id="j_label" class="caps" maxlength="40" list="jLabels" placeholder="Kosong = guna nama pelanggan"></div>
     <div class="f full"><label for="j_note">Nota untuk runner</label><input id="j_note" maxlength="300" placeholder="Cth: child seat, kutip baki RM200"></div>
     <p class="small full" id="jInfo" style="margin:0;color:var(--mute)"></p>
@@ -536,12 +538,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100310"></script>
-<script src="js/common.js?v=202612100310"></script>
+<script src="js/config.js?v=202612100323"></script>
+<script src="js/common.js?v=202612100323"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100310"></script>
-<script src="js/idscan.js?v=202612100310"></script>
-<script src="js/waparse.js?v=202612100310"></script>
-<script src="js/admin.js?v=202612100310"></script>
+<script src="js/agreement-pdf.js?v=202612100323"></script>
+<script src="js/idscan.js?v=202612100323"></script>
+<script src="js/waparse.js?v=202612100323"></script>
+<script src="js/admin.js?v=202612100323"></script>
 </body>
 </html>

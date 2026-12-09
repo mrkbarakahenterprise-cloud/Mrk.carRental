@@ -11,6 +11,7 @@ Lokasi Serahan: Taman Melawati, Hulu Kelang
 Lokasi Pulangan: Base Shah Alam
 Harga: 750
 Deposit: 200
+Upah Runner: 40
 Ejen: MUNIE
 Nota: Child seat 1`;
 // format kosong untuk dikongsi kepada staf
@@ -26,6 +27,7 @@ Lokasi Serahan:
 Lokasi Pulangan: 
 Harga: 
 Deposit: 
+Upah Runner: 
 Ejen: 
 Nota: `;
 
@@ -41,6 +43,9 @@ const WA_KEYS = {
   inp: /^(pulangan|lokasi pulangan|lokasi pulang|tempat pulang|tempat pulangan|return lokasi|collection|ambil balik)$/,
   total: /^(harga|jumlah|total|price|rm|bayaran|sewa)$/,
   deposit: /^(deposit|dep|cagaran)$/,
+  runfee: /^(upah runner|upah|upah hantar|bayaran runner|komisen runner|runner fee|caj runner)$/,
+  runner: /^(runner|nama runner|driver|pemandu)$/,
+  deliv: /^(caj hantar|caj penghantaran|caj delivery|delivery fee|caj hantar ambil)$/,
   label: /^(ejen|agent|label|runner job|staff|staf|pic|oleh)$/,
   note: /^(nota|note|catatan|remark|remarks|add ?on|addon)$/,
 };
@@ -122,7 +127,7 @@ function waParse(text, cars, refDate){
     const r = { raw: chunk, carText: f.car || '', car: mc.car, carSure: mc.sure, carOptions: mc.options,
       customer: f.name || '', phone: (f.phone || '').replace(/[^\d+\s-]/g, '').trim(), start_date: st.date || '', start_time: st.time || '', end_date: en.date || '', end_time: en.time || '',
       out_mode: out.mode || null, out_place: out.place || '', in_mode: inn.mode || (out.mode === 'hantar' && /sama|same/i.test(f.inp || '') ? 'ambil' : null), in_place: inn.place || '',
-      total: waMoney(f.total), deposit: waMoney(f.deposit), label: (f.label || f.name || 'TEMPAHAN').toUpperCase().slice(0, 40), note: [f.note, ...extra].filter(Boolean).join(' · ').slice(0, 300) };
+      total: waMoney(f.total), deposit: waMoney(f.deposit), runner_fee: waMoney(f.runfee), runner_name: (f.runner || '').trim().slice(0, 60), delivery_fee: waMoney(f.deliv), label: (f.label || f.name || 'TEMPAHAN').toUpperCase().slice(0, 40), note: [f.note, ...extra].filter(Boolean).join(' · ').slice(0, 300) };
     if (/^(di |ke |lokasi |tempat )?(sama|same)\b/i.test(r.in_place)) r.in_place = r.out_place;
     if (!r.in_mode && r.out_mode === 'base') { r.in_mode = 'base'; r.in_place = r.in_place || r.out_place; }
     r.problems = [!r.car && 'Kereta tidak dikenal pasti', r.car && !r.carSure && 'Sila sahkan kereta', !r.start_date && 'Tarikh ambil tidak dibaca', !r.end_date && 'Tarikh pulang tidak dibaca',

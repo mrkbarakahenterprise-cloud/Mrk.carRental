@@ -787,3 +787,7 @@ alter table public.sales add column if not exists deposit_closed_at date;
 alter table public.car_blocks add column if not exists delivery_fee numeric(10,2);
 alter table public.car_blocks add column if not exists no_sale boolean not null default false;
 alter table public.car_blocks add column if not exists no_sale_reason text check (char_length(no_sale_reason) <= 120);
+
+-- ===== Jadual: upah runner & nama runner =====
+alter table public.car_blocks add column if not exists runner_fee numeric(10,2);
+alter table public.car_blocks add column if not exists runner_name text check (char_length(runner_name) <= 60);
