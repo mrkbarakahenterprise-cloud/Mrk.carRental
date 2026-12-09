@@ -810,3 +810,4 @@ alter table public.agents add column if not exists approved_at timestamptz;
 alter table public.agents add column if not exists approved_by uuid;
 -- trigger agents_approve_guard: hanya pemilik boleh set approved_at; tukar akaun (user_id) = perlu lulus semula
 -- agent_portal_me / agent_book_me: pulangkan {pending:true} / tolak jika belum diluluskan
+-- agent_claim / agent_portal_me: akaun staf tidak boleh jadi akaun ejen (migrasi agent_claim_no_staff)

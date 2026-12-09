@@ -1,5 +1,7 @@
 // Portal Ejen — harga ejen & runcit, gambar, semakan kereta ikut tarikh
 const TOKEN = (new URLSearchParams(location.search).get('k') || '').trim();
+// sesi log masuk ejen berasingan daripada panel staf (pelayar yang sama tidak berkongsi akaun)
+const sbA = CONFIG_OK ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { storageKey: 'rakas-ejen-auth' } }) : null;
 const TIMES = []; for (let m = 7*60; m <= 23*60; m += 30) TIMES.push(String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'));
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 const imgOk = u => /^https:\/\//i.test(u || '');
@@ -30,12 +32,12 @@ function setAa(m){
 }
 document.querySelectorAll('[data-aa]').forEach(b => b.onclick = () => setAa(b.dataset.aa));
 async function start(){
-  if (!sb) return bad();
-  if (TOKEN && /^[a-f0-9]{32}$/i.test(TOKEN)) { const { data } = await sb.rpc('agent_invite', { p_token: TOKEN }); invite = data || null; }
-  const { data:{ session } } = await sb.auth.getSession();
+  if (!sbA) return bad();
+  if (TOKEN && /^[a-f0-9]{32}$/i.test(TOKEN)) { const { data } = await sbA.rpc('agent_invite', { p_token: TOKEN }); invite = data || null; }
+  const { data:{ session } } = await sbA.auth.getSession();
   if (!session) return showAuth();
   if (invite) {
-    const { error } = await sb.rpc('agent_claim', { p_token: TOKEN });
+    const { error } = await sbA.rpc('agent_claim', { p_token: TOKEN });
     if (error) { showAuth(error.message); return; }
   }
   history.replaceState(null, '', location.pathname);   // buang token daripada URL selepas diikat
@@ -57,27 +59,27 @@ $('agAuth').addEventListener('submit', async e => {
   try {
     if (aaMode === 'signup') {
       if (password !== $('aaPass2').value) throw new Error('Kata laluan tidak sama.');
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { kind:'ejen', name: invite?.name || '' } } });
+      const { data, error } = await sbA.auth.signUp({ email, password, options: { data: { kind:'ejen', name: invite?.name || '' } } });
       if (error) throw new Error(/registered|exists/i.test(error.message) ? 'Emel ini sudah didaftar. Sila log masuk.' : error.message);
       if (!data.session) throw new Error('Sila sahkan emel anda melalui pautan yang dihantar, kemudian buka semula pautan ejen.');
     } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      const { error } = await sbA.auth.signInWithPassword({ email, password });
       if (error) throw new Error('Emel atau kata laluan salah.');
     }
     $('aaPass').value = $('aaPass2').value = ''; await start();
   } catch (err) { $('aaErr').textContent = err.message; }
   finally { $('aaBtn').disabled = false; }
 });
-$('agOut').onclick = async () => { await sb.auth.signOut(); invite = null; data = null; showAuth('Anda telah log keluar.'); };
+$('agOut').onclick = async () => { await sbA.auth.signOut(); invite = null; data = null; showAuth('Anda telah log keluar.'); };
 
 async function load(){
   const s = span(); if (s.bad) { hint('Masa pulang mesti selepas masa ambil.'); return; }
   hint(''); const my = ++seq;
   $('agCount').textContent = 'Menyemak…';
-  const { data:d, error } = await sb.rpc('agent_portal_me', { p_start: s.st, p_end: s.en });
+  const { data:d, error } = await sbA.rpc('agent_portal_me', { p_start: s.st, p_end: s.en });
   if (my !== seq) return;
   if (error) { showOnly('agApp'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
-  if (!d) { await sb.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
+  if (!d) { await sbA.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
   if (d.pending) { showOnly('agPend'); $('agOut').classList.remove('hide'); $('agWho').innerHTML = `<b>${esc(d.agent.name)}</b>Menunggu kelulusan`;
     $('apTxt').innerHTML = `Akaun <b>${esc(d.agent.email || '')}</b> telah didaftarkan untuk ejen <b>${esc(d.agent.name)}</b>.`; return; }
   data = d; cars = d.cars || [];
@@ -171,7 +173,7 @@ $('abGo').onclick = async () => {
   const p = prices(c, s), wa = waIntl(data.company?.whatsapp);
   const win = wa ? window.open('', '_blank') : null;   // buka segera supaya tidak disekat pelayar telefon
   $('abGo').disabled = true; $('abErr').textContent = '';
-  const { data:ref, error } = await sb.rpc('agent_book_me', { p: {
+  const { data:ref, error } = await sbA.rpc('agent_book_me', { p: {
     car_id: c.id, start_date: s.st, start_time: $('aStartT').value, end_date: s.en, end_time: $('aEndT').value, days: s.days,
     customer: name, phone: phone || null, retail_total: p.q.total } });
   if (error) { if (win) win.close(); $('abGo').disabled = false; $('abErr').textContent = 'Gagal hantar: ' + (error.message || 'cuba lagi'); return; }
