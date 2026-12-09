@@ -1,5 +1,5 @@
-/* MRK Car Rental — panel staf
-   Sepadan dengan laman pelanggan: Plus Jakarta Sans, arang gelap, merah MRK, kad bulat */
+/* RAKAS Car Rental — panel staf
+   Sepadan dengan laman pelanggan: Plus Jakarta Sans, arang gelap, merah RAKAS, kad bulat */
 :root{--bg:#f4f5f8;--card:#fff;--ink:#15181e;--mute:#646b78;--line:#e4e7ec;--brand:#d7263d;--brand2:#a8162b;--dark:#15181e;--ok:#11875d;--okbg:#e6f6ef;--warn:#b86e00;--warnbg:#fff4e0;--redbg:#fdecee;--shadow:0 6px 20px rgba(21,24,30,.06);--side:240px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}

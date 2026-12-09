@@ -1,5 +1,5 @@
-/* MRK Car Rental — laman pelanggan
-   Gaya: putih bersih, arang gelap, merah MRK; kad bulat dengan bayang lembut; Plus Jakarta Sans */
+/* RAKAS Car Rental — laman pelanggan
+   Gaya: putih bersih, arang gelap, merah RAKAS; kad bulat dengan bayang lembut; Plus Jakarta Sans */
 :root{--bg:#ffffff;--soft:#f5f6f8;--ink:#15181e;--mute:#5d6470;--line:#e4e7ec;--brand:#d7263d;--brand2:#a8162b;--dark:#15181e;--ok:#11875d;--warn:#b86e00;--shadow:0 10px 30px rgba(21,24,30,.08)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
@@ -193,3 +193,5 @@ button{cursor:pointer}
 .dt{display:grid;grid-template-columns:1fr 104px;gap:6px}.dt select{padding:0 10px}
 .bhint{grid-column:1/-1;margin:-4px 0 0;font-size:13px;color:var(--brand);font-weight:600}
 .f-cert{margin-top:28px;display:flex;justify-content:center}.f-cert img{width:min(560px,100%);height:auto;border-radius:10px}
+.brand-txt b{white-space:nowrap}
+@media(max-width:420px){.btn-wa-hdr{font-size:0;gap:0;width:46px;padding:0}.btn-wa-hdr .ico{width:24px;height:24px}.brand-badge{font-size:14px;padding:0 8px}}

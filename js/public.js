@@ -1,4 +1,4 @@
-// Laman pelanggan MRK Car Rental
+// Laman pelanggan RAKAS Car Rental
 {
 let cars = [], cfg = {}, cat = '', loaded = false;
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
@@ -20,7 +20,7 @@ function availOn(car, date){
 const imgOk = u => /^https:\/\//i.test(u || '');
 
 function renderSettings(){
-  const name = cfg.name || 'MRK Car Rental', wa = waNum(cfg.whatsapp);
+  const name = cfg.name || 'RAKAS Car Rental', wa = waNum(cfg.whatsapp);
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
   if (cfg.tagline) $('hTag').textContent = cfg.tagline;
   document.querySelectorAll('.waLink').forEach(a => { a.classList.toggle('hide', !wa); if (wa) a.href = 'https://wa.me/' + wa; });
