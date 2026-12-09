@@ -3,23 +3,42 @@ const WA_TEMPLATE = `#TEMPAHAN
 Kereta: ALZA PQK360
 Nama: Ali Bin Abu
 Telefon: 012-345 6789
-Ambil: 12/12/2026 10:00am
-Pulang: 15/12/2026 6:00pm
-Serahan: Hantar - Taman Melawati, Hulu Kelang
-Pulangan: Base Shah Alam
+Tarikh Ambil: 12/12/2026
+Masa Ambil: 10:00am
+Tarikh Pulang: 15/12/2026
+Masa Pulang: 6:00pm
+Lokasi Serahan: Taman Melawati, Hulu Kelang
+Lokasi Pulangan: Base Shah Alam
 Harga: 750
 Deposit: 200
 Ejen: MUNIE
 Nota: Child seat 1`;
+// format kosong untuk dikongsi kepada staf
+const WA_BLANK = `#TEMPAHAN
+Kereta: 
+Nama: 
+Telefon: 
+Tarikh Ambil: 
+Masa Ambil: 
+Tarikh Pulang: 
+Masa Pulang: 
+Lokasi Serahan: 
+Lokasi Pulangan: 
+Harga: 
+Deposit: 
+Ejen: 
+Nota: `;
 
 const WA_KEYS = {
   car: /^(kereta|car|kenderaan|model|plat|plate|no\.? ?plat)$/,
   name: /^(nama|name|pelanggan|customer|cust|penyewa)$/,
   phone: /^(tel|telefon|phone|no\.? ?(tel|telefon|hp|phone)|hp|h\/p|contact|wa|whatsapp)$/,
-  start: /^(ambil|pickup|pick ?up|mula|start|keluar|tarikh ambil|out|dari)$/,
-  end: /^(pulang|return|tamat|end|hantar balik|tarikh pulang|in|hingga|sampai)$/,
-  outp: /^(serahan|serah|delivery|penghantaran|lokasi ambil|lokasi|tempat ambil|pickup lokasi|hantar ke)$/,
-  inp: /^(pulangan|lokasi pulang|tempat pulang|return lokasi|collection|ambil balik)$/,
+  start: /^(ambil|pickup|pick ?up|mula|start|keluar|tarikh ambil|tarikh mula|tarikh keluar|out|dari)$/,
+  stime: /^(masa ambil|masa mula|masa keluar|pickup time|jam ambil|waktu ambil)$/,
+  end: /^(pulang|return|tamat|end|hantar balik|tarikh pulang|tarikh tamat|in|hingga|sampai)$/,
+  etime: /^(masa pulang|masa tamat|return time|jam pulang|waktu pulang)$/,
+  outp: /^(serahan|serah|lokasi serahan|delivery|penghantaran|lokasi ambil|lokasi|tempat ambil|tempat serahan|pickup lokasi|hantar ke)$/,
+  inp: /^(pulangan|lokasi pulangan|lokasi pulang|tempat pulang|tempat pulangan|return lokasi|collection|ambil balik)$/,
   total: /^(harga|jumlah|total|price|rm|bayaran|sewa)$/,
   deposit: /^(deposit|dep|cagaran)$/,
   label: /^(ejen|agent|label|runner job|staff|staf|pic|oleh)$/,
@@ -89,6 +108,7 @@ function waParse(text, cars, refDate){
   return chunks.map(chunk => {
     const f = {}, extra = [];
     chunk.split('\n').forEach(line => {
+      if (/^[\s*•\-–>]*[^:=]{1,28}[:=]\s*\**\s*$/.test(line)) return;   // tajuk tanpa nilai
       const m = line.replace(/^[\s*•\-–>]+/, '').replace(/\*/g, '').match(/^([^:=]{1,28}?)\s*[:=]\s*(.+)$/) || line.replace(/\*/g, '').match(/^\s*([a-zA-Z .\/]{2,20}?)\s+-\s+(.+)$/);
       if (!m) { if (line.trim()) extra.push(line.trim()); return; }
       const k = m[1].trim().toLowerCase().replace(/\s+/g, ' '), v = m[2].trim();
@@ -96,6 +116,8 @@ function waParse(text, cars, refDate){
       if (key && !f[key]) f[key] = v; else extra.push(line.replace(/\*/g, '').trim());
     });
     const st = waDateTime(f.start, refDate), en = waDateTime(f.end, st.date || refDate);
+    if (f.stime) { const t = waDateTime('01/01/2000 ' + f.stime).time || waDateTime(f.stime + ' am').time; if (t) st.time = t; }
+    if (f.etime) { const t = waDateTime('01/01/2000 ' + f.etime).time || waDateTime(f.etime + ' am').time; if (t) en.time = t; }
     const out = waPlace(f.outp, false), inn = waPlace(f.inp, true), mc = waMatchCar(f.car || '', cars);
     const r = { raw: chunk, carText: f.car || '', car: mc.car, carSure: mc.sure, carOptions: mc.options,
       customer: f.name || '', phone: (f.phone || '').replace(/[^\d+\s-]/g, '').trim(), start_date: st.date || '', start_time: st.time || '', end_date: en.date || '', end_time: en.time || '',
@@ -108,4 +130,4 @@ function waParse(text, cars, refDate){
     return r;
   });
 }
-if (typeof module !== 'undefined') module.exports = { waParse, waDateTime, waPlace, waMatchCar };
+if (typeof module !== 'undefined') module.exports = { WA_TEMPLATE, WA_BLANK, waParse, waDateTime, waPlace, waMatchCar };

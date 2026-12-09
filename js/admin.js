@@ -1147,7 +1147,7 @@ $('pList').addEventListener('click', e => {
 let waRows = [];
 $('wTpl').textContent = WA_TEMPLATE;
 $('jdWa').onclick = () => { $('wText').value = ''; $('wOut').innerHTML = ''; $('wErr').textContent = ''; $('wFoot').classList.add('hide'); waRows = []; $('wov').classList.remove('hide'); };
-$('wTplCopy').onclick = async () => { try { await navigator.clipboard.writeText(WA_TEMPLATE); toast('Format disalin — kongsi dalam group WhatsApp staf'); } catch (err) { prompt('Salin format:', WA_TEMPLATE); } };
+$('wTplCopy').onclick = async () => { try { await navigator.clipboard.writeText(WA_BLANK); toast('Format kosong disalin — tampal dalam WhatsApp & isi'); } catch (err) { prompt('Salin format:', WA_BLANK); } };
 $('wPasteBtn').onclick = async () => { try { $('wText').value = await navigator.clipboard.readText(); waRead(); } catch (err) { toast('Tekan lama dalam kotak dan pilih "Tampal"'); $('wText').focus(); } };
 function waRead(){
   waRows = waParse($('wText').value, cars, today());
