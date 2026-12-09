@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092257">
+<link rel="stylesheet" href="css/admin.css?v=202612092307">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -74,6 +74,15 @@
         <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
         <div class="f"><label for="cAddr">Alamat / lokasi ambil</label><input id="cAddr"></div>
         <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
+        <div class="f full deliv"><span class="lbl">Penghantaran ke lokasi pelanggan</span>
+          <div class="deliv-grid">
+            <div class="f"><label for="cBaseName">Nama lokasi base</label><input id="cBaseName" placeholder="Contoh: Taman Sri Watan, Ampang"></div>
+            <div class="f"><label for="cBase">Koordinat base</label><div class="inrow"><input id="cBase" placeholder="3.162500, 101.765500"><button type="button" class="btn" id="cBaseFind">Cari</button></div></div>
+            <div class="f"><label for="cRate">Caj (RM / km)</label><input id="cRate" type="number" min="0" step="0.1" value="1"></div>
+            <div class="f"><label for="cMin">Caj minimum (RM)</label><input id="cMin" type="number" min="0" step="1" value="0"></div>
+          </div>
+          <span class="small" id="cBaseHint">Cara dapat koordinat: buka Google Maps, tekan lama pada lokasi base, salin nombor koordinat (cth 3.1625, 101.7655) dan tampal di sini. Atau tekan "Cari" untuk cari daripada nama lokasi. Pautan Google Maps juga boleh ditampal.</span>
+        </div>
         <div class="f full tiers"><span class="lbl">Diskaun sewa panjang (automatik)</span>
           <div id="tiers"></div>
           <span class="small">Contoh: "lebih 3 hari → 3%" bermaksud sewa 4 hari ke atas dapat diskaun 3% daripada jumlah sewa. Kosongkan baris untuk buang.</span>
@@ -151,6 +160,7 @@
       <div id="addonRows"></div>
       <p class="small" style="margin:6px 0 0">Tandakan add-on yang ada untuk kereta ini dan tetapkan harga. Pelanggan pilih semasa menempah dan harga dimasukkan dalam jumlah.</p>
     </div>
+    <div class="f full"><label for="f_base_coords">Lokasi base kereta untuk penghantaran (koordinat, pilihan)</label><input id="f_base_coords" placeholder="Kosong = guna lokasi base syarikat. Cth: 2.9566, 101.6726 (Dengkil)"></div>
     <div class="f"><label for="f_owner_id">Pemilik kereta</label><select id="f_owner_id"><option value="">RAKAS (kereta syarikat)</option></select></div>
     <div class="f"><label for="f_booking_wa">WhatsApp untuk tempahan</label><input id="f_booking_wa" inputmode="tel" maxlength="20" placeholder="Kosong = nombor syarikat"></div>
     <p class="small full" id="waHint" style="margin:-4px 0 0">Butang "Tempah" di laman pelanggan akan ke nombor ini. Untuk kereta rakan, nombor pemilik diisi secara automatik.</p>
@@ -242,8 +252,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092257"></script>
-<script src="js/common.js?v=202612092257"></script>
-<script src="js/admin.js?v=202612092257"></script>
+<script src="js/config.js?v=202612092307"></script>
+<script src="js/common.js?v=202612092307"></script>
+<script src="js/admin.js?v=202612092307"></script>
 </body>
 </html>

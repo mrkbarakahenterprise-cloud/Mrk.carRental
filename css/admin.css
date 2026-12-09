@@ -231,3 +231,8 @@ td .pr{color:var(--brand2)}
 .ad-price{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--mute)}
 .addon-box .ad-price input,.addon-box .ad-per{min-height:40px;width:100%;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
 @media(max-width:560px){.addon-row{grid-template-columns:1fr 1fr}.addon-row .ad-on{grid-column:1/-1}}
+.deliv{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.deliv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+.inrow{display:flex;gap:8px}.inrow .btn{flex:none;min-height:46px}
+@media(max-width:700px){.deliv-grid{grid-template-columns:1fr}}
+.settings .full{grid-column:1/-1}

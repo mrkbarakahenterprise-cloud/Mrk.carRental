@@ -120,3 +120,47 @@ const ADDON_PRESETS = ['Car seat (bayi)', 'Child seat / booster', "Kad Touch 'n 
 const addonList = c => (Array.isArray(c?.addons) ? c.addons : []).filter(a => a && a.name && +a.price >= 0);
 const addonCost = (a, days) => r2((+a.price || 0) * (a.per === 'hari' ? Math.max(1, days || 1) : 1));
 const addonLabel = a => `${a.name} (${rm(a.price)}${a.per === 'hari' ? '/hari' : ' sekali'})`;
+
+// ---------- Peta & jarak (OpenStreetMap: Nominatim/Photon untuk alamat, OSRM untuk jarak memandu) ----------
+function parseCoords(s){
+  const t = String(s || '');
+  const m = t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/[?&](?:q|ll|query)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{2,3}\.\d{3,})/);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) ? { lat, lng } : null;
+}
+const fmtCoords = p => p ? `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}` : '';
+const mapsLink = p => `https://www.google.com/maps?q=${p.lat},${p.lng}`;
+const wazeLink = p => `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
+function haversineKm(a, b){
+  const R = 6371, t = x => x * Math.PI / 180, dLat = t(b.lat - a.lat), dLng = t(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+async function geocode(q){
+  q = String(q || '').trim(); if (q.length < 3) return [];
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=my&limit=5&accept-language=ms,en&q=${encodeURIComponent(q)}`);
+    if (r.ok) { const j = await r.json(); if (j.length) return j.map(x => ({ label: x.display_name, lat: +x.lat, lng: +x.lon })); }
+  } catch (e) {}
+  try {
+    const r = await fetch(`https://photon.komoot.io/api/?limit=5&lat=3.14&lon=101.69&q=${encodeURIComponent(q)}`);
+    if (r.ok) { const j = await r.json(); return (j.features || []).filter(f => (f.properties.countrycode || '').toUpperCase() === 'MY').map(f => ({ label: [f.properties.name, f.properties.street, f.properties.district || f.properties.city, f.properties.state].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] })); }
+  } catch (e) {}
+  return [];
+}
+async function reverseGeocode(p){
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ms,en&lat=${p.lat}&lon=${p.lng}`);
+    if (r.ok) { const j = await r.json(); if (j.display_name) return j.display_name; }
+  } catch (e) {}
+  return fmtCoords(p);
+}
+// Jarak memandu (km). Jika perkhidmatan gagal: anggaran garis lurus × 1.3
+async function routeKm(a, b){
+  try {
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`);
+    if (r.ok) { const j = await r.json(); if (j.code === 'Ok' && j.routes?.[0]) return { km: j.routes[0].distance / 1000, min: Math.round(j.routes[0].duration / 60), approx: false }; }
+  } catch (e) {}
+  return { km: haversineKm(a, b) * 1.3, min: null, approx: true };
+}

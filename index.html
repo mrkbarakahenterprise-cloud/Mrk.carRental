@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612092257">
+<link rel="stylesheet" href="css/site.css?v=202612092307">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -151,6 +151,22 @@
     <div class="fld"><label for="kStart">Tarikh &amp; masa ambil</label><div class="dt"><input id="kStart" type="date"><select id="kStartT" aria-label="Masa ambil"></select></div></div>
     <div class="fld"><label for="kEnd">Tarikh &amp; masa pulang</label><div class="dt"><input id="kEnd" type="date"><select id="kEndT" aria-label="Masa pulang"></select></div></div>
   </div>
+  <div class="bk-del hide" id="bkDel">
+    <div class="lbl">Cara terima kereta</div>
+    <div class="seg" role="radiogroup">
+      <label><input type="radio" name="dmode" value="pickup" checked><span>Ambil sendiri</span></label>
+      <label><input type="radio" name="dmode" value="deliver"><span>Hantar ke lokasi saya</span></label>
+    </div>
+    <p class="small" id="dPickupTxt"></p>
+    <div class="hide" id="dBox">
+      <div class="addr-row"><input id="dAddr" placeholder="Alamat / nama tempat (cth: Taman Melawati)" autocomplete="street-address"><button type="button" class="btn btn-dark" id="dFind">Cari</button></div>
+      <button type="button" class="linkbtn" id="dGps">📍 Guna lokasi semasa saya</button>
+      <div class="d-res" id="dRes"></div>
+      <div class="d-info" id="dInfo"></div>
+      <input id="dNote" class="d-note" placeholder="No. rumah / unit / mercu tanda (pilihan)" maxlength="120">
+      <label class="chk"><input type="checkbox" id="dReturn"> Ambil semula kereta di lokasi sama bila tamat sewa (caj 2 hala)</label>
+    </div>
+  </div>
   <div id="bkAddons"></div>
   <div class="bk-sum" id="bkSum"></div>
   <a class="btn btn-pri bk-go" id="bkGo" target="_blank" rel="noopener"><svg class="ico"><use href="#i-wa"/></svg> Hantar tempahan ke WhatsApp</a>
@@ -160,8 +176,8 @@
 <a class="fab waLink hide" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092257"></script>
-<script src="js/common.js?v=202612092257"></script>
-<script src="js/public.js?v=202612092257"></script>
+<script src="js/config.js?v=202612092307"></script>
+<script src="js/common.js?v=202612092307"></script>
+<script src="js/public.js?v=202612092307"></script>
 </body>
 </html>

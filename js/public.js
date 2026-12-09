@@ -118,7 +118,7 @@ $('locs').addEventListener('click', e => {
 });
 
 /* ---------- Borang tempahan ---------- */
-let bkCar = null;
+let bkCar = null, dest = null, route = null, routeSeq = 0;
 ['kStartT','kEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); });
 $('kStart').min = today(); $('kEnd').min = today();
 function bkDays(){
@@ -127,18 +127,36 @@ function bkDays(){
   const hrs = (new Date(en + 'T' + $('kEndT').value) - new Date(st + 'T' + $('kStartT').value)) / 36e5;
   return { days: hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0, st, en, bad: hrs <= 0 };
 }
+const baseFor = c => parseCoords(c?.base_coords) || parseCoords(cfg.base_coords);
+const dMode = () => document.querySelector('input[name=dmode]:checked')?.value || 'pickup';
+function deliveryFee(){
+  if (dMode() !== 'deliver' || !route) return null;
+  const rate = +cfg.delivery_rate || 0, kmBill = Math.ceil(route.km), legs = $('dReturn').checked ? 2 : 1;
+  return { kmBill, legs, rate, fee: r2(Math.max(+cfg.delivery_min || 0, kmBill * rate) * legs) };
+}
+async function setDest(p, label){
+  dest = { ...p, label }; route = null; $('dRes').innerHTML = '';
+  $('dInfo').innerHTML = `<div class="d-pick"><b>${esc(label)}</b><span class="small">Mengira jarak ikut jalan raya…</span></div>`; bkRender();
+  const seq = ++routeSeq, base = baseFor(bkCar); if (!base) return;
+  const r = await routeKm(base, p); if (seq !== routeSeq) return;
+  route = r;
+  $('dInfo').innerHTML = `<div class="d-pick"><b>${esc(label)}</b><span class="small">Jarak dari base: <b>${r.km.toFixed(1)} km</b>${r.min ? ` · ~${r.min} minit memandu` : ''}${r.approx ? ' (anggaran)' : ''} · <a href="${mapsLink(p)}" target="_blank" rel="noopener">Lihat di peta</a></span></div>`;
+  bkRender();
+}
 function bkRender(){
   const c = bkCar; if (!c) return;
   const { days, st, en, bad } = bkDays(), d = days || 1;
   const q = quote(c, d, st, cfg.long_tiers);
   const picked = [...document.querySelectorAll('#bkAddons input:checked')].map(x => addonList(c)[+x.value]).filter(Boolean);
   const adds = picked.map(a => ({ a, cost: addonCost(a, d) }));
-  const total = r2(q.total + adds.reduce((s, x) => s + x.cost, 0));
+  const dl = deliveryFee();
+  const total = r2(q.total + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0));
   const line = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
   $('bkSum').innerHTML = (days ? '' : `<p class="bk-warn">${bad ? 'Masa pulang mesti selepas masa ambil.' : 'Pilih tarikh ambil dan pulang untuk jumlah yang tepat. Anggaran di bawah untuk 1 hari.'}</p>`)
     + line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub)))
     + (q.lp ? line(`Diskaun sewa panjang ${q.lp}%`, '-' + esc(rm(q.ld)), 'disc') : '')
     + adds.map(x => line(esc(x.a.name) + (x.a.per === 'hari' ? ` (${esc(rm(x.a.price))} × ${d} hari)` : ''), esc(rm(x.cost)))).join('')
+    + (dl ? line(`Penghantaran ${dl.kmBill} km × ${esc(rm(dl.rate))}${dl.legs === 2 ? ' × 2 hala' : ''}${dl.fee > dl.kmBill * dl.rate * dl.legs ? ' (caj minimum)' : ''}`, esc(rm(dl.fee))) : (dMode() === 'deliver' ? `<div class="row"><span>Penghantaran</span><b class="muted">${dest ? 'mengira…' : 'pilih lokasi'}</b></div>` : ''))
     + line('Jumlah', esc(rm(total)), 'tot')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
@@ -146,10 +164,13 @@ function bkRender(){
     `${c.brand} ${c.name} (${c.plate})`,
     st ? `Ambil: ${fmtD(st)}, ${t12($('kStartT').value)}` : 'Ambil: (belum ditetapkan)',
     en ? `Pulang: ${fmtD(en)}, ${t12($('kEndT').value)}` : 'Pulang: (belum ditetapkan)',
-    c.location ? `Cawangan: ${c.location}` : null,
+    dMode() === 'deliver'
+      ? (dest ? `Hantar ke: ${dest.label}${$('dNote').value.trim() ? ' (' + $('dNote').value.trim() + ')' : ''}\nPeta: ${mapsLink(dest)}\nWaze: ${wazeLink(dest)}${route ? `\nJarak: ${route.km.toFixed(1)} km${route.approx ? ' (anggaran)' : ''}` : ''}${$('dReturn').checked ? '\nAmbil semula di lokasi sama: Ya' : ''}` : 'Hantar ke lokasi saya (alamat akan dimaklumkan)')
+      : (c.location ? `Ambil sendiri di: ${c.location}` : null),
     '', `Sewa: ${d} hari × ${rm(q.rate)}${q.promo ? ` (promo -${+c.promo_percent}%)` : ''} = ${rm(q.sub)}`,
     q.lp ? `Diskaun sewa panjang ${q.lp}%: -${rm(q.ld)}` : null,
     ...adds.map(x => `Add-on ${x.a.name}: ${rm(x.cost)}`),
+    dl ? `Penghantaran: ${dl.kmBill} km × ${rm(dl.rate)}${dl.legs === 2 ? ' × 2 hala' : ''} = ${rm(dl.fee)}` : null,
     `Jumlah anggaran: ${rm(total)}`, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
   $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
   $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'RAKAS Car Rental'}.`;
@@ -163,6 +184,12 @@ function openBooking(id){
   $('bkPh').innerHTML = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="">` : carSvg(c.category, c.color);
   const A = addonList(c);
   $('bkAddons').innerHTML = A.length ? `<div class="lbl">Add-on (pilihan)</div><div class="bk-adds">${A.map((a, i) => `<label class="bk-add"><input type="checkbox" value="${i}"><span>${esc(a.name)}</span><b>${esc(rm(a.price))}${a.per === 'hari' ? '<em>/hari</em>' : '<em> sekali</em>'}</b></label>`).join('')}</div>` : '';
+  const canDeliver = !!baseFor(c) && (+cfg.delivery_rate > 0 || +cfg.delivery_min > 0);
+  $('bkDel').classList.toggle('hide', !canDeliver);
+  document.querySelector('input[name=dmode][value=pickup]').checked = true; $('dBox').classList.add('hide');
+  $('dPickupTxt').textContent = c.location ? `Ambil di ${c.location}.` : '';
+  if (canDeliver) { const rate = +cfg.delivery_rate || 0; $('dPickupTxt').textContent += ` Penghantaran: ${rm(rate)}/km ikut jarak jalan raya dari base kami${+cfg.delivery_min ? `, minimum ${rm(cfg.delivery_min)}` : ''}.`; }
+  dest = null; route = null; $('dRes').innerHTML = ''; $('dInfo').innerHTML = ''; $('dReturn').checked = false;
   bkRender(); $('bkOv').classList.remove('hide'); document.body.style.overflow = 'hidden';
   setTimeout(() => $('bkOv').querySelector('.bk').focus?.(), 0);
 }
@@ -172,6 +199,25 @@ $('bkOv').addEventListener('click', e => { if (e.target === $('bkOv') || e.targe
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && bkCar) closeBooking(); });
 ['kStart','kStartT','kEnd','kEndT'].forEach(i => $(i).addEventListener('input', () => { if (i === 'kStart') { $('kEnd').min = $('kStart').value || today(); if ($('kEnd').value && $('kEnd').value < $('kStart').value) $('kEnd').value = ''; } bkRender(); }));
 $('bkAddons').addEventListener('change', bkRender);
+document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', () => { $('dBox').classList.toggle('hide', dMode() !== 'deliver'); if (dMode() === 'deliver') $('dAddr').focus(); bkRender(); }));
+$('dReturn').addEventListener('change', bkRender);
+$('dNote').addEventListener('input', bkRender);
+async function findAddr(){
+  const q = $('dAddr').value.trim(); if (q.length < 3) { $('dRes').innerHTML = '<p class="small">Taip sekurang-kurangnya 3 huruf.</p>'; return; }
+  const pc = parseCoords(q); if (pc) return setDest(pc, await reverseGeocode(pc));
+  $('dRes').innerHTML = '<p class="small">Mencari…</p>';
+  const r = await geocode(q);
+  $('dRes').innerHTML = r.length ? r.map((x, i) => `<button type="button" class="d-opt" data-i="${i}">${esc(x.label)}</button>`).join('') : '<p class="small">Tidak dijumpai. Cuba nama taman / jalan lain, atau guna lokasi semasa.</p>';
+  $('dRes').onclick = e => { const b = e.target.closest('.d-opt'); if (b) setDest(r[+b.dataset.i], r[+b.dataset.i].label); };
+}
+$('dFind').addEventListener('click', findAddr);
+$('dAddr').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findAddr(); } });
+$('dGps').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('dRes').innerHTML = '<p class="small">Pelayar tidak menyokong lokasi.</p>'; return; }
+  $('dRes').innerHTML = '<p class="small">Mendapatkan lokasi anda…</p>';
+  navigator.geolocation.getCurrentPosition(async pos => { const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }; setDest(p, await reverseGeocode(p)); },
+    () => { $('dRes').innerHTML = '<p class="small">Tidak dapat lokasi. Benarkan akses lokasi, atau taip alamat.</p>'; }, { enableHighAccuracy: true, timeout: 12000 });
+});
 
 async function loadCars(){
   const { data, error } = await sb.from('cars').select('*');

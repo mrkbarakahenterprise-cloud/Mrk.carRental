@@ -304,3 +304,11 @@ create trigger cars_upper before insert or update on public.cars for each row ex
 -- ---------- Add-on setiap kereta: [{"name":"Car seat (bayi)","price":15,"per":"hari"|"sewa"}] ----------
 alter table public.cars add column if not exists addons jsonb not null default '[]'::jsonb
   check (jsonb_typeof(addons) = 'array' and jsonb_array_length(addons) <= 12);
+
+-- ---------- Penghantaran ke lokasi pelanggan ----------
+alter table public.settings
+  add column if not exists base_name text,
+  add column if not exists base_coords text check (base_coords is null or char_length(base_coords) <= 60),
+  add column if not exists delivery_rate numeric(6,2) not null default 1 check (delivery_rate >= 0),
+  add column if not exists delivery_min numeric(8,2) not null default 0 check (delivery_min >= 0);
+alter table public.cars add column if not exists base_coords text check (base_coords is null or char_length(base_coords) <= 60);

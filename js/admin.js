@@ -1,7 +1,7 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa'];
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords'];
 const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
 
@@ -111,6 +111,7 @@ async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || '';
+  $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   renderTiers(cfg.long_tiers); lockSettings();
 }
 function renderAll(){ renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
@@ -267,6 +268,7 @@ $('mSave').onclick = async () => {
   o.owner_id = o.owner_id || null;
   o.booking_wa = o.booking_wa || null;
   o.addons = readAddons();
+  if (o.base_coords) { const pc = parseCoords(o.base_coords); if (!pc) return toast('Koordinat base kereta tidak sah. Contoh: 3.1625, 101.7655'); o.base_coords = fmtCoords(pc); } else o.base_coords = null;
   if (o.addons.some(a => !(a.price >= 0))) return toast('Harga add-on tidak sah');
   o.features = [...[...document.querySelectorAll('#featGrid input:checked')].map(x => x.value), ...$('featOther').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12)];
   $('mSave').disabled = true;
@@ -300,6 +302,15 @@ $('aBody').addEventListener('click', e => {
   if (ed) openCar(cars.find(x => x.id === ed.dataset.ed));
   if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); const p = storagePath(c.image_url); if (p) sb.storage.from(BUCKET).remove([p]); loadCars(); }); }
 });
+$('cBaseFind').onclick = async () => {
+  const q = $('cBaseName').value.trim() || $('cAddr').value.trim();
+  if (!q) return toast('Isi nama lokasi base dahulu');
+  $('cBaseFind').disabled = true; $('cBaseFind').textContent = '…';
+  const r = await geocode(q);
+  $('cBaseFind').disabled = !isOwner; $('cBaseFind').textContent = 'Cari';
+  if (!r.length) return toast('Lokasi tidak dijumpai. Cuba nama lain atau tampal koordinat dari Google Maps');
+  $('cBase').value = fmtCoords(r[0]); $('cBaseHint').textContent = 'Dijumpai: ' + r[0].label + '. Semak di peta, kemudian tekan Simpan maklumat.';
+};
 function lockSettings(){
   const f = $('cfgForm'); if (!f) return;
   f.querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = !isOwner);
@@ -317,7 +328,9 @@ function readTiers(){
 }
 $('cfgForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), long_tiers:readTiers()});
+  let bc = null;
+  if ($('cBase').value.trim()) { const pc = parseCoords($('cBase').value); if (!pc) return toast('Koordinat base tidak sah. Contoh: 3.1625, 101.7655'); bc = fmtCoords(pc); }
+  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), long_tiers:readTiers(), base_name:$('cBaseName').value.trim() || null, base_coords:bc, delivery_rate:+$('cRate').value || 0, delivery_min:+$('cMin').value || 0});
   toast(error ? 'Gagal simpan' : 'Maklumat disimpan'); if (!error) loadSettings();
 });
 
