@@ -318,3 +318,52 @@ alter table public.cars add column if not exists base_coords text check (base_co
 -- settings: aff_enabled, aff_points_per_rm (mata per RM1 sewaan rakan), aff_points_per_rm1 (mata = RM1, lalai 100).
 -- RPC awam: affiliate_join(nama, telefon), affiliate_check(kod, telefon), affiliate_valid(kod).
 -- Pencetus sales_affiliate_sync: kredit mata rujukan (bukan rujuk diri sendiri) & tolak mata tebusan (semak baki).
+
+-- ===== Tempahan Masuk (bookings) =====
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  ref text not null check (ref ~ '^T[A-Z0-9]{5,10}$'),
+  car_id uuid references public.cars(id) on delete set null,
+  car_label text check (char_length(car_label) <= 200),
+  customer text not null check (char_length(customer) between 2 and 100),
+  phone text not null check (char_length(phone) between 6 and 30),
+  start_date date, start_time text check (char_length(start_time) <= 10),
+  end_date date, end_time text check (char_length(end_time) <= 10),
+  days int check (days is null or days between 0 and 366),
+  rate numeric(10,2), rent_total numeric(10,2), long_discount numeric(10,2) default 0,
+  addons jsonb default '[]'::jsonb, addons_total numeric(10,2) default 0,
+  delivery jsonb, delivery_fee numeric(10,2) default 0,
+  est_total numeric(10,2), deposit numeric(10,2),
+  referral_code text check (char_length(referral_code) <= 20),
+  redeem_code text check (char_length(redeem_code) <= 20),
+  sent_to text check (sent_to in ('syarikat','pemilik')),
+  status text not null default 'baru' check (status in ('baru','disahkan','batal','selesai')),
+  staff_note text,
+  sale_id uuid references public.sales(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (pg_column_size(addons) < 4000 and (delivery is null or pg_column_size(delivery) < 4000))
+);
+create index if not exists bookings_status_idx on public.bookings(status, created_at desc);
+
+drop trigger if exists bookings_touch on public.bookings;
+create trigger bookings_touch before update on public.bookings
+  for each row execute function public.touch_updated_at();
+
+alter table public.bookings enable row level security;
+drop policy if exists bookings_anon_insert on public.bookings;
+create policy bookings_anon_insert on public.bookings for insert to anon, authenticated
+  with check (status = 'baru' and sale_id is null and staff_note is null);
+drop policy if exists bookings_staff on public.bookings;
+create policy bookings_staff on public.bookings for all to authenticated
+  using (public.is_staff()) with check (public.is_staff());
+
+revoke all on public.bookings from anon, authenticated;
+grant insert on public.bookings to anon;
+grant select, insert, update, delete on public.bookings to authenticated;
+
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='bookings') then
+    alter publication supabase_realtime add table public.bookings;
+  end if;
+end $$;

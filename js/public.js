@@ -118,7 +118,7 @@ $('locs').addEventListener('click', e => {
 });
 
 /* ---------- Borang tempahan ---------- */
-let bkCar = null, dest = null, route = null, routeSeq = 0;
+let bkCar = null, dest = null, route = null, routeSeq = 0, bkRefNo = '', bkSnap = null;
 ['kStartT','kEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); });
 $('kStart').min = today(); $('kEnd').min = today();
 function bkDays(){
@@ -160,8 +160,11 @@ function bkRender(){
     + line('Jumlah', esc(rm(total)), 'tot')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
+  const who = $('kName').value.trim(), ph = $('kPhone').value.trim();
   const L = [ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'RAKAS Car Rental'}. Saya nak tempah:` : `Salam ${cfg.name || ''}, saya nak tempah:`,
+    `No. tempahan: ${bkRefNo}`,
     `${c.brand} ${c.name} (${c.plate})`,
+    who ? `Nama: ${who}${ph ? ' (' + ph + ')' : ''}` : null,
     st ? `Ambil: ${fmtD(st)}, ${t12($('kStartT').value)}` : 'Ambil: (belum ditetapkan)',
     en ? `Pulang: ${fmtD(en)}, ${t12($('kEndT').value)}` : 'Pulang: (belum ditetapkan)',
     dMode() === 'deliver'
@@ -175,6 +178,12 @@ function bkRender(){
     refCode() ? `Kod rujukan: ${refCode()}` : null,
     $('bkRedeem').checked ? `Ingin tebus mata RAKAS (kod ${($('bkRedeemCode').value || '').trim().toUpperCase() || 'akan dimaklumkan'})` : null, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
   $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
+  bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph,
+    start_date: st || null, start_time: st ? $('kStartT').value : null, end_date: en || null, end_time: en ? $('kEndT').value : null, days: days || null,
+    rate: q.rate, rent_total: q.sub, long_discount: q.ld, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
+    delivery: dMode() === 'deliver' ? { address: dest?.label || null, note: $('dNote').value.trim() || null, lat: dest?.lat ?? null, lng: dest?.lng ?? null, km: route ? r2(route.km) : null, approx: !!route?.approx, return: $('dReturn').checked } : null,
+    delivery_fee: dl ? dl.fee : 0, est_total: total, deposit: c.deposit || null, referral_code: refCode() || null,
+    redeem_code: $('bkRedeem').checked ? (($('bkRedeemCode').value || '').trim().toUpperCase() || null) : null, sent_to: ownWa ? 'pemilik' : 'syarikat' };
   $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'RAKAS Car Rental'}.`;
 }
 function openBooking(id){
@@ -191,6 +200,8 @@ function openBooking(id){
   document.querySelector('input[name=dmode][value=pickup]').checked = true; $('dBox').classList.add('hide');
   $('dPickupTxt').textContent = c.location ? `Ambil di ${c.location}.` : '';
   if (canDeliver) { const rate = +cfg.delivery_rate || 0; $('dPickupTxt').textContent += ` Penghantaran: ${rm(rate)}/km ikut jarak jalan raya dari base kami${+cfg.delivery_min ? `, minimum ${rm(cfg.delivery_min)}` : ''}.`; }
+  bkRefNo = 'T' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(); bkSnap = null; $('bkErr').textContent = '';
+  $('kName').value = LS.get('rakas-cname'); $('kPhone').value = LS.get('rakas-cphone');
   dest = null; route = null; $('dRes').innerHTML = ''; $('dInfo').innerHTML = ''; $('dReturn').checked = false;
   const rc = refCode(); $('bkRef').classList.toggle('hide', !rc); $('bkRef').textContent = rc ? `Kod rujukan ${rc} akan disertakan.` : '';
   $('bkRedeem').checked = false; $('bkRedeemBox').classList.add('hide'); $('bkRedeemCode').value = myCode();
@@ -204,6 +215,17 @@ $('bkOv').addEventListener('click', e => { if (e.target === $('bkOv') || e.targe
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && bkCar) closeBooking(); });
 ['kStart','kStartT','kEnd','kEndT'].forEach(i => $(i).addEventListener('input', () => { if (i === 'kStart') { $('kEnd').min = $('kStart').value || today(); if ($('kEnd').value && $('kEnd').value < $('kStart').value) $('kEnd').value = ''; } bkRender(); }));
 $('bkAddons').addEventListener('change', bkRender);
+['kName','kPhone'].forEach(i => $(i).addEventListener('input', () => { $('bkErr').textContent = ''; bkRender(); }));
+$('bkGo').addEventListener('click', e => {
+  const n = $('kName').value.trim(), ph = $('kPhone').value.trim();
+  if (n.length < 2) { e.preventDefault(); $('bkErr').textContent = 'Sila isi nama anda.'; $('kName').focus(); return; }
+  if (waIntl(ph).length < 10) { e.preventDefault(); $('bkErr').textContent = 'Sila isi no. telefon yang sah.'; $('kPhone').focus(); return; }
+  LS.set('rakas-cname', n); LS.set('rakas-cphone', ph);
+  bkRender();
+  const rec = { ...bkSnap }; if (!rec.id) delete rec.id;
+  if (sb && !bkSent.has(rec.ref)) { bkSent.add(rec.ref); sb.from('bookings').insert(rec).then(({ error }) => { if (error) { bkSent.delete(rec.ref); console.warn('Rekod tempahan gagal', error.message); } }); }
+});
+const bkSent = new Set();
 document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', () => { $('dBox').classList.toggle('hide', dMode() !== 'deliver'); if (dMode() === 'deliver') $('dAddr').focus(); bkRender(); }));
 $('dReturn').addEventListener('change', bkRender);
 $('bkRedeem').addEventListener('change', () => { $('bkRedeemBox').classList.toggle('hide', !$('bkRedeem').checked); bkRender(); });

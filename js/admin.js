@@ -14,7 +14,7 @@ function renderAddonRows(list){
   while (rows.filter(r => !r.preset).length < 2) rows.push({ name:'', preset:false, on:false, price:'', per:'sewa' });
   $('addonRows').innerHTML = rows.map((r, i) => `<div class="addon-row">
     <label class="ad-on"><input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Aktifkan add-on"> ${r.preset ? `<span class="ad-name">${esc(r.name)}</span><input type="hidden" class="ad-n" value="${esc(r.name)}">` : `<input class="ad-n" placeholder="Add-on lain (cth: GPS)" value="${esc(r.name)}" maxlength="40">`}</label>
-    <div class="ad-price"><span>RM</span><input type="number" class="ad-p" min="0" step="1" value="${esc(r.price)}" placeholder="0" aria-label="Harga"></div>
+    <div class="ad-price"><span>RM</span><input type="number" class="ad-p" min="0" step="0.01" value="${esc(r.price)}" placeholder="0" aria-label="Harga"></div>
     <select class="ad-per" aria-label="Cara caj"><option value="hari" ${r.per === 'hari' ? 'selected' : ''}>sehari</option><option value="sewa" ${r.per === 'sewa' ? 'selected' : ''}>sekali sewa</option></select>
   </div>`).join('');
 }
@@ -39,12 +39,13 @@ async function boot(){
   const { data:isStaff } = await sb.rpc('is_staff');
   if (!isStaff) { await sb.auth.signOut(); setMode('login'); showLogin('Akaun anda sudah didaftar tetapi belum diluluskan sebagai staf. Sila hubungi pemilik.'); return; }
   me = session.user?.id || null;
-  const { data:mine } = await sb.from('staff').select('role').eq('user_id', me).maybeSingle();
+  const { data:mine } = await sb.from('staff').select('role,name').eq('user_id', me).maybeSingle(); myName = mine?.name || '';
   isOwner = mine?.role === 'pemilik';
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings()]);
+  sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
 }
 function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
@@ -94,8 +95,8 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
-  let h = location.hash.slice(1); if (!P[h]) h = 'kereta';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
+  let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
   document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#'+h ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
@@ -105,7 +106,7 @@ window.addEventListener('hashchange', route);
 
 /* ---------- Muat data ---------- */
 async function loadCars(){ const { data, error } = await sb.from('cars').select('*'); if (error) return toast('Ralat muat kereta'); cars = data; renderAll(); }
-async function loadSales(){ const { data, error } = await sb.from('sales').select('*').order('start_date', {ascending:false}); if (error) return toast('Ralat muat jualan'); sales = data; renderJualan(); renderFleet(); }
+async function loadSales(){ const { data, error } = await sb.from('sales').select('*').order('start_date', {ascending:false}); if (error) return toast('Ralat muat jualan'); sales = data; renderJualan(); renderFleet(); renderUtama(); }
 async function loadMiles(){ const { data, error } = await sb.from('mileage').select('*'); if (error) return toast('Ralat muat mileage'); miles = data; renderMil(); }
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
@@ -114,7 +115,7 @@ async function loadSettings(){
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   renderTiers(cfg.long_tiers); lockSettings();
 }
-function renderAll(){ renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
+function renderAll(){ renderUtama(); renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
 
 /* ---------- Armada ---------- */
 function renderArmada(){
@@ -378,6 +379,7 @@ function autoSale(){
   calcSale();
 }
 ['jCar','jStart','jEnd'].forEach(i => $(i).addEventListener('change', autoSale));
+$('jAdd').addEventListener('click', () => { pendingBooking = null; });
 $('jAdd').onclick = () => {
   if (!cars.length) return toast('Tambah kereta dahulu');
   $('sfForm').reset(); $('jRefInfo').textContent = ''; $('jPtsInfo').textContent = ''; renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
@@ -391,8 +393,9 @@ $('jSave').onclick = async () => {
   if (k.pts && !redC) return toast('Isi kod pelanggan untuk tebus mata');
   const o = {referral_code: refC || null, redeem_code: k.pts ? redC : null, points_redeemed: k.pts || 0, car_id:c.id, car_label:carLbl(c), customer:$('jCust').value.trim(), phone:$('jPhone').value.trim(), start_date:$('jStart').value, end_date:$('jEnd').value,
     days:k.d, rate:k.rate, extra:k.ex, discount:k.di, total:k.t, payment:$('jPay').value, method:$('jMethod').value, notes:$('jNotes').value.trim()};
-  const { error } = await sb.from('sales').insert(o);
+  const ins = await sb.from('sales').insert(o).select('id').single(); const error = ins.error;
   if (error) return toast('Gagal simpan: ' + error.message);
+  if (pendingBooking) { await sb.from('bookings').update({ status:'selesai', sale_id: ins.data?.id || null }).eq('id', pendingBooking); pendingBooking = null; loadBookings(); }
   if ($('jMark').checked && o.end_date >= today()) await sb.from('cars').update({status:'disewa', available_from:o.end_date}).eq('id', c.id);
   $('sov').classList.add('hide'); toast('Sewaan direkod: ' + rm(o.total)); loadSales(); loadCars(); loadAff();
 };
@@ -486,7 +489,7 @@ function payouts(){
 function renderFleet(){
   const P = payouts(), tRev = r2(P.reduce((a,x) => a + x.rev, 0)), tPay = r2(P.reduce((a,x) => a + x.pay, 0));
   $('flStats').innerHTML = `<div class="stat"><b>${owners.length}</b>Rakan armada</div><div class="stat"><b>${cars.filter(c => c.owner_id).length}</b>Kereta rakan</div><div class="stat g"><b>${esc(rm(tRev))}</b>Hasil kereta rakan</div><div class="stat r"><b>${esc(rm(tPay))}</b>Bayaran kepada rakan</div>`;
-  $('appBadge').textContent = apps.length; $('appBadge').classList.toggle('hide', !apps.length);
+  $('appBadge').textContent = apps.length; $('appBadge').classList.toggle('hide', !apps.length); updateMoreBadge();
   $('appList').innerHTML = apps.length ? apps.map(a => `<div class="app">
       <div class="app-ph">${(a.photos || []).filter(u => /^https:\/\//.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('') || '<span class="small">Tiada gambar</span>'}</div>
       <div class="app-info">
@@ -581,6 +584,136 @@ $('afForm').addEventListener('submit', async e => {
   toast(error ? 'Gagal simpan' : 'Tetapan mata disimpan'); if (!error) { await loadSettings(); renderAff(); }
 });
 
+/* ---------- Tempahan masuk ---------- */
+let bookings = [], bkFilter = 'baru', pendingBooking = null, myName = '';
+const BK_ST = { baru:'Baru', disahkan:'Disahkan', selesai:'Selesai (jualan)', batal:'Batal' };
+async function loadBookings(){
+  const { data, error } = await sb.from('bookings').select('*').order('created_at', { ascending:false }).limit(500);
+  if (error) { console.warn(error.message); return; }
+  bookings = data || []; renderBookings(); renderUtama();
+}
+function ago(ts){
+  const m = Math.round((Date.now() - new Date(ts)) / 6e4);
+  return m < 1 ? 'baru sahaja' : m < 60 ? `${m} minit lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : fmtD(String(ts).slice(0,10));
+}
+const bkWho = b => `${b.customer} · ${b.phone}`;
+function bkDates(b){ return b.start_date ? `${fmtD(b.start_date)} ${b.start_time || ''} → ${b.end_date ? fmtD(b.end_date) + ' ' + (b.end_time || '') : '?'}${b.days ? ` (${b.days} hari)` : ''}` : 'Tarikh belum ditetapkan'; }
+function bkCard(b){
+  const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
+  const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'RAKAS Car Rental'}.`);
+  return `<article class="bk-card st-${esc(b.status)}">
+    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}</div><span class="small">${esc(ago(b.created_at))}</span></div>
+    <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
+      <div>${esc(bkWho(b))} · <a href="https://wa.me/${esc(wa)}?text=${hi}" target="_blank" rel="noopener">WhatsApp pelanggan</a></div></div>
+    <div class="bk-grid">
+      ${adds.length ? `<div><span class="small">Add-on</span>${adds.map(a => `<div>${esc(a.name)} · ${esc(rm(a.cost))}</div>`).join('')}</div>` : ''}
+      ${d ? `<div><span class="small">Penghantaran</span><div>${esc(d.address || 'Alamat belum diberi')}${d.note ? ' (' + esc(d.note) + ')' : ''}</div><div>${d.km != null ? esc(Number(d.km).toFixed(1)) + ' km' + (d.approx ? ' (anggaran)' : '') + ' · ' : ''}${esc(rm(b.delivery_fee))}${d.return ? ' · 2 hala' : ''}</div>${d.lat != null ? `<div><a href="https://www.google.com/maps?q=${esc(d.lat)},${esc(d.lng)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://waze.com/ul?ll=${esc(d.lat)},${esc(d.lng)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>` : ''}</div>` : '<div><span class="small">Cara terima</span><div>Ambil sendiri</div></div>'}
+      <div><span class="small">Anggaran</span><div><b>${esc(rm(b.est_total))}</b>${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}</div>
+      ${b.referral_code || b.redeem_code ? `<div><span class="small">Mata RAKAS</span>${b.referral_code ? `<div>Rujukan: <b>${esc(b.referral_code)}</b></div>` : ''}${b.redeem_code ? `<div>Mahu tebus: <b>${esc(b.redeem_code)}</b></div>` : ''}</div>` : ''}
+    </div>
+    ${b.staff_note ? `<div class="small app-note">Nota staf: ${esc(b.staff_note)}</div>` : ''}
+    <div class="acts">${b.status === 'baru' ? `<button class="ok" data-bk-act="disahkan" data-id="${esc(b.id)}">Sahkan</button>` : ''}
+      ${b.status === 'baru' || b.status === 'disahkan' ? `<button class="pri-s" data-bk-act="sale" data-id="${esc(b.id)}">Jadikan jualan</button><button class="del" data-bk-act="batal" data-id="${esc(b.id)}">Batal</button>` : ''}
+      ${b.status === 'batal' ? `<button data-bk-act="baru" data-id="${esc(b.id)}">Pulihkan</button>` : ''}
+      <button data-bk-act="note" data-id="${esc(b.id)}">Nota</button></div>
+  </article>`;
+}
+function renderBookings(){
+  const cnt = s => bookings.filter(b => b.status === s).length, nb = cnt('baru');
+  $('bkBadge').textContent = nb; $('bkBadge').classList.toggle('hide', !nb); updateMoreBadge();
+  $('bkTabs').innerHTML = [['baru','Baru'],['disahkan','Disahkan'],['selesai','Selesai'],['batal','Batal'],['semua','Semua']].map(([k, l]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${bkFilter === k}">${l} <b>${k === 'semua' ? bookings.length : cnt(k)}</b></button>`).join('');
+  const q = $('bkQ').value.trim().toLowerCase();
+  const r = bookings.filter(b => (bkFilter === 'semua' || b.status === bkFilter) && (!q || `${b.ref} ${b.customer} ${b.phone} ${b.car_label}`.toLowerCase().includes(q)));
+  $('bkList').innerHTML = r.length ? r.map(bkCard).join('') : `<div class="panel"><p class="empty">${bkFilter === 'baru' ? 'Tiada tempahan baru. Tempahan dari laman web akan muncul di sini secara automatik.' : 'Tiada tempahan.'}</p></div>`;
+}
+$('bkTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { bkFilter = b.dataset.f; renderBookings(); } });
+$('bkQ').addEventListener('input', renderBookings);
+async function setBkStatus(id, status, extra = {}){
+  const { error } = await sb.from('bookings').update({ status, ...extra }).eq('id', id);
+  if (error) { toast('Gagal: ' + error.message); return false; }
+  await loadBookings(); return true;
+}
+function saleFromBooking(b){
+  pendingBooking = b.id; $('jAdd').onclick();
+  if (b.car_id && cars.some(c => c.id === b.car_id)) { $('jCar').value = b.car_id; }
+  $('jCust').value = b.customer || ''; $('jPhone').value = b.phone || '';
+  if (b.start_date) $('jStart').value = b.start_date; if (b.end_date) $('jEnd').value = b.end_date;
+  autoSale();
+  if (b.rate != null) $('jRate').value = b.rate;
+  $('jExtra').value = r2((+b.addons_total || 0) + (+b.delivery_fee || 0));
+  $('jDisc').value = +b.long_discount || 0;
+  $('jRef').value = b.referral_code || ''; $('jRedeemCode').value = b.redeem_code || '';
+  const adds = (Array.isArray(b.addons) ? b.addons : []).map(a => `${a.name} ${rm(a.cost)}`);
+  $('jNotes').value = [`Tempahan ${b.ref}`, adds.length ? 'Add-on: ' + adds.join(', ') : '', b.delivery ? `Penghantaran ${rm(b.delivery_fee)}${b.delivery.address ? ' ke ' + b.delivery.address : ''}` : ''].filter(Boolean).join('. ');
+  $('jNoteAuto').textContent = `Diisi daripada tempahan ${b.ref}. Semak harga, kemudian Simpan.`;
+  salePtsInfo(); calcSale();
+}
+$('bkList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-bk-act]'); if (!btn) return;
+  const b = bookings.find(x => x.id === btn.dataset.id); if (!b) return;
+  const act = btn.dataset.bkAct;
+  if (act === 'disahkan') { if (await setBkStatus(b.id, 'disahkan')) toast(`${b.ref} disahkan`); }
+  if (act === 'baru') { if (await setBkStatus(b.id, 'baru')) toast(`${b.ref} dipulihkan`); }
+  if (act === 'batal') confirmDel(`Batalkan tempahan ${b.ref} (${b.customer})?`, async () => { const ok = await setBkStatus(b.id, 'batal'); if (!ok) throw new Error('gagal'); });
+  if (act === 'sale') saleFromBooking(b);
+  if (act === 'note') { $('nTitle').textContent = `Nota tempahan ${b.ref}`; $('nText').value = b.staff_note || ''; $('nov').dataset.id = b.id; $('nov').classList.remove('hide'); $('nText').focus(); }
+});
+$('nSave').onclick = async () => { const id = $('nov').dataset.id; const { error } = await sb.from('bookings').update({ staff_note: $('nText').value.trim() || null }).eq('id', id); if (error) return toast('Gagal simpan nota'); $('nov').classList.add('hide'); toast('Nota disimpan'); loadBookings(); };
+
+/* ---------- Papan Utama ---------- */
+function alertList(){
+  const now = today(), soon = addDays(now, 30), al = [];
+  cars.forEach(c => {
+    if (c.next_service_km && c.odometer) { const left = c.next_service_km - c.odometer; if (left <= 1000) al.push([left <= 0, `${carLbl(c)}: ${left <= 0 ? 'servis sudah lewat ' + km(-left) : 'servis dalam ' + km(left)}`]); }
+    [['road_tax_expiry','Cukai jalan'],['insurance_expiry','Insurans']].forEach(([k,l]) => { const d = c[k]; if (d && d <= soon) al.push([d < now, `${carLbl(c)}: ${l} ${d < now ? 'sudah tamat' : 'tamat'} ${fmtD(d)}`]); });
+  });
+  return al;
+}
+const li = (main, sub, right = '', href = '') => `<${href ? `a href="${href}"` : 'div'} class="li"><div><b>${main}</b>${sub ? `<div class="small">${sub}</div>` : ''}</div>${right ? `<span class="li-r">${right}</span>` : ''}</${href ? 'a' : 'div'}>`;
+const none = t => `<p class="empty sm">${t}</p>`;
+function renderUtama(){
+  if (!$('pUtama')) return;
+  const t = today(), mo = t.slice(0,7), h = new Date().getHours();
+  $('hello').textContent = `Selamat ${h < 12 ? 'pagi' : h < 15 ? 'tengah hari' : h < 19 ? 'petang' : 'malam'}${myName ? ', ' + myName.split(' ')[0] : ''}`;
+  $('todayTxt').textContent = new Date().toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  const nb = bookings.filter(b => b.status === 'baru'), monthRev = sales.filter(s => (s.start_date || '').startsWith(mo)).reduce((a, s) => a + (+s.total || 0), 0);
+  $('uStats').innerHTML = `<a class="stat r" href="#tempahan"><b>${nb.length}</b>Tempahan baru</a><div class="stat g"><b>${cars.filter(c => c.status === 'tersedia').length}/${cars.length}</b>Kereta tersedia</div><div class="stat y"><b>${cars.filter(c => c.status === 'disewa').length}</b>Sedang disewa</div><a class="stat" href="#jualan"><b>${esc(rm(monthRev))}</b>Hasil bulan ini</a>`;
+  const conf = bookings.filter(b => b.status === 'disahkan');
+  const outs = [...sales.filter(s => s.start_date === t).map(s => li(esc(s.car_label), `${esc(s.customer)}${s.phone ? ' · ' + esc(s.phone) : ''}`, 'Jualan')),
+                ...conf.filter(b => b.start_date === t).map(b => li(esc(b.car_label), `${esc(b.customer)} · ${esc(b.start_time || '')}${b.delivery ? ' · hantar ke ' + esc(b.delivery.address || 'lokasi pelanggan') : ''}`, esc(b.ref), '#tempahan'))];
+  const ins = [...sales.filter(s => s.end_date === t).map(s => li(esc(s.car_label), `${esc(s.customer)}${s.phone ? ' · ' + esc(s.phone) : ''}`, 'Jualan')),
+               ...conf.filter(b => b.end_date === t).map(b => li(esc(b.car_label), `${esc(b.customer)} · ${esc(b.end_time || '')}`, esc(b.ref), '#tempahan'))];
+  $('uOut').innerHTML = outs.join('') || none('Tiada kereta keluar hari ini.'); $('uOutN').textContent = outs.length ? outs.length + ' kereta' : '';
+  $('uIn').innerHTML = ins.join('') || none('Tiada kereta pulang hari ini.'); $('uInN').textContent = ins.length ? ins.length + ' kereta' : '';
+  $('uNew').innerHTML = nb.slice(0, 5).map(b => li(`${esc(b.ref)} · ${esc(b.car_label)}`, `${esc(b.customer)} · ${esc(bkDates(b))}`, esc(ago(b.created_at)), '#tempahan')).join('') || none('Tiada tempahan baru.');
+  const late = cars.filter(c => c.status === 'disewa' && c.available_from && c.available_from < t);
+  $('uLate').innerHTML = late.map(c => li(esc(carLbl(c)), `Sepatutnya pulang ${esc(fmtD(c.available_from))}`, `<span class="pill p-batal">${Math.round((pd(t) - pd(c.available_from)) / 864e5)} hari</span>`, '#kereta')).join('') || none('Tiada. Semua kereta dipulangkan tepat masa.');
+  const due = sales.filter(s => s.payment !== 'Dibayar').sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
+  $('uDue').innerHTML = due.slice(0, 8).map(s => li(`${esc(s.customer)} · ${esc(rm(s.total))}`, `${esc(s.car_label)} · ${esc(fmtD(s.start_date))}`, `<span class="pill p-baru">${esc(s.payment)}</span>`, '#jualan')).join('') + (due.length > 8 ? `<p class="small">+${due.length - 8} lagi</p>` : '') || none('Semua bayaran selesai.');
+  const al = alertList();
+  $('uRem').innerHTML = al.map(([bad, x]) => li(esc(x), '', bad ? '<span class="pill p-batal">Lewat</span>' : '<span class="pill p-baru">Hampir</span>', '#kereta')).join('') || none('Tiada peringatan.');
+}
+$('refreshBtn').onclick = async () => { await Promise.all([loadCars(), loadSales(), loadBookings()]); toast('Dikemas kini'); };
+
+/* ---------- Menu "Lagi" (telefon) ---------- */
+function buildMore(){
+  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide'));
+  $('moreSheet').innerHTML = items.map(el => el.tagName === 'A'
+    ? `<a href="${esc(el.getAttribute('href'))}"${el.target ? ' target="_blank"' : ''}>${el.innerHTML}</a>`
+    : `<button type="button" data-act="${esc(el.id)}">${el.innerHTML}</button>`).join('');
+  $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+}
+function updateMoreBadge(){
+  const n = (+$('appBadge').textContent || 0) * !$('appBadge').classList.contains('hide') + (+$('reqBadge').textContent || 0) * !$('reqBadge').classList.contains('hide');
+  $('moreBadge').textContent = n; $('moreBadge').classList.toggle('hide', !n);
+}
+$('moreBtn').onclick = () => { buildMore(); const open = $('moreSheet').classList.toggle('hide') === false; $('moreBtn').setAttribute('aria-expanded', open); };
+$('moreSheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (b && $(b.dataset.act)) $(b.dataset.act).click();
+  $('moreSheet').classList.add('hide'); $('moreBtn').setAttribute('aria-expanded', false);
+});
+document.addEventListener('click', e => { if (!e.target.closest('#moreSheet, #moreBtn')) $('moreSheet').classList.add('hide'); });
+
 /* ---------- Staf (pemilik sahaja) ---------- */
 async function loadStaff(){
   const [rq, st] = await Promise.all([
@@ -588,7 +721,7 @@ async function loadStaff(){
     sb.from('staff').select('*').order('created_at', {ascending:true})
   ]);
   const reqs = rq.data || [], staff = st.data || [];
-  $('reqBadge').textContent = reqs.length; $('reqBadge').classList.toggle('hide', !reqs.length);
+  $('reqBadge').textContent = reqs.length; $('reqBadge').classList.toggle('hide', !reqs.length); updateMoreBadge();
   $('reqList').innerHTML = reqs.length ? reqs.map(r => `<div class="person">
       <div><b>${esc(r.name || r.email)}</b><div class="small">${esc(r.email)} · daftar ${esc(fmtD((r.created_at || '').slice(0,10)))}</div></div>
       <div class="acts"><button class="ok" data-approve="${esc(r.user_id)}">Luluskan</button><button class="del" data-reject="${esc(r.user_id)}">Tolak</button></div></div>`).join('')

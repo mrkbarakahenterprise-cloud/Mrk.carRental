@@ -236,3 +236,51 @@ td .pr{color:var(--brand2)}
 .inrow{display:flex;gap:8px}.inrow .btn{flex:none;min-height:46px}
 @media(max-width:700px){.deliv-grid{grid-template-columns:1fr}}
 .settings .full{grid-column:1/-1}
+/* ---------- Papan Utama ---------- */
+a.stat{text-decoration:none;color:var(--mute)}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dash .panel{margin:0}
+@media(max-width:900px){.dash{grid-template-columns:1fr}}
+.li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.li:last-child{border-bottom:0}
+a.li:hover b{color:var(--brand)}
+.li-r{flex:none;font-size:12px;font-weight:700;color:var(--mute)}
+.empty.sm{padding:14px 4px;text-align:left;font-size:14px}
+.pill{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#eef0f3;color:var(--mute);vertical-align:middle}
+.pill.p-baru{background:var(--warnbg);color:#8a5200}
+.pill.p-disahkan{background:#e6f0ff;color:#1f4f8a}
+.pill.p-selesai{background:var(--okbg);color:var(--ok)}
+.pill.p-batal{background:var(--redbg);color:var(--brand2)}
+:root[data-theme=dark] .pill{background:#232730}
+:root[data-theme=dark] .pill.p-baru{color:#f0c070}
+:root[data-theme=dark] .pill.p-disahkan{background:#132235;color:#9cc6f5}
+:root[data-theme=dark] .pill.p-batal{color:#ff9aa6}
+/* ---------- Tempahan masuk ---------- */
+.chipbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chipf{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.chipf b{margin-left:4px;color:var(--mute)}
+.chipf[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chipf[aria-pressed=true] b{color:var(--bg)}
+.bk-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px;display:grid;gap:10px;border-left:4px solid #cfd3da}
+.bk-card.st-baru{border-left-color:#e39b1b}.bk-card.st-disahkan{border-left-color:#3b7be0}.bk-card.st-selesai{border-left-color:var(--ok)}.bk-card.st-batal{border-left-color:var(--brand);opacity:.75}
+.bk-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.bk-ref{font-size:17px;letter-spacing:.04em}
+.bk-main{display:grid;gap:3px;font-size:14px}.bk-main b{font-size:16px}
+.bk-main a,.bk-grid a{color:var(--brand);font-weight:700}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;font-size:14px}
+.bk-grid>div{background:var(--bg);border-radius:10px;padding:10px}
+.bk-grid .small{display:block;font-weight:700;margin-bottom:2px}
+.acts .pri-s{background:var(--brand);border-color:var(--brand);color:#fff}
+.bk-card .acts{justify-content:flex-start;flex-wrap:wrap}
+/* ---------- Menu "Lagi" telefon ---------- */
+.m-only{display:none!important}
+.more-sheet{position:fixed;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:45;background:var(--dark);border:1px solid #2a2e37;border-radius:16px;padding:8px;min-width:230px;box-shadow:0 20px 40px rgba(0,0,0,.4);display:grid;gap:2px}
+.more-sheet.hide{display:none}
+.more-sheet a,.more-sheet button{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:#e6e7ea;text-decoration:none;font-weight:600;background:none;border:0;text-align:left;width:100%;font-size:15px;position:relative}
+.more-sheet a:hover,.more-sheet button:hover{background:rgba(255,255,255,.06)}
+.more-sheet .nbadge{position:static;margin-left:auto}
+@media(max-width:860px){
+  .side .m-more{display:none!important}
+  .side .m-only{display:flex!important}
+  .side a,.side button{min-width:0}
+}
