@@ -3,66 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sewa Kereta</title>
-<meta name="description" content="Sewa kereta harian. Lihat kereta yang tersedia, pilih tarikh dan tempah terus melalui WhatsApp.">
+<title>MRK Car Rental — Sewa Kereta Harian</title>
+<meta name="description" content="Sewa kereta harian. Semak kereta yang tersedia secara live, pilih tarikh dan cawangan, dan tempah terus melalui WhatsApp.">
+<meta name="theme-color" content="#15181e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="logo" href="#"><b>KL</b><span class="bName">Sewa Kereta</span></a>
-  <nav class="tabs"><a href="#kereta">Kereta</a><a href="#cara">Cara tempah</a><a href="#hubungi">Hubungi</a></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-seat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 4v16M12 4v16M18 4v8M6 12h12"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 3v6a2 2 0 0 0 4 0V9l-3-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M5 16H3v-4l2-5h12l3 5h1v4h-2M9 16h6"/><circle cx="7" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 32 32"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.4 6.4 0 0 0 1.3 3.4 14.7 14.7 0 0 0 5.7 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.2-.3-.3-.6-.5z"/></symbol>
+</svg>
+
+<header class="hdr"><div class="wrap">
+  <a class="logo" href="#"><i>MRK</i><span class="bName">MRK Car Rental</span></a>
+  <nav class="nav"><a href="#kereta">Kereta</a><a href="#lokasi">Lokasi</a><a href="#cara">Cara tempah</a><a href="#hubungi">Hubungi</a></nav>
+  <a class="btn btn-pri waLink hide" target="_blank" rel="noopener"><svg class="ico" style="color:#fff"><use href="#i-chat"/></svg>WhatsApp</a>
 </div></header>
 
-<main>
-  <section class="band hero"><div class="wrap heroG">
-    <div>
-      <h1>Sewa kereta mudah, harga jelas setiap hari</h1>
-      <p id="hTag">Lihat kereta yang tersedia sekarang, pilih tarikh, dan tempah terus melalui WhatsApp.</p>
-      <div class="row"><a class="btn pri" href="#kereta">Lihat kereta tersedia</a><a class="btn hide" id="heroWa" target="_blank" rel="noopener">WhatsApp kami</a></div>
-      <ul class="facts" id="hFacts"></ul>
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>Sewa kereta dengan <span>mudah</span> dan harga yang jelas</h1>
+    <p id="hTag">Semak kereta yang tersedia secara live, pilih tarikh dan cawangan, kemudian tempah terus melalui WhatsApp.</p>
+    <div class="ctas"><a class="btn btn-pri" href="#kereta">Lihat kereta tersedia</a><a class="btn btn-ghost waLink hide" target="_blank" rel="noopener">Tanya kami</a></div>
+    <div class="chips-hero" id="hFacts"></div>
+  </div>
+  <div class="hero-art" id="heroArt"></div>
+</div></section>
+
+<div class="booker"><div class="wrap">
+  <form id="bForm">
+    <div class="fld loc"><label for="bLoc">Cawangan ambil</label><select id="bLoc"><option value="">Semua cawangan</option></select></div>
+    <div class="fld"><label for="bStart">Tarikh ambil</label><input id="bStart" type="date"></div>
+    <div class="fld"><label for="bEnd">Tarikh pulang</label><input id="bEnd" type="date"></div>
+    <div class="fld"><label for="bSeats">Penumpang</label><select id="bSeats"><option value="0">Semua</option><option value="5">5 orang</option><option value="7">7 orang</option><option value="10">10+ orang</option></select></div>
+    <button class="btn btn-pri" type="submit">Cari kereta</button>
+  </form>
+</div></div>
+
+<section class="sec"><div class="wrap">
+  <div class="sec-h"><div><div class="eyebrow">Kenapa pilih kami</div><h2>Sewa tanpa pening kepala</h2></div></div>
+  <div class="perks">
+    <div class="perk"><div class="pi"><svg class="ico"><use href="#i-live"/></svg></div><h3>Status kereta live</h3><p>Senarai dikemas kini terus oleh staf. Yang tertera "Tersedia" memang ada.</p></div>
+    <div class="perk"><div class="pi"><svg class="ico"><use href="#i-tag"/></svg></div><h3>Harga jelas</h3><p>Harga sehari dan deposit dipaparkan untuk setiap kereta. Jumlah dikira ikut tarikh anda.</p></div>
+    <div class="perk"><div class="pi"><svg class="ico"><use href="#i-chat"/></svg></div><h3>Tempah melalui WhatsApp</h3><p>Satu tekan, mesej tempahan dengan model dan tarikh siap ditulis untuk anda.</p></div>
+    <div class="perk"><div class="pi"><svg class="ico"><use href="#i-car"/></svg></div><h3 id="perkFleet">Pelbagai pilihan</h3><p>Dari kereta kompak jimat minyak hingga MPV dan van untuk keluarga atau rombongan.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="lokasi" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><div><div class="eyebrow">Lokasi</div><h2>Ambil di cawangan berdekatan</h2></div></div>
+  <div class="locs" id="locs"></div>
+</div></section>
+
+<section class="sec" id="kereta" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><div><div class="eyebrow">Armada kami</div><h2>Pilih kereta anda</h2><p id="filterTxt"></p></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="toolbar">
+    <span class="count" id="count">Memuatkan…</span>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+      <label><input type="checkbox" id="sOnly" checked> Tersedia sahaja</label>
+      <select id="sSort" aria-label="Susun"><option value="price">Harga: rendah ke tinggi</option><option value="-price">Harga: tinggi ke rendah</option><option value="name">Nama A–Z</option></select>
     </div>
-    <div class="heroPic" id="heroPic"></div>
-  </div></section>
+  </div>
+  <div class="cars" id="list"></div>
+</div></section>
 
-  <section class="band searchBand" id="kereta"><div class="wrap">
-    <h2 class="sec">Cari kereta</h2>
-    <form class="search" id="sForm">
-      <div class="f q"><label for="sQ">Model atau jenama</label><input id="sQ" type="search" placeholder="Contoh: Myvi, Vios, Alza"></div>
-      <div class="f"><label for="sDate">Tarikh ambil</label><input id="sDate" type="date"></div>
-      <div class="f"><label for="sTrans">Transmisi</label><select id="sTrans"><option value="">Semua</option><option>Auto</option><option>Manual</option></select></div>
-      <div class="f"><label for="sSeats">Tempat duduk</label><select id="sSeats"><option value="0">Semua</option><option value="5">5+</option><option value="7">7+</option><option value="10">10+</option></select></div>
-      <div class="f"><label for="sMax">Harga maks / hari</label><select id="sMax"><option value="0">Semua</option><option>100</option><option>150</option><option>200</option><option>300</option></select></div>
-      <button class="btn dark" type="reset">Set semula</button>
-    </form>
-    <div class="chips" id="cats"></div>
-  </div></section>
+<section class="sec how" id="cara"><div class="wrap">
+  <div class="sec-h"><div><div class="eyebrow">Cara tempah</div><h2>Tiga langkah, siap</h2></div></div>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Pilih tarikh dan cawangan</h3><p>Masukkan tarikh ambil dan pulang. Kami tunjuk kereta yang ada pada tarikh itu berserta jumlah harga.</p></div>
+    <div class="step"><div class="n">2</div><h3>Tekan "Tempah"</h3><p>WhatsApp akan dibuka dengan mesej tempahan yang lengkap. Hantar sahaja.</p></div>
+    <div class="step"><div class="n">3</div><h3>Sahkan dan ambil kereta</h3><p>Staf kami sahkan ketersediaan dan deposit, kemudian kereta sedia untuk diambil.</p></div>
+  </div>
+</div></section>
 
-  <section class="band"><div class="wrap">
-    <div class="bar">
-      <h2 id="count">Memuatkan…</h2>
-      <div class="f"><label for="sSort">Susun</label><select id="sSort"><option value="price">Harga: rendah ke tinggi</option><option value="-price">Harga: tinggi ke rendah</option><option value="name">Nama</option></select></div>
-    </div>
-    <label class="small chk" style="margin-bottom:14px"><input type="checkbox" id="sOnly" checked> Tunjuk kereta tersedia sahaja</label>
-    <div class="grid" id="list"></div>
-  </div></section>
+<section class="sec" id="hubungi" style="padding-bottom:0"><div class="wrap">
+  <div class="cta">
+    <div><h2>Ada soalan atau perlukan kereta segera?</h2><p id="ctaTxt">Hubungi kami melalui WhatsApp, kami sedia membantu.</p></div>
+    <a class="btn waLink hide" target="_blank" rel="noopener">WhatsApp kami sekarang</a>
+  </div>
+</div></section>
 
-  <section class="band" id="cara"><div class="wrap">
-    <h2 class="sec">Cara tempah</h2>
-    <div class="steps">
-      <div class="step"><b>Pilih tarikh dan kereta</b><p>Masukkan tarikh ambil untuk lihat kereta yang tersedia pada hari itu.</p></div>
-      <div class="step"><b>Hantar WhatsApp</b><p>Tekan “Tempah via WhatsApp”. Mesej dengan model, plat dan tarikh sudah siap ditulis.</p></div>
-      <div class="step"><b>Sahkan dan ambil</b><p>Staf sahkan ketersediaan dan deposit, kemudian kereta sedia untuk diambil.</p></div>
-    </div>
-  </div></section>
+<footer class="foot"><div class="wrap">
+  <div class="cols">
+    <div><a class="logo" href="#"><i>MRK</i><span class="bName">MRK Car Rental</span></a><p id="fAbout" style="margin:0">Sewa kereta harian dengan harga jelas dan tempahan mudah melalui WhatsApp.</p></div>
+    <div><h4>Pautan</h4><a href="#kereta">Kereta</a><a href="#lokasi">Lokasi</a><a href="#cara">Cara tempah</a></div>
+    <div><h4>Cawangan</h4><div id="fLocs"></div></div>
+    <div><h4>Hubungi</h4><div id="fContact"></div></div>
+  </div>
+  <div class="bot"><span>© <span id="yr"></span> <span class="bName">MRK Car Rental</span></span><a href="admin.html" style="display:inline;padding:0">Log masuk staf</a></div>
+</div></footer>
 
-  <section class="band hero" id="hubungi"><div class="wrap">
-    <h2 class="sec">Hubungi kami</h2>
-    <div class="contact" id="contact"></div>
-  </div></section>
-</main>
-<footer class="foot"><div class="wrap">© <span id="yr"></span> <span class="bName">Sewa Kereta</span> · <a href="admin.html">Staf</a></div></footer>
+<a class="fab waLink hide" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>

@@ -1,72 +1,108 @@
-// Laman pelanggan: senarai & carian kereta
+// Laman pelanggan MRK Car Rental
 {
 let cars = [], cfg = {}, cat = '', loaded = false;
+const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 
 configNotice();
 $('yr').textContent = new Date().getFullYear();
-$('heroPic').innerHTML = carSvg('Sedan', '#e2312a');
-$('sDate').min = today();
-$('cats').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="chip" data-c="${c==='Semua'?'':c}" aria-pressed="${c==='Semua'}">${c}</button>`).join('');
+$('bStart').min = today(); $('bEnd').min = today();
+$('tabs').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="tab" data-c="${c === 'Semua' ? '' : c}" aria-pressed="${c === 'Semua'}">${c}</button>`).join('');
+
+// Ilustrasi hero: jalan, bangunan dan kereta
+$('heroArt').innerHTML = `<svg viewBox="0 0 520 330" aria-hidden="true">
+  <defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff5a6e" stop-opacity=".35"/><stop offset="1" stop-color="#ff5a6e" stop-opacity="0"/></linearGradient></defs>
+  <circle cx="390" cy="110" r="90" fill="url(#hg)"/>
+  <g fill="#ffffff" opacity=".07">
+    <rect x="40" y="90" width="46" height="150" rx="4"/><rect x="94" y="50" width="38" height="190" rx="4"/><rect x="140" y="110" width="54" height="130" rx="4"/>
+    <rect x="330" y="70" width="40" height="170" rx="4"/><rect x="378" y="120" width="58" height="120" rx="4"/><rect x="444" y="96" width="36" height="144" rx="4"/>
+  </g>
+  <path d="M0 250 H520 V330 H0Z" fill="#0d0f13"/>
+  <path d="M30 290 H90 M150 290 H210 M270 290 H330 M390 290 H450" stroke="#ffffff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(70 118) scale(1.06)">${carSvg('SUV', '#d7263d').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+</svg>`;
 
 function availOn(car, date){
   if (car.status === 'tersedia') return true;
   return !!(date && car.available_from && car.available_from <= date);
 }
+const imgOk = u => /^https:\/\//i.test(u || '');
 
 function renderSettings(){
-  const name = cfg.name || 'Sewa Kereta', wa = waNum(cfg.whatsapp);
+  const name = cfg.name || 'MRK Car Rental', wa = waNum(cfg.whatsapp);
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
-  document.title = name + ' — Sewa kereta harian';
+  document.title = name + ' — Sewa Kereta Harian';
   if (cfg.tagline) $('hTag').textContent = cfg.tagline;
-  $('heroWa').classList.toggle('hide', !wa);
-  if (wa) $('heroWa').href = 'https://wa.me/' + wa;
-  $('contact').innerHTML = `<div><b>Syarikat</b>${esc(name)}</div>`
-    + (wa ? `<div><b>WhatsApp</b><a href="https://wa.me/${wa}" target="_blank" rel="noopener">+${esc(wa)}</a></div>` : '')
-    + (cfg.address ? `<div><b>Lokasi ambil</b>${esc(cfg.address)}</div>` : '');
+  document.querySelectorAll('.waLink').forEach(a => { a.classList.toggle('hide', !wa); if (wa) a.href = 'https://wa.me/' + wa; });
+  $('fContact').innerHTML = (wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp +${esc(wa)}</a>` : '')
+    + (cfg.address ? `<p style="margin:6px 0 0">${esc(cfg.address)}</p>` : '');
+}
+
+function renderStatic(){
+  const av = cars.filter(c => c.status === 'tersedia').length;
+  const minP = Math.min(...cars.map(c => +c.price || Infinity));
+  $('hFacts').innerHTML = `<span>${icon('i-live')}<b>${av}</b> tersedia hari ini</span><span>${icon('i-car')}<b>${cars.length}</b> kereta</span>`
+    + (isFinite(minP) ? `<span>${icon('i-tag')}Dari <b>${esc(rm(minP))}</b>/hari</span>` : '');
+  $('perkFleet').textContent = `${cars.length} kereta, ${new Set(cars.map(c => c.category)).size} kategori`;
+
+  const locs = [...new Set(cars.map(c => c.location).filter(Boolean))].sort();
+  const cur = $('bLoc').value;
+  $('bLoc').innerHTML = '<option value="">Semua cawangan</option>' + locs.map(l => `<option>${esc(l)}</option>`).join('');
+  $('bLoc').value = locs.includes(cur) ? cur : '';
+  $('locs').innerHTML = locs.length ? locs.map(l => {
+    const n = cars.filter(c => c.location === l && c.status === 'tersedia').length;
+    return `<button type="button" class="loc-card" data-loc="${esc(l)}" aria-pressed="${$('bLoc').value === l}"><svg class="ico pin"><use href="#i-pin"/></svg><b>${esc(l)}</b><span>${n} kereta tersedia sekarang</span></button>`;
+  }).join('') : '<p style="color:var(--mute)">Maklumat cawangan akan dikemas kini.</p>';
+  $('fLocs').innerHTML = locs.map(l => `<a href="#lokasi">${esc(l)}</a>`).join('');
 }
 
 function render(){
   if (!loaded) return;
-  const q = $('sQ').value.trim().toLowerCase(), date = $('sDate').value, tr = $('sTrans').value,
-        seats = +$('sSeats').value, max = +$('sMax').value, only = $('sOnly').checked, sort = $('sSort').value;
+  renderStatic();
+  const loc = $('bLoc').value, st = $('bStart').value, en = $('bEnd').value, seats = +$('bSeats').value,
+        only = $('sOnly').checked, sort = $('sSort').value;
+  const days = st && en && en >= st ? nDays(st, en) : 0;
 
-  const av = cars.filter(c => c.status === 'tersedia').length;
-  const minP = Math.min(...cars.map(c => +c.price || Infinity));
-  $('hFacts').innerHTML = `<li><b>${av}</b>tersedia hari ini</li><li><b>${cars.length}</b>kereta dalam armada</li>`
-    + (isFinite(minP) ? `<li><b>${esc(rm(minP))}</b>harga serendah, sehari</li>` : '');
+  let r = cars.filter(c => (!loc || c.location === loc) && (!cat || c.category === cat)
+    && (!seats || +c.seats >= seats) && (!only || availOn(c, st)));
+  r.sort((a,b) => sort === 'name' ? byName(a,b) : sort === '-price' ? b.price - a.price : a.price - b.price);
 
-  let r = cars.filter(c => (!q || (c.brand+' '+c.name).toLowerCase().includes(q)) && (!cat || c.category === cat)
-    && (!tr || c.transmission === tr) && (!seats || +c.seats >= seats) && (!max || +c.price <= max) && (!only || availOn(c, date)));
-  r.sort((a,b) => sort==='name' ? byName(a,b) : sort==='-price' ? b.price-a.price : a.price-b.price);
+  const n = r.filter(c => availOn(c, st)).length;
+  $('count').textContent = r.length ? `${n} kereta tersedia${st ? ' pada ' + fmtD(st) : ' sekarang'}` : 'Tiada padanan';
+  $('filterTxt').textContent = [loc && 'Cawangan ' + loc, st && 'Ambil ' + fmtD(st), en && 'Pulang ' + fmtD(en), days && days + ' hari'].filter(Boolean).join(' · ');
 
-  const n = r.filter(c => availOn(c, date)).length;
-  $('count').textContent = r.length ? `${n} kereta tersedia${date ? ' pada '+fmtD(date) : ' sekarang'}` : 'Tiada padanan';
   const wa = waNum(cfg.whatsapp);
-
   $('list').innerHTML = r.length ? r.map(c => {
-    const ok = availOn(c, date), st = ok ? 'tersedia' : c.status;
-    const msg = encodeURIComponent(`Salam, saya nak tempah ${c.brand} ${c.name} (${c.plate})${date ? ' untuk ambil pada '+fmtD(date) : ''}. Masih ada?`);
-    return `<article class="card">
-      <div class="pic">${carSvg(c.category, c.color)}
-        <span class="badge ${esc(st)}">${ok ? 'Tersedia' : esc(ST[c.status]||c.status) + (c.available_from ? ' · ada '+esc(fmtD(c.available_from)) : '')}</span>
-        <span class="plate">${esc(c.plate)}</span></div>
-      <div class="body"><h3>${esc(c.brand)} ${esc(c.name)}</h3>
-        <div class="specs"><span>${esc(c.category)}</span><span>${esc(c.transmission)}</span><span>${esc(c.seats)} tempat duduk</span><span>${esc(c.fuel)}</span>${c.year?`<span>${esc(c.year)}</span>`:''}${c.location?`<span>${esc(c.location)}</span>`:''}</div>
+    const ok = availOn(c, st);
+    const badge = ok ? '<span class="st ok">● Tersedia</span>'
+      : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${esc(ST[c.status] || c.status)}${c.available_from ? ' · ada ' + esc(fmtD(c.available_from)) : ''}</span>`;
+    const msg = encodeURIComponent(`Salam ${cfg.name || ''}, saya nak tempah ${c.brand} ${c.name} (${c.plate})`
+      + (st ? `\nAmbil: ${fmtD(st)}` : '') + (en ? `\nPulang: ${fmtD(en)}` : '') + (days ? `\nAnggaran: ${days} hari × ${rm(c.price)} = ${rm(days * c.price)}` : '')
+      + (c.location ? `\nCawangan: ${c.location}` : '') + `\nMasih ada?`);
+    const pic = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="${esc(c.brand + ' ' + c.name)}" loading="lazy">` : carSvg(c.category, c.color);
+    return `<article class="car">
+      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span></div>
+      <div class="bd">
+        <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
-        <div class="price"><strong>${esc(rm(c.price))}</strong><span>/ hari</span>${c.deposit ? `<span>· deposit ${esc(rm(c.deposit))}</span>` : ''}</div>
-        ${wa ? `<a class="book${ok?'':' off'}" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">${ok ? 'Tempah via WhatsApp' : 'Belum tersedia'}</a>` : ''}
+        <div class="ft">
+          <div class="price"><small>Dari</small><b>${esc(rm(c.price))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari: ${esc(rm(days * c.price))}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
+          ${wa ? `<a class="btn btn-pri${ok ? '' : ' off'}" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">${ok ? 'Tempah' : 'Penuh'}</a>` : ''}
+        </div>
       </div></article>`;
-  }).join('') : `<div class="empty">Tiada kereta sepadan. Cuba tukar tarikh, kategori atau harga.</div>`;
+  }).join('') : `<div class="empty">Tiada kereta sepadan. Cuba tukar tarikh, cawangan atau kategori.</div>`;
 }
 
-['sQ','sDate','sTrans','sSeats','sMax','sSort','sOnly'].forEach(i => $(i).addEventListener('input', render));
-$('sForm').addEventListener('submit', e => e.preventDefault());
-$('sForm').addEventListener('reset', () => setTimeout(() => {
-  cat = ''; document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === '')); render();
-}));
-$('cats').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  cat = b.dataset.c; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
+$('bStart').addEventListener('input', () => { $('bEnd').min = $('bStart').value || today(); if ($('bEnd').value && $('bEnd').value < $('bStart').value) $('bEnd').value = ''; render(); });
+['bEnd','bLoc','bSeats','sOnly','sSort'].forEach(i => $(i).addEventListener('input', render));
+$('bForm').addEventListener('submit', e => { e.preventDefault(); render(); $('kereta').scrollIntoView(); });
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  cat = b.dataset.c; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
+});
+$('locs').addEventListener('click', e => {
+  const b = e.target.closest('[data-loc]'); if (!b) return;
+  $('bLoc').value = $('bLoc').value === b.dataset.loc ? '' : b.dataset.loc; render(); $('kereta').scrollIntoView();
 });
 
 async function loadCars(){
@@ -81,7 +117,6 @@ async function loadSettings(){
 
 if (sb) {
   loadSettings(); loadCars();
-  // Kemas kini serta-merta bila staf ubah status kereta
   sb.channel('cars-public').on('postgres_changes', {event:'*', schema:'public', table:'cars'}, loadCars).subscribe();
 } else {
   $('count').textContent = 'Senarai kereta belum disambung.';

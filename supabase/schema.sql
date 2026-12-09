@@ -166,3 +166,6 @@ revoke execute on function public.bootstrap_first_staff() from public, anon, aut
 drop trigger if exists on_auth_user_created_staff on auth.users;
 create trigger on_auth_user_created_staff after insert on auth.users
   for each row execute function public.bootstrap_first_staff();
+
+-- Gambar kereta (pautan https)
+alter table public.cars add column if not exists image_url text;

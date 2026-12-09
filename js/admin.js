@@ -1,7 +1,7 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry'];
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url'];
 const NUM = ['year','seats','price','deposit','odometer','next_service_km'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry'];
 
