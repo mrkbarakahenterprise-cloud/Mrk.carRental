@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100453">
+<link rel="stylesheet" href="css/admin.css?v=202612100512">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -171,6 +171,7 @@
     <div class="stats" id="jStats"></div>
     <div class="panel hide" id="jPendWrap"><div class="panel-h"><h3 class="h">🧾 Job belum direkod sebagai jualan</h3><span class="small" id="jPendN"></span></div>
       <p class="small" style="margin:0 0 6px;color:var(--mute)">Tempahan dari Jadual / WhatsApp. Tekan "Rekod jualan" bila job selesai — borang diisi automatik.</p><div id="jPend"></div></div>
+    <div class="panel" id="jPayWrap"><div class="panel-h"><h3 class="h">💳 Bayaran online (Razorpay)</h3><div class="row"><span class="small" id="jPayN"></span><button class="btn sm" type="button" id="jPayNew">+ Pautan bayaran</button></div></div><div id="jPayList"></div></div>
     <div class="panel" id="jDepWrap"><div class="panel-h"><h3 class="h">🔒 Deposit pelanggan (amanah)</h3><span class="small" id="jDepN"></span></div>
       <p class="small" style="margin:0 0 6px;color:var(--mute)">Deposit bukan hasil jualan. Pulangkan dalam 7–14 hari bekerja selepas kereta pulang jika tiada saman / kerosakan.</p><div id="jDepList"></div></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Hasil ikut kereta</h3></div><div class="bars" id="jBars"></div></div>
@@ -425,7 +426,7 @@
   </form>
   <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
   <p class="bk-err" id="jErr" role="alert"></p>
-  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
 </div></div>
 
 <!-- Tampal mesej WhatsApp -->
@@ -460,6 +461,21 @@
   </form>
   <p class="bk-err" id="dErr" role="alert"></p>
   <div class="mfoot"><button class="btn" type="button" data-close="dov">Batal</button><button class="btn pri" type="button" id="dSave">Simpan</button></div>
+</div></div>
+
+<!-- Pautan bayaran Razorpay -->
+<div class="ov hide" id="payov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pyTitle">
+  <h3 id="pyTitle">Pautan bayaran</h3>
+  <form id="pyForm" class="fgrid">
+    <div class="f"><label for="py_amount">Jumlah (RM)</label><input id="py_amount" type="number" min="1" step="0.01" required></div>
+    <div class="f"><label for="py_purpose">Untuk</label><select id="py_purpose"><option value="penuh">Bayaran penuh</option><option value="deposit">Deposit</option><option value="baki">Baki</option><option value="lain">Lain-lain</option></select></div>
+    <div class="f full"><label for="py_desc">Butiran (pelanggan nampak)</label><input id="py_desc" maxlength="200" required></div>
+    <div class="f"><label for="py_cust">Nama pelanggan</label><input id="py_cust" maxlength="100"></div>
+    <div class="f"><label for="py_phone">No. telefon</label><input id="py_phone" inputmode="tel" maxlength="20"></div>
+  </form>
+  <div class="py-out hide" id="pyOut"></div>
+  <p class="bk-err" id="pyErr" role="alert"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="payov">Tutup</button><button class="btn pri" type="button" id="pyCreate">Cipta pautan</button></div>
 </div></div>
 
 <!-- Borang perjanjian -->
@@ -544,12 +560,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100453"></script>
-<script src="js/common.js?v=202612100453"></script>
+<script src="js/config.js?v=202612100512"></script>
+<script src="js/common.js?v=202612100512"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100453"></script>
-<script src="js/idscan.js?v=202612100453"></script>
-<script src="js/waparse.js?v=202612100453"></script>
-<script src="js/admin.js?v=202612100453"></script>
+<script src="js/agreement-pdf.js?v=202612100512"></script>
+<script src="js/idscan.js?v=202612100512"></script>
+<script src="js/waparse.js?v=202612100512"></script>
+<script src="js/admin.js?v=202612100512"></script>
 </body>
 </html>

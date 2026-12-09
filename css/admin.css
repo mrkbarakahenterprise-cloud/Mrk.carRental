@@ -419,3 +419,6 @@ a.li:hover b{color:var(--brand)}
 .fl-sub{width:100%;border-collapse:collapse;font-size:13px}
 .fl-sub th,.fl-sub td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.fl-sub .num{text-align:right}
 .fl-sub th{font-size:11.5px;color:var(--mute)}
+.py-out{display:grid;gap:8px;margin:8px 0}
+.py-out input{width:100%;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.py-out .acts{display:flex;gap:8px}

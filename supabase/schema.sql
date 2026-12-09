@@ -820,3 +820,57 @@ alter table public.fleet_owners add column if not exists claimed_at timestamptz;
 alter table public.fleet_owners add column if not exists approved_at timestamptz;
 alter table public.fleet_owners add column if not exists approved_by uuid;
 -- owners_approve_guard (trigger), owner_invite(token), owner_claim(token), owner_portal_me() — lihat migrasi owner_portal
+
+-- =====================================================================
+-- Bayaran online (Razorpay / Curlec) — Edge Function `razorpay`
+-- Kunci rahsia HANYA dalam Supabase Edge Function Secrets:
+--   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+-- =====================================================================
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  ref text not null unique,
+  kind text not null check (kind in ('tempahan','jadual','jualan','perjanjian','manual')),
+  target_id uuid,
+  purpose text not null default 'penuh' check (purpose in ('penuh','deposit','baki','lain')),
+  amount numeric(10,2) not null check (amount >= 1 and amount <= 100000),
+  description text check (char_length(description) <= 200),
+  customer text, phone text, email text,
+  status text not null default 'menunggu' check (status in ('menunggu','dibayar','separa','batal','tamat')),
+  amount_paid numeric(10,2) not null default 0,
+  link_id text unique, short_url text,
+  payment_id text, method text, paid_at timestamptz,
+  source text not null default 'staf' check (source in ('staf','pelanggan')),
+  created_by uuid,
+  raw jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists payments_target_idx on public.payments(kind, target_id);
+drop trigger if exists payments_touch on public.payments;
+create trigger payments_touch before update on public.payments for each row execute function public.touch_updated_at();
+alter table public.payments enable row level security;
+drop policy if exists payments_staff_read on public.payments;
+create policy payments_staff_read on public.payments for select to authenticated using (public.is_staff());
+drop policy if exists payments_staff_cancel on public.payments;
+create policy payments_staff_cancel on public.payments for update to authenticated using (public.is_staff()) with check (public.is_staff());
+revoke all on public.payments from anon, authenticated;
+grant select, update on public.payments to authenticated;
+
+alter table public.bookings add column if not exists paid_amount numeric(10,2) not null default 0;
+alter table public.car_blocks add column if not exists paid_amount numeric(10,2) not null default 0;
+alter table public.sales add column if not exists paid_amount numeric(10,2) not null default 0;
+
+create or replace function public.payment_status(p_ref text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('ref', ref, 'status', status, 'amount', amount, 'amount_paid', amount_paid, 'description', description, 'paid_at', paid_at, 'short_url', short_url,
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp) from settings where id = 1))
+  from payments where ref = p_ref and length(p_ref) between 6 and 40;
+$$;
+revoke execute on function public.payment_status(text) from public;
+grant execute on function public.payment_status(text) to anon, authenticated;
+
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='payments') then
+    alter publication supabase_realtime add table public.payments;
+  end if;
+end $$;

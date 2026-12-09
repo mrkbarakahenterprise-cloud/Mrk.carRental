@@ -1,0 +1,12 @@
+.py-main{max-width:520px;padding-top:30px;padding-bottom:60px}
+.py-card{background:var(--card);border:1px solid var(--line);border-top:6px solid #0b5cff;border-radius:22px;padding:26px 22px;text-align:center;display:grid;gap:10px;box-shadow:var(--shadow)}
+.py-card.ok{border-top-color:var(--ok)}.py-card.bad{border-top-color:var(--brand)}.py-card.warn{border-top-color:var(--warn)}
+.py-ico{font-size:48px;line-height:1}
+.py-card h1{margin:0;font-size:24px}
+.py-txt{margin:0;color:var(--mute)}
+.py-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;background:var(--soft);border-radius:14px;padding:14px;margin:6px 0 0;font-size:14px}
+.py-dl dt{color:var(--mute)}.py-dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.py-btn,.py-btn2{min-height:50px;width:100%}
+.py-btn2{background:#25d366;color:#06381c}
+.py-home{font-size:14px;color:var(--mute);margin-top:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700}

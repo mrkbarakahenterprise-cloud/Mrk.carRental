@@ -204,3 +204,14 @@ async function shareLink(url, title, text){
     const at = +LS.get('rakas-ref-at'); if (at && Date.now() - at > 30 * 864e5) { LS.set('rakas-ref', ''); LS.set('rakas-ref-at', ''); }
   } catch (e) {}
 })();
+
+// ---------- Pembayaran online (Razorpay melalui Edge Function) ----------
+const PAY_FN = CONFIG_OK ? window.SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/razorpay' : '';
+async function payApi(body, token){
+  const r = await fetch(PAY_FN, { method:'POST', headers:{ 'Content-Type':'application/json', apikey: window.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (token || window.SUPABASE_ANON_KEY) }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Gagal menghubungi sistem bayaran');
+  return j;
+}
+let payOn = null;
+async function payEnabled(){ if (payOn !== null) return payOn; try { payOn = !!(await payApi({ action:'config' })).enabled; } catch (e) { payOn = false; } return payOn; }

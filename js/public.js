@@ -201,6 +201,10 @@ function bkRender(){
     refCode() ? `Kod rujukan: ${refCode()}` : null,
     $('bkRedeem').checked ? `Ingin tebus mata RAKAS (kod ${($('bkRedeemCode').value || '').trim().toUpperCase() || 'akan dimaklumkan'})` : null, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
   $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
+  if (payOn) { const dep = +c.deposit || 0, full = r2(total + dep);
+    $('bkPayBox').classList.remove('hide');
+    $('bkPayOpts').innerHTML = `<button type="button" class="btn bk-pay" data-pay="penuh">💳 Bayar penuh ${esc(rm(full))}${dep ? `<small>sewa ${esc(rm(total))} + deposit ${esc(rm(dep))}</small>` : ''}</button>`
+      + (dep ? `<button type="button" class="btn bk-pay2" data-pay="deposit">Bayar deposit sahaja ${esc(rm(dep))}<small>baki sewa dibayar semasa ambil kereta</small></button>` : ''); }
   bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph,
     start_date: st || null, start_time: st ? $('kStartT').value : null, end_date: en || null, end_time: en ? $('kEndT').value : null, days: days || null,
     rate: q.rate, rent_total: q.sub, long_discount: q.ld, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
@@ -247,18 +251,33 @@ $('bkSum').addEventListener('click', e => {
   $('kStart').value = f; $('kEnd').value = addDays(f, len); $('kEnd').min = f; $('bkErr').textContent = ''; bkRender();
 });
 ['kName','kPhone'].forEach(i => $(i).addEventListener('input', () => { $('bkErr').textContent = ''; bkRender(); }));
-$('bkGo').addEventListener('click', e => {
-  const n = $('kName').value.trim(), ph = $('kPhone').value.trim();
-  if (bkClash) { e.preventDefault(); $('bkErr').textContent = bkClash; return; }
-  if (!$('kStart').value || !$('kEnd').value) { e.preventDefault(); $('bkErr').textContent = 'Sila pilih tarikh ambil dan pulang.'; return; }
-  if (n.length < 2) { e.preventDefault(); $('bkErr').textContent = 'Sila isi nama anda.'; $('kName').focus(); return; }
-  if (waIntl(ph).length < 10) { e.preventDefault(); $('bkErr').textContent = 'Sila isi no. telefon yang sah.'; $('kPhone').focus(); return; }
-  LS.set('rakas-cname', n); LS.set('rakas-cphone', ph);
-  bkRender();
+function bkCheck(){
+  const n = $('kName').value.trim(), ph = $('kPhone').value.trim(), err = (t, f) => { $('bkErr').textContent = t; if (f) $(f).focus(); return false; };
+  if (bkClash) return err(bkClash);
+  if (!$('kStart').value || !$('kEnd').value) return err('Sila pilih tarikh ambil dan pulang.');
+  if (n.length < 2) return err('Sila isi nama anda.', 'kName');
+  if (waIntl(ph).length < 10) return err('Sila isi no. telefon yang sah.', 'kPhone');
+  LS.set('rakas-cname', n); LS.set('rakas-cphone', ph); bkRender(); return true;
+}
+// simpan rekod tempahan sekali sahaja (WhatsApp & bayaran guna rekod yang sama)
+function bkSave(){
   const rec = { ...bkSnap }; if (!rec.id) delete rec.id;
-  if (sb && !bkSent.has(rec.ref)) { bkSent.add(rec.ref); sb.from('bookings').insert(rec).then(({ error }) => { if (error) { bkSent.delete(rec.ref); console.warn('Rekod tempahan gagal', error.message); } }); }
+  if (!sb) return Promise.resolve(false);
+  if (bkSent.has(rec.ref)) return bkSent.get(rec.ref);
+  const p = sb.from('bookings').insert(rec).then(({ error }) => { if (error) { bkSent.delete(rec.ref); console.warn('Rekod tempahan gagal', error.message); return false; } return true; });
+  bkSent.set(rec.ref, p); return p;
+}
+$('bkGo').addEventListener('click', e => { if (!bkCheck()) { e.preventDefault(); return; } bkSave(); });
+$('bkPayOpts').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pay]'); if (!b || !bkCheck()) return;
+  const all = [...$('bkPayOpts').querySelectorAll('button')]; all.forEach(x => x.disabled = true); const t = b.innerHTML; b.textContent = 'Menyediakan bayaran…';
+  try {
+    if (!(await bkSave())) throw new Error('Tempahan gagal disimpan. Cuba lagi.');
+    const r = await payApi({ action:'create', kind:'tempahan', target_id: bkSnap.id, purpose: b.dataset.pay });
+    location.href = r.short_url;
+  } catch (err) { $('bkErr').textContent = err.message; all.forEach(x => x.disabled = false); b.innerHTML = t; }
 });
-const bkSent = new Set();
+const bkSent = new Map();
 document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', () => { $('dBox').classList.toggle('hide', dMode() !== 'deliver'); if (dMode() === 'deliver') $('dAddr').focus(); bkRender(); }));
 $('dReturn').addEventListener('change', bkRender);
 $('bkRedeem').addEventListener('change', () => { $('bkRedeemBox').classList.toggle('hide', !$('bkRedeem').checked); bkRender(); });
@@ -315,7 +334,7 @@ async function loadSettings(){
 }
 
 if (sb) {
-  loadSettings(); loadCars(); showRefBar();
+  loadSettings(); loadCars(); showRefBar(); payEnabled();
   sb.channel('cars-public').on('postgres_changes', {event:'*', schema:'public', table:'cars'}, loadCars).subscribe();
 } else {
   $('count').textContent = 'Senarai kereta belum disambung.';
