@@ -475,3 +475,44 @@ begin
 end $$;
 revoke execute on function public.agent_book(text, jsonb) from public;
 grant execute on function public.agent_book(text, jsonb) to anon, authenticated;
+
+create or replace function public.my_today() returns date language sql stable as $$ select (now() at time zone 'Asia/Kuala_Lumpur')::date $$;
+grant execute on function public.my_today() to anon, authenticated;
+-- ===== Tarikh kereta sibuk (untuk tempahan awal) =====
+-- Julat [start_date, end_date): kereta boleh disewa semula pada tarikh pulang (end_date).
+-- Hanya tarikh — tiada nama atau telefon pelanggan.
+create or replace function public.car_busy()
+returns table(car_id uuid, start_date date, end_date date)
+language sql stable security definer set search_path = public as $$
+  select s.car_id, s.start_date, greatest(coalesce(s.end_date, s.start_date + 1), s.start_date + 1)
+    from sales s where s.car_id is not null and coalesce(s.end_date, s.start_date + 1) >= my_today()
+  union all
+  select b.car_id, b.start_date, greatest(coalesce(b.end_date, b.start_date + 1), b.start_date + 1)
+    from bookings b where b.status = 'disahkan' and b.car_id is not null and b.start_date is not null and coalesce(b.end_date, b.start_date + 1) >= my_today()
+  union all
+  -- status Disewa / Servis: sibuk dari hari ini hingga tarikh "ada semula" (atau hari ini sahaja jika tiada tarikh)
+  select c.id, my_today(), greatest(coalesce(c.available_from, my_today() + 1), my_today() + 1)
+    from cars c where c.status <> 'tersedia';
+$$;
+revoke execute on function public.car_busy() from public;
+grant execute on function public.car_busy() to anon, authenticated;
+
+create or replace function public.agent_portal(p_token text, p_start date default null, p_end date default null)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare a agents; s date := coalesce(p_start, my_today()); e date := coalesce(p_end, p_start, my_today());
+begin
+  if p_token is null or length(p_token) <> 32 then return null; end if;
+  select * into a from agents where token = p_token and active;
+  if not found then return null; end if;
+  if e <= s then e := s + 1; end if;
+  return json_build_object(
+    'agent', json_build_object('name', a.name),
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp, 'long_tiers', long_tiers) from settings where id = 1),
+    'cars', coalesce((select json_agg(x order by x.brand, x.name) from (
+      select c.id, c.brand, c.name, c.year, c.category, c.transmission, c.seats, c.fuel, c.color, c.location,
+             c.image_url, c.features, c.price, c.deposit, c.promo_percent, c.promo_label, c.promo_start, c.promo_end, c.addons,
+             agent_rate(c, a.pct) as agent_price, c.status, c.available_from,
+             not exists (select 1 from car_busy() k where k.car_id = c.id and k.start_date < e and k.end_date > s) as available,
+             (select max(k.end_date) from car_busy() k where k.car_id = c.id and k.start_date < e and k.end_date > s) as busy_until
+      from cars c) x), '[]'::json));
+end $$;

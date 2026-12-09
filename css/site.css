@@ -323,3 +323,9 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .bk-err{margin:-4px 0 0;color:var(--brand);font-weight:700;font-size:14px}
 .bk-err:empty{display:none}
 @media(max-width:520px){.bk-who{grid-template-columns:1fr}}
+/* Tempahan awal untuk kereta yang sedang disewa */
+.btn-later{background:var(--dark);color:#fff;font-size:14px}
+:root[data-theme=dark] .btn-later{background:#2a2f3a}
+.bk-busy{margin:0;font-size:13px;background:var(--soft);border-left:4px solid var(--warn);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.bk-clash{color:var(--brand)}
+.bk-clash .linkbtn{margin-left:4px}
