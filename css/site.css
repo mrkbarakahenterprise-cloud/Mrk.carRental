@@ -52,11 +52,12 @@ button{cursor:pointer}
 
 /* widget tempahan */
 .booker{position:relative;z-index:5;margin-top:-104px}
-.booker form{background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(21,24,30,.16);padding:20px;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr auto;gap:12px;align-items:end}
+.booker form{background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(21,24,30,.16);padding:20px;display:grid;grid-template-columns:1fr 1.45fr 1.45fr .8fr auto;gap:12px;align-items:end}
 .fld label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
 .fld select,.fld input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft)}
 .booker .btn{min-height:52px}
-@media(max-width:900px){.booker form{grid-template-columns:1fr 1fr}.booker .loc,.booker .btn{grid-column:1/-1}}
+@media(max-width:1000px){.booker form{grid-template-columns:1fr 1fr}.booker .loc,.booker .btn{grid-column:1/-1}}
+@media(max-width:640px){.booker form{grid-template-columns:1fr}}
 @media(max-width:820px){.booker{margin-top:-140px}}
 
 /* kelebihan */
@@ -140,3 +141,6 @@ button{cursor:pointer}
 .fab{position:fixed;right:18px;bottom:18px;z-index:40;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.25)}
 .fab svg{width:30px;height:30px}
 .notice{background:#fff3cd;color:#5c4200;padding:12px max(4vw,16px);font-size:14px}
+
+.dt{display:grid;grid-template-columns:1fr 104px;gap:6px}.dt select{padding:0 10px}
+.bhint{grid-column:1/-1;margin:-4px 0 0;font-size:13px;color:var(--brand);font-weight:600}

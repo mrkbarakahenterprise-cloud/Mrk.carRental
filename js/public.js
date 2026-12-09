@@ -6,6 +6,11 @@ const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 configNotice();
 $('yr').textContent = new Date().getFullYear();
 $('bStart').min = today(); $('bEnd').min = today();
+// pilihan masa setiap 30 minit, 7:00 pagi – 11:00 malam
+const TIMES = []; for (let m = 7*60; m <= 23*60; m += 30) TIMES.push(String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'));
+const t12 = t => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2,'0')} ${h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam'}`; };
+['bStartT','bEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); $(i).value = '10:00'; });
+const hint = document.createElement('p'); hint.className = 'bhint hide'; $('bForm').append(hint);
 $('tabs').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="tab" data-c="${c === 'Semua' ? '' : c}" aria-pressed="${c === 'Semua'}">${c}</button>`).join('');
 
 // Ilustrasi hero: jalan, bangunan dan kereta
@@ -60,7 +65,14 @@ function render(){
   renderStatic();
   const loc = $('bLoc').value, st = $('bStart').value, en = $('bEnd').value, seats = +$('bSeats').value,
         only = $('sOnly').checked, sort = $('sSort').value;
-  const days = st && en && en >= st ? nDays(st, en) : 0;
+  const tS = $('bStartT').value, tE = $('bEndT').value;
+  let days = 0;
+  if (st && en) {
+    const hrs = (new Date(en + 'T' + tE) - new Date(st + 'T' + tS)) / 36e5;
+    days = hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0;
+    hint.textContent = hrs > 0 ? '' : 'Masa pulang mesti selepas masa ambil.';
+    hint.classList.toggle('hide', hrs > 0);
+  } else hint.classList.add('hide');
 
   let r = cars.filter(c => (!loc || c.location === loc) && (!cat || c.category === cat)
     && (!seats || +c.seats >= seats) && (!only || availOn(c, st)));
@@ -68,7 +80,7 @@ function render(){
 
   const n = r.filter(c => availOn(c, st)).length;
   $('count').textContent = r.length ? `${n} kereta tersedia${st ? ' pada ' + fmtD(st) : ' sekarang'}` : 'Tiada padanan';
-  $('filterTxt').textContent = [loc && 'Cawangan ' + loc, st && 'Ambil ' + fmtD(st), en && 'Pulang ' + fmtD(en), days && days + ' hari'].filter(Boolean).join(' · ');
+  $('filterTxt').textContent = [loc && 'Cawangan ' + loc, st && 'Ambil ' + fmtD(st) + ', ' + t12(tS), en && 'Pulang ' + fmtD(en) + ', ' + t12(tE), days && days + ' hari'].filter(Boolean).join(' · ');
 
   const wa = waNum(cfg.whatsapp);
   $('list').innerHTML = r.length ? r.map(c => {
@@ -76,7 +88,7 @@ function render(){
     const badge = ok ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${esc(ST[c.status] || c.status)}${c.available_from ? ' · ada ' + esc(fmtD(c.available_from)) : ''}</span>`;
     const msg = encodeURIComponent(`Salam ${cfg.name || ''}, saya nak tempah ${c.brand} ${c.name} (${c.plate})`
-      + (st ? `\nAmbil: ${fmtD(st)}` : '') + (en ? `\nPulang: ${fmtD(en)}` : '') + (days ? `\nAnggaran: ${days} hari × ${rm(c.price)} = ${rm(days * c.price)}` : '')
+      + (st ? `\nAmbil: ${fmtD(st)}, ${t12(tS)}` : '') + (en ? `\nPulang: ${fmtD(en)}, ${t12(tE)}` : '') + (days ? `\nAnggaran: ${days} hari × ${rm(c.price)} = ${rm(days * c.price)}` : '')
       + (c.location ? `\nCawangan: ${c.location}` : '') + `\nMasih ada?`);
     const pic = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="${esc(c.brand + ' ' + c.name)}" loading="lazy">` : carSvg(c.category, c.color);
     return `<article class="car">
@@ -94,7 +106,7 @@ function render(){
 }
 
 $('bStart').addEventListener('input', () => { $('bEnd').min = $('bStart').value || today(); if ($('bEnd').value && $('bEnd').value < $('bStart').value) $('bEnd').value = ''; render(); });
-['bEnd','bLoc','bSeats','sOnly','sSort'].forEach(i => $(i).addEventListener('input', render));
+['bEnd','bStartT','bEndT','bLoc','bSeats','sOnly','sSort'].forEach(i => $(i).addEventListener('input', render));
 $('bForm').addEventListener('submit', e => { e.preventDefault(); render(); $('kereta').scrollIntoView(); });
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
