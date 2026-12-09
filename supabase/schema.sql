@@ -773,3 +773,17 @@ alter table public.car_blocks add constraint car_blocks_source_check check (sour
 -- ===== Jadual ↔ Jualan: pautan rekod jualan kepada tempahan jadual =====
 alter table public.car_blocks add column if not exists sale_id uuid references public.sales(id) on delete set null;
 create index if not exists car_blocks_sale_idx on public.car_blocks(sale_id);
+
+-- ===== Jualan: asingkan sewa / penghantaran & runner / deposit (amanah) =====
+alter table public.sales add column if not exists delivery_fee numeric(10,2) not null default 0;
+alter table public.sales add column if not exists runner_fee numeric(10,2) not null default 0;
+alter table public.sales add column if not exists runner_name text check (char_length(runner_name) <= 60);
+alter table public.sales add column if not exists deposit numeric(10,2) not null default 0;
+alter table public.sales add column if not exists deposit_status text not null default 'tiada' check (deposit_status in ('tiada','dipegang','dipulang','potong','rampas'));
+alter table public.sales add column if not exists deposit_refund numeric(10,2);
+alter table public.sales add column if not exists deposit_deduct numeric(10,2);
+alter table public.sales add column if not exists deposit_reason text check (char_length(deposit_reason) <= 300);
+alter table public.sales add column if not exists deposit_closed_at date;
+alter table public.car_blocks add column if not exists delivery_fee numeric(10,2);
+alter table public.car_blocks add column if not exists no_sale boolean not null default false;
+alter table public.car_blocks add column if not exists no_sale_reason text check (char_length(no_sale_reason) <= 120);

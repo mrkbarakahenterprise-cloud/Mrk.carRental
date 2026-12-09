@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100249">
+<link rel="stylesheet" href="css/admin.css?v=202612100300">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,7 +54,7 @@
   <a href="#jadual" class="m-more"><svg class="ico"><use href="#i-cal"/></svg>Jadual</a>
   <a href="#perjanjian" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Perjanjian<span class="nbadge hide" id="agBadge"></span></a>
   <a href="#kereta"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
-  <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
+  <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
   <a href="#mileage" class="m-more"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
   <a href="#fleet" class="m-more"><svg class="ico"><use href="#i-key"/></svg>Fleet<span class="nbadge hide" id="appBadge"></span></a>
   <a href="#ejen" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Ejen</a>
@@ -167,6 +167,8 @@
     <div class="stats" id="jStats"></div>
     <div class="panel hide" id="jPendWrap"><div class="panel-h"><h3 class="h">🧾 Job belum direkod sebagai jualan</h3><span class="small" id="jPendN"></span></div>
       <p class="small" style="margin:0 0 6px;color:var(--mute)">Tempahan dari Jadual / WhatsApp. Tekan "Rekod jualan" bila job selesai — borang diisi automatik.</p><div id="jPend"></div></div>
+    <div class="panel" id="jDepWrap"><div class="panel-h"><h3 class="h">🔒 Deposit pelanggan (amanah)</h3><span class="small" id="jDepN"></span></div>
+      <p class="small" style="margin:0 0 6px;color:var(--mute)">Deposit bukan hasil jualan. Pulangkan dalam 7–14 hari bekerja selepas kereta pulang jika tiada saman / kerosakan.</p><div id="jDepList"></div></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Hasil ikut kereta</h3></div><div class="bars" id="jBars"></div></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Senarai sewaan</h3></div>
       <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Pelanggan</th><th class="num">Hari</th><th class="num">Jumlah (RM)</th><th>Bayaran</th><th></th></tr></thead><tbody id="jBody"></tbody></table></div>
@@ -308,8 +310,15 @@
     <div class="f"><label for="jStart">Tarikh ambil</label><input id="jStart" type="date" required></div>
     <div class="f"><label for="jEnd">Tarikh pulang</label><input id="jEnd" type="date" required></div>
     <div class="f"><label for="jRate">Harga sehari (RM)</label><input id="jRate" type="number" min="0" step="0.01" required></div>
-    <div class="f"><label for="jExtra">Caj tambahan (RM)</label><input id="jExtra" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f"><label for="jExtra">Add-on / caj lain (RM)</label><input id="jExtra" type="number" min="0" step="0.01" value="0"></div>
     <div class="f"><label for="jDisc">Diskaun (RM)</label><input id="jDisc" type="number" min="0" step="0.01" value="0"></div>
+    <div class="full sale-sec">Penghantaran &amp; runner <span>(tidak dikira dalam hasil sewa)</span></div>
+    <div class="f"><label for="jDeliv">Caj hantar / ambil dikutip (RM)</label><input id="jDeliv" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f"><label for="jRunFee">Upah runner dibayar (RM)</label><input id="jRunFee" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f full"><label for="jRunner">Nama runner</label><input id="jRunner" maxlength="60" list="rRunners"></div>
+    <div class="full sale-sec">Deposit keselamatan <span>(amanah — dipulang 7–14 hari bekerja)</span></div>
+    <div class="f"><label for="jDep">Deposit diterima (RM)</label><input id="jDep" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f small" id="jDepInfo" style="align-self:end;color:var(--mute)"></div>
     <div class="f"><label for="jPay">Status bayaran</label><select id="jPay"><option>Dibayar</option><option>Deposit</option><option>Belum bayar</option></select></div>
     <div class="f"><label for="jMethod">Kaedah bayaran</label><select id="jMethod"><option>Tunai</option><option>Pindahan bank</option><option>DuitNow QR</option><option>Kad</option></select></div>
     <div class="f"><label for="jRef">Kod rujukan (pengesyor)</label><input id="jRef" class="caps" maxlength="12" placeholder="Cth: ALI783" autocapitalize="characters"></div>
@@ -401,6 +410,7 @@
     <div class="f"><label for="j_iplace" id="j_iplaceL">Base</label><input id="j_iplace" maxlength="200" list="jBases"></div>
     <div class="f"><label for="j_total">Jumlah sewa (RM)</label><input id="j_total" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="j_deposit">Deposit (RM)</label><input id="j_deposit" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="j_deliv">Caj hantar / ambil (RM)</label><input id="j_deliv" type="number" min="0" step="0.01"></div>
     <div class="f full"><label for="j_label">Label dalam jadual (ejen / staf / nama)</label><input id="j_label" class="caps" maxlength="40" list="jLabels" placeholder="Kosong = guna nama pelanggan"></div>
     <div class="f full"><label for="j_note">Nota untuk runner</label><input id="j_note" maxlength="300" placeholder="Cth: child seat, kutip baki RM200"></div>
     <p class="small full" id="jInfo" style="margin:0;color:var(--mute)"></p>
@@ -420,6 +430,28 @@
   <div id="wOut"></div>
   <p class="bk-err" id="wErr" role="alert"></p>
   <div class="mfoot hide" id="wFoot"><button class="btn" type="button" data-close="wov">Batal</button><button class="btn pri" type="button" id="wSave">Simpan ke jadual</button></div>
+</div></div>
+
+<!-- Pop-up wajib: job tamat belum direkod -->
+<div class="ov hide" id="pov"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="pov-head"><span class="pov-ico">⚠️</span><div><h3 id="pTitle">Job sudah tamat — wajib rekod jualan</h3><p class="small" id="pSub"></p></div></div>
+  <div id="pList" class="pov-list"></div>
+  <div class="mfoot"><button class="btn" type="button" id="pLater">Ingatkan saya nanti</button></div>
+</div></div>
+
+<!-- Selesaikan deposit -->
+<div class="ov hide" id="dov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <h3 id="dTitle">Pulangkan deposit</h3>
+  <p class="small" id="dInfo" style="margin:-8px 0 12px;color:var(--mute)"></p>
+  <form id="dForm" class="fgrid">
+    <div class="f"><label for="dRefund">Dipulangkan kepada pelanggan (RM)</label><input id="dRefund" type="number" min="0" step="0.01" required></div>
+    <div class="f"><label for="dDeduct">Ditolak (RM)</label><input id="dDeduct" type="number" min="0" step="0.01" readonly></div>
+    <div class="f"><label for="dReason">Sebab potongan</label><select id="dReason"><option value="">—</option><option>Saman trafik</option><option>Kerosakan kenderaan</option><option>Minyak tidak cukup</option><option>Kebersihan / bau</option><option>Lewat pulang</option><option>Tol / parkir</option><option>Lain-lain</option></select></div>
+    <div class="f"><label for="dDate">Tarikh dipulangkan</label><input id="dDate" type="date" required></div>
+    <div class="f full"><label for="dNote">Butiran</label><input id="dNote" maxlength="200" placeholder="Cth: saman PDRM RM150, calar bampar RM200"></div>
+  </form>
+  <p class="bk-err" id="dErr" role="alert"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="dov">Batal</button><button class="btn pri" type="button" id="dSave">Simpan</button></div>
 </div></div>
 
 <!-- Borang perjanjian -->
@@ -504,12 +536,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100249"></script>
-<script src="js/common.js?v=202612100249"></script>
+<script src="js/config.js?v=202612100300"></script>
+<script src="js/common.js?v=202612100300"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100249"></script>
-<script src="js/idscan.js?v=202612100249"></script>
-<script src="js/waparse.js?v=202612100249"></script>
-<script src="js/admin.js?v=202612100249"></script>
+<script src="js/agreement-pdf.js?v=202612100300"></script>
+<script src="js/idscan.js?v=202612100300"></script>
+<script src="js/waparse.js?v=202612100300"></script>
+<script src="js/admin.js?v=202612100300"></script>
 </body>
 </html>
