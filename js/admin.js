@@ -108,10 +108,40 @@ function renderSelects(){
 }
 $('aQ').addEventListener('input', renderArmada);
 
+/* gambar kereta: dikecilkan dalam pelayar, kemudian dimuat naik ke Supabase Storage */
+const BUCKET = 'car-images';
+let imgBlob = null, imgOld = '';
+function showImg(url){
+  $('imgPrev').innerHTML = url ? `<img src="${esc(url)}" alt="">` : '<span>Tiada gambar</span>';
+  $('imgDel').classList.toggle('hide', !url);
+}
+function shrink(file, max = 1280){
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(new Error('Tidak dapat proses gambar')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Fail bukan gambar yang sah')); };
+    img.src = u;
+  });
+}
+const storagePath = url => { const m = (url || '').match(/\/object\/public\/car-images\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; };
+$('imgFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { imgBlob = await shrink(f); showImg(URL.createObjectURL(imgBlob)); }
+  catch (err) { toast(err.message); }
+  e.target.value = '';
+});
+$('imgDel').onclick = () => { imgBlob = null; $('f_image_url').value = ''; showImg(''); };
+
 function openCar(c){
   editId = c ? c.id : null; $('mTitle').textContent = c ? 'Sunting kereta' : 'Tambah kereta';
   const d = c || {category:'Kompak', transmission:'Auto', seats:5, fuel:'Petrol', status:'tersedia', color:'#c0392b'};
   CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
+  imgBlob = null; imgOld = d.image_url || ''; showImg(imgOld);
   $('ov').classList.remove('hide'); $('f_brand').focus();
 }
 $('addBtn').onclick = () => openCar(null);
@@ -121,9 +151,22 @@ $('mSave').onclick = async () => {
   NUM.forEach(k => o[k] = o[k] === '' ? null : Number(o[k]));
   DATE.forEach(k => o[k] = o[k] || null);
   o.plate = o.plate.toUpperCase(); if (o.status === 'tersedia') o.available_from = null;
-  const { error } = editId ? await sb.from('cars').update(o).eq('id', editId) : await sb.from('cars').insert(o);
-  if (error) return toast(error.code === '23505' ? 'No. plat sudah wujud' : 'Gagal simpan: ' + error.message);
-  $('ov').classList.add('hide'); toast(editId ? 'Kereta dikemas kini' : 'Kereta ditambah'); loadCars();
+  $('mSave').disabled = true;
+  try {
+    if (imgBlob) {
+      $('mSave').textContent = 'Memuat naik gambar…';
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(path, imgBlob, { contentType:'image/jpeg', cacheControl:'31536000' });
+      if (up.error) { toast('Gagal muat naik gambar: ' + up.error.message); return; }
+      o.image_url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+    o.image_url = o.image_url || null;
+    const { error } = editId ? await sb.from('cars').update(o).eq('id', editId) : await sb.from('cars').insert(o);
+    if (error) { toast(error.code === '23505' ? 'No. plat sudah wujud' : 'Gagal simpan: ' + error.message); return; }
+    const oldPath = imgOld !== o.image_url && storagePath(imgOld);
+    if (oldPath) sb.storage.from(BUCKET).remove([oldPath]);
+    $('ov').classList.add('hide'); toast(editId ? 'Kereta dikemas kini' : 'Kereta ditambah'); loadCars();
+  } finally { $('mSave').disabled = false; $('mSave').textContent = 'Simpan'; }
 };
 $('aBody').addEventListener('change', async e => {
   const s = e.target.closest('[data-st]'); if (!s) return;
@@ -135,7 +178,7 @@ $('aBody').addEventListener('change', async e => {
 $('aBody').addEventListener('click', e => {
   const ed = e.target.closest('[data-ed]'), dl = e.target.closest('[data-dl]');
   if (ed) openCar(cars.find(x => x.id === ed.dataset.ed));
-  if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); loadCars(); }); }
+  if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); const p = storagePath(c.image_url); if (p) sb.storage.from(BUCKET).remove([p]); loadCars(); }); }
 });
 $('cfgForm').addEventListener('submit', async e => {
   e.preventDefault();

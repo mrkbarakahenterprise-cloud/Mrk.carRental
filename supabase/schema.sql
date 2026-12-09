@@ -176,3 +176,17 @@ revoke truncate, references, trigger on public.cars, public.settings, public.sal
 grant select on public.cars, public.settings to anon;
 grant select, insert, update, delete on public.cars, public.settings, public.sales, public.mileage to authenticated;
 grant select on public.staff to authenticated;
+
+-- ---------- Storage: gambar kereta ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('car-images', 'car-images', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists car_images_staff_insert on storage.objects;
+create policy car_images_staff_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'car-images' and public.is_staff());
+drop policy if exists car_images_staff_update on storage.objects;
+create policy car_images_staff_update on storage.objects for update to authenticated
+  using (bucket_id = 'car-images' and public.is_staff()) with check (bucket_id = 'car-images' and public.is_staff());
+drop policy if exists car_images_staff_delete on storage.objects;
+create policy car_images_staff_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'car-images' and public.is_staff());

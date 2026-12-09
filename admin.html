@@ -111,7 +111,18 @@
     <div class="f"><label for="f_next_service_km">Servis seterusnya pada (km)</label><input id="f_next_service_km" type="number" min="0"></div>
     <div class="f"><label for="f_road_tax_expiry">Tamat cukai jalan</label><input id="f_road_tax_expiry" type="date"></div>
     <div class="f"><label for="f_insurance_expiry">Tamat insurans</label><input id="f_insurance_expiry" type="date"></div>
-    <div class="f full"><label for="f_image_url">Pautan gambar kereta (https://…, pilihan)</label><input id="f_image_url" type="url" placeholder="https://…/myvi.jpg"></div>
+    <div class="f full"><span class="lbl">Gambar kereta (pilihan)</span>
+      <input id="f_image_url" type="hidden">
+      <div class="upl">
+        <div class="upl-prev" id="imgPrev"><span>Tiada gambar</span></div>
+        <div class="upl-btns">
+          <label class="btn" for="imgFile">Pilih / ambil gambar</label>
+          <input id="imgFile" type="file" accept="image/*" class="sr">
+          <button type="button" class="btn hide" id="imgDel">Buang gambar</button>
+          <span class="small">JPG, PNG atau WebP. Gambar dikecilkan secara automatik.</span>
+        </div>
+      </div>
+    </div>
     <div class="f full"><label for="f_notes">Nota untuk pelanggan</label><textarea id="f_notes" placeholder="Contoh: termasuk insurans asas, had 300km sehari"></textarea></div>
   </form>
   <div class="mfoot"><button class="btn" type="button" data-close="ov">Batal</button><button class="btn pri" type="button" id="mSave">Simpan</button></div>

@@ -135,3 +135,11 @@ td select.st-servis{color:#8a5200;background:var(--warnbg);border-color:transpar
 .stat{border-top:0;position:relative;overflow:hidden}
 .stat::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#cfd3da}
 .stat.g::after{background:var(--ok)}.stat.r::after{background:var(--brand)}.stat.y::after{background:#e39b1b}
+.f .lbl{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.upl{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.upl-prev{width:160px;aspect-ratio:16/10;border-radius:12px;background:#f1f2f5;border:1px dashed #cfd3da;display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:13px}
+.upl-prev img{width:100%;height:100%;object-fit:cover}
+.upl-btns{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.upl-btns label.btn{cursor:pointer}
+.upl-btns input:focus-visible+label,.upl-btns label:focus-within{outline:3px solid var(--brand)}
