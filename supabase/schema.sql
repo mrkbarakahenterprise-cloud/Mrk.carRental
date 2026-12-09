@@ -795,3 +795,12 @@ alter table public.car_blocks add column if not exists runner_name text check (c
 -- ===== Harga pakej mingguan (7 hari) & bulanan (30 hari) =====
 alter table public.cars add column if not exists price_week numeric(10,2) check (price_week is null or price_week >= 0);
 alter table public.cars add column if not exists price_month numeric(10,2) check (price_month is null or price_month >= 0);
+
+-- ===== Portal ejen wajib log masuk (pautan jemputan diikat sekali kepada akaun) =====
+alter table public.agents add column if not exists user_id uuid unique references auth.users(id) on delete set null;
+alter table public.agents add column if not exists email text;
+alter table public.agents add column if not exists claimed_at timestamptz;
+-- bootstrap_first_staff(): abaikan akaun dengan raw_user_meta_data.kind = 'ejen'
+-- agent_claim(token), agent_portal_me(start,end), agent_book_me(p), agent_invite(token) — lihat migrasi agent_login
+revoke execute on function public.agent_portal(text, date, date) from public, anon, authenticated;
+revoke execute on function public.agent_book(text, jsonb) from public, anon, authenticated;

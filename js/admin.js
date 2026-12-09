@@ -760,12 +760,12 @@ function renderAgents(){
   $('egBody').innerHTML = agents.length ? agents.map(a => `<tr><td><b>${esc(a.name)}</b>${a.notes ? `<div class="small">${esc(a.notes)}</div>` : ''}</td>
     <td>${a.phone ? `<a href="https://wa.me/${esc(waIntl(a.phone))}" target="_blank" rel="noopener">${esc(a.phone)}</a>` : '—'}</td>
     <td class="num">${a.pct != null ? esc(+a.pct) + '%' : `${esc(agDefault)}% <span class="small">(lalai)</span>`}</td>
-    <td><span class="pill ${a.active ? 'p-disahkan' : 'p-batal'}">${a.active ? 'Aktif' : 'Dinyahaktif'}</span></td>
+    <td><span class="pill ${a.active ? 'p-disahkan' : 'p-batal'}">${a.active ? 'Aktif' : 'Dinyahaktif'}</span><div class="small">${a.user_id ? '🔒 Akaun: ' + esc(a.email || 'didaftar') : '⏳ Belum daftar akaun'}</div></td>
     <td>${esc(lastBook(a.id))}</td>
     <td><div class="acts">${a.active ? `<button class="ok" data-eg="copy" data-id="${esc(a.id)}">Salin pautan</button>${a.phone ? `<button data-eg="wa" data-id="${esc(a.id)}">Hantar WhatsApp</button>` : ''}` : ''}
       <button data-eg="edit" data-id="${esc(a.id)}">Sunting</button>
       <button data-eg="toggle" data-id="${esc(a.id)}">${a.active ? 'Nyahaktif' : 'Aktifkan'}</button>
-      <button data-eg="reset" data-id="${esc(a.id)}">Tukar pautan</button>
+      <button data-eg="reset" data-id="${esc(a.id)}">${a.user_id ? 'Set semula akaun' : 'Tukar pautan'}</button>
       <button class="del" data-eg="del" data-id="${esc(a.id)}">Padam</button></div></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">Belum ada ejen. Tekan "+ Tambah ejen".</td></tr>`;
   $('egPct').value = agDefault;
@@ -812,12 +812,12 @@ $('egBody').addEventListener('click', async e => {
   const a = agents.find(x => x.id === b.dataset.id); if (!a) return;
   const k = b.dataset.eg;
   if (k === 'copy') copyAgent(a);
-  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nPautan ini sulit untuk anda sahaja. Mohon jangan kongsi.`)}`, '_blank', 'noopener');
+  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas itu, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`)}`, '_blank', 'noopener');
   if (k === 'edit') openAgent(a);
   if (k === 'toggle') { const { error } = await sb.from('agents').update({ active: !a.active }).eq('id', a.id); toast(error ? 'Gagal' : a.active ? 'Pautan ejen dinyahaktif' : 'Ejen diaktifkan'); loadAgents(); }
-  if (k === 'reset') confirmDel(`Tukar pautan ${a.name}? Pautan lama tidak lagi boleh dibuka. Anda perlu hantar pautan baharu kepada ejen.`, async () => {
+  if (k === 'reset') confirmDel(a.user_id ? `Set semula akaun ${a.name}? Akaun lama (${a.email || ''}) tidak lagi boleh log masuk ke portal. Hantar pautan baharu supaya ejen daftar semula.` : `Tukar pautan ${a.name}? Pautan lama tidak lagi boleh dibuka.`, async () => {
     const tok = crypto.randomUUID().replace(/-/g, '');
-    const { error } = await sb.from('agents').update({ token: tok }).eq('id', a.id); if (error) throw error;
+    const { error } = await sb.from('agents').update({ token: tok, user_id: null, email: null, claimed_at: null }).eq('id', a.id); if (error) throw error;
     await loadAgents(); const n = agents.find(x => x.id === a.id); try { await navigator.clipboard.writeText(agLink(n)); return 'Pautan baharu disalin'; } catch (err) { prompt('Salin pautan baharu:', agLink(n)); return 'Pautan ditukar'; }
   });
   if (k === 'del') confirmDel(`Padam ejen ${a.name}? Pautannya terus tidak berfungsi. Rekod tempahan lama kekal.`, async () => { await del('agents', a.id); loadAgents(); });

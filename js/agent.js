@@ -17,17 +17,69 @@ function span(){
 }
 const fmtRange = s => `${fmtD(s.st)} ${$('aStartT').value} → ${fmtD(s.en)} ${$('aEndT').value}`;
 
+/* ---- Log masuk ejen: pautan jemputan diikat pada akaun sekali sahaja ---- */
+let aaMode = 'login', invite = null;
+const showOnly = id => ['agLoad','agBad','agApp','agAuth'].forEach(x => $(x).classList.toggle('hide', x !== id));
+function setAa(m){
+  aaMode = m; const up = m === 'signup';
+  document.querySelectorAll('[data-aa]').forEach(b => b.setAttribute('aria-pressed', b.dataset.aa === m));
+  $('aaTitle').textContent = up ? 'Daftar akaun ejen' : 'Log masuk ejen';
+  $('aaBtn').textContent = up ? 'Daftar & masuk' : 'Log masuk';
+  $('aaPass2W').classList.toggle('hide', !up); $('aaPass2').required = up;
+  $('aaPass').autocomplete = up ? 'new-password' : 'current-password'; $('aaErr').textContent = '';
+}
+document.querySelectorAll('[data-aa]').forEach(b => b.onclick = () => setAa(b.dataset.aa));
+async function start(){
+  if (!sb) return bad();
+  if (TOKEN && /^[a-f0-9]{32}$/i.test(TOKEN)) { const { data } = await sb.rpc('agent_invite', { p_token: TOKEN }); invite = data || null; }
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return showAuth();
+  if (invite) {
+    const { error } = await sb.rpc('agent_claim', { p_token: TOKEN });
+    if (error) { showAuth(error.message); return; }
+  }
+  history.replaceState(null, '', location.pathname);   // buang token daripada URL selepas diikat
+  load();
+}
+function showAuth(msg){
+  showOnly('agAuth'); $('agOut').classList.add('hide'); $('agWho').innerHTML = '';
+  const canSignup = invite && !invite.claimed;
+  $('aaTabs').classList.toggle('hide', !canSignup);
+  $('aaSub').textContent = canSignup ? `Jemputan untuk ${invite.name}. Kali pertama: daftar akaun dengan emel & kata laluan anda. Selepas itu, log masuk setiap kali untuk lihat harga ejen.`
+    : invite && invite.claimed ? 'Pautan ini sudah didaftarkan. Log masuk dengan akaun ejen anda untuk lihat harga.' : 'Harga ejen hanya boleh dilihat selepas log masuk.';
+  setAa(canSignup ? 'signup' : 'login');
+  if (msg) $('aaErr').textContent = msg;
+}
+$('agAuth').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('aaEmail').value.trim(), password = $('aaPass').value;
+  $('aaBtn').disabled = true; $('aaErr').textContent = '';
+  try {
+    if (aaMode === 'signup') {
+      if (password !== $('aaPass2').value) throw new Error('Kata laluan tidak sama.');
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { kind:'ejen', name: invite?.name || '' } } });
+      if (error) throw new Error(/registered|exists/i.test(error.message) ? 'Emel ini sudah didaftar. Sila log masuk.' : error.message);
+      if (!data.session) throw new Error('Sila sahkan emel anda melalui pautan yang dihantar, kemudian buka semula pautan ejen.');
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error('Emel atau kata laluan salah.');
+    }
+    $('aaPass').value = $('aaPass2').value = ''; await start();
+  } catch (err) { $('aaErr').textContent = err.message; }
+  finally { $('aaBtn').disabled = false; }
+});
+$('agOut').onclick = async () => { await sb.auth.signOut(); invite = null; data = null; showAuth('Anda telah log keluar.'); };
+
 async function load(){
-  if (!sb || !/^[a-f0-9]{32}$/i.test(TOKEN)) return bad();
   const s = span(); if (s.bad) { hint('Masa pulang mesti selepas masa ambil.'); return; }
   hint(''); const my = ++seq;
   $('agCount').textContent = 'Menyemak…';
-  const { data:d, error } = await sb.rpc('agent_portal', { p_token: TOKEN, p_start: s.st, p_end: s.en });
+  const { data:d, error } = await sb.rpc('agent_portal_me', { p_start: s.st, p_end: s.en });
   if (my !== seq) return;
-  if (error) { $('agLoad').classList.add('hide'); $('agApp').classList.remove('hide'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
-  if (!d) return bad();
+  if (error) { showOnly('agApp'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
+  if (!d) { await sb.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
   data = d; cars = d.cars || [];
-  $('agLoad').classList.add('hide'); $('agApp').classList.remove('hide');
+  showOnly('agApp'); $('agOut').classList.remove('hide');
   $('agHi').textContent = 'Selamat datang, ' + d.agent.name;
   $('agWho').innerHTML = `<b>${esc(d.agent.name)}</b>Ejen berdaftar`;
   render();
@@ -117,7 +169,7 @@ $('abGo').onclick = async () => {
   const p = prices(c, s), wa = waIntl(data.company?.whatsapp);
   const win = wa ? window.open('', '_blank') : null;   // buka segera supaya tidak disekat pelayar telefon
   $('abGo').disabled = true; $('abErr').textContent = '';
-  const { data:ref, error } = await sb.rpc('agent_book', { p_token: TOKEN, p: {
+  const { data:ref, error } = await sb.rpc('agent_book_me', { p: {
     car_id: c.id, start_date: s.st, start_time: $('aStartT').value, end_date: s.en, end_time: $('aEndT').value, days: s.days,
     customer: name, phone: phone || null, retail_total: p.q.total } });
   if (error) { if (win) win.close(); $('abGo').disabled = false; $('abErr').textContent = 'Gagal hantar: ' + (error.message || 'cuba lagi'); return; }
@@ -136,4 +188,4 @@ $('aStart').addEventListener('input', () => { $('aEnd').min = $('aStart').value 
 ['aEnd','aStartT','aEndT'].forEach(i => $(i).addEventListener('change', load));
 ['aCat','aSeats','aOnly','aQ'].forEach(i => $(i).addEventListener('input', () => data && render()));
 $('agForm').addEventListener('submit', e => { e.preventDefault(); load(); });
-load();
+start();

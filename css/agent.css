@@ -38,3 +38,15 @@
 :root[data-theme=dark] .ab-warn{background:#3a1519;color:#ff9aa6}
 @media(max-width:900px){.ag-search{grid-template-columns:1fr 1fr}.ag-go{grid-column:1/-1}}
 @media(max-width:560px){.ag-search{grid-template-columns:1fr}.ag-who{display:none}.ag-tool-r{width:100%}.ag-tool-r input[type=search]{flex:1;min-width:0}}
+/* Log masuk ejen */
+.ag-out{margin-left:8px;min-height:40px;padding:0 14px;font-size:13px}
+.ag-auth{max-width:440px;margin:30px auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:12px;box-shadow:var(--shadow)}
+.ag-auth h1{margin:0;font-size:26px}
+.ag-auth .eyebrow{margin:0;color:#b08900}
+.ag-sub2{margin:0;color:var(--mute);font-size:14px}
+.ag-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.ag-tabs button{border:0;background:none;border-radius:9px;min-height:40px;font:inherit;font-weight:700;color:var(--mute);cursor:pointer}
+.ag-tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ag-auth .fld input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft);color:var(--ink);font:inherit}
+.ag-go2{min-height:52px;width:100%}
+.ag-auth .bk-err{color:var(--brand);font-weight:700;margin:0;font-size:14px}
