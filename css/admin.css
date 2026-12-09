@@ -404,3 +404,8 @@ a.li:hover b{color:var(--brand)}
 .pov-head .small{margin:0;color:var(--mute);font-size:13.5px}
 .pov-list{max-height:55vh;overflow:auto;border-top:1px solid var(--line)}
 #pov .modal{border-top:5px solid var(--brand)}
+.wa-acts{display:grid;gap:6px;margin:10px 0 0}
+.wa-opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600;cursor:pointer}
+.wa-opt input{width:20px;height:20px;accent-color:var(--brand);flex:none}
+.wa-opt.on{border-color:var(--brand);background:var(--redbg)}
+.wa-opt.dis{opacity:.45;cursor:not-allowed}

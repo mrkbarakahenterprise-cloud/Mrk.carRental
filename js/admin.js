@@ -1159,14 +1159,20 @@ function renderWaRows(){
   $('wFoot').classList.toggle('hide', !waRows.length);
   $('wOut').innerHTML = waRows.map((r, i) => {
     const clash = r.car && r.start_date && r.end_date ? clashWith(r.car.id, r.start_date, addDays(r.end_date, 1)) : null;
+    const canUpd = clash && clash.kind === 'blok';
+    if (!clash) { r.action = 'new'; r.clashId = null; }
+    else if (r.clashId !== clash.ref.id) { r.clashId = clash.ref.id; r.action = canUpd ? 'update' : 'new'; }
+    const opt = (v, l, dis) => `<label class="wa-opt${r.action === v ? ' on' : ''}${dis ? ' dis' : ''}"><input type="radio" name="wact${i}" value="${v}" data-wi="${i}" data-wk="action"${r.action === v ? ' checked' : ''}${dis ? ' disabled' : ''}> ${l}</label>`;
+    const actions = clash ? `<div class="wa-acts">${opt('update', `Kemas kini "${esc(clash.label)}" sedia ada`, !canUpd)}${opt('new', 'Simpan sebagai tempahan baru')}${opt('skip', 'Langkau job ini')}</div>${!canUpd ? `<p class="small" style="margin:4px 0 0;color:var(--mute)">Bertindih dengan ${clash.kind === 'jualan' ? 'rekod jualan' : 'tempahan website'} — ubah di tab ${clash.kind === 'jualan' ? 'Jualan' : 'Tempahan'} jika perlu.</p>` : ''}` : '';
     const opts = (r.carOptions.length ? r.carOptions : []).concat(r.car && !r.carOptions.includes(r.car) ? [r.car] : []);
     return `<div class="wa-card${r.problems.length ? ' warn' : ''}">
-      <div class="wa-top"><b>Job ${i + 1}</b>${r.problems.length ? `<span class="pill p-baru">${esc(r.problems.join(' · '))}</span>` : '<span class="pill p-disahkan">✓ Sedia</span>'}${clash ? `<span class="pill p-batal">Bertindih: ${esc(clash.label)} ${esc(fmtD(clash.s))}–${esc(fmtD(addDays(clash.e, -1)))}</span>` : ''}</div>
+      <div class="wa-top"><b>Job ${i + 1}</b>${r.action === 'update' ? '<span class="pill p-agent">Akan kemas kini</span>' : r.action === 'skip' ? '<span class="pill">Dilangkau</span>' : ''}${r.problems.length ? `<span class="pill p-baru">${esc(r.problems.join(' · '))}</span>` : '<span class="pill p-disahkan">✓ Sedia</span>'}${clash ? `<span class="pill p-batal">Bertindih: ${esc(clash.label)} ${esc(fmtD(clash.s))}–${esc(fmtD(addDays(clash.e, -1)))}</span>` : ''}</div>
       <div class="fgrid">
         <div class="f full"><label>Kereta${r.carText ? ` <span class="small">(mesej: "${esc(r.carText)}")</span>` : ''}</label><select data-wi="${i}" data-wk="car"><option value="">— Pilih kereta —</option>${[...cars].sort(byName).map(c => `<option value="${esc(c.id)}"${r.car && r.car.id === c.id ? ' selected' : ''}>${opts.includes(c) ? '★ ' : ''}${esc(c.brand)} ${esc(c.name)} (${esc(c.plate)})</option>`).join('')}</select></div>
         <div class="f"><label>Ambil</label><div class="wa-dt"><input type="date" data-wi="${i}" data-wk="start_date" value="${esc(r.start_date)}"><input type="time" data-wi="${i}" data-wk="start_time" value="${esc(r.start_time)}"></div></div>
         <div class="f"><label>Pulang</label><div class="wa-dt"><input type="date" data-wi="${i}" data-wk="end_date" value="${esc(r.end_date)}"><input type="time" data-wi="${i}" data-wk="end_time" value="${esc(r.end_time)}"></div></div>
       </div>
+      ${actions}
       <div class="wa-sum">👤 <b>${esc(r.customer || '—')}</b>${r.phone ? ' · 📞 ' + esc(r.phone) : ''} · 🏷 ${esc(r.label)}<br>
         🚗 ${r.out_mode === 'hantar' ? 'Hantar ke: ' : 'Ambil di base: '}${esc(r.out_place || '—')} → ${r.in_mode === 'ambil' ? 'Ambil balik di: ' : r.in_mode === 'base' ? 'Pulang ke base: ' : 'Pulangan: '}${esc(r.in_place || '—')}<br>
         ${r.total != null ? '💰 ' + esc(rm(r.total)) : ''}${r.deposit != null ? ' · deposit ' + esc(rm(r.deposit)) : ''}${r.delivery_fee != null ? ' · caj hantar ' + esc(rm(r.delivery_fee)) : ''}${r.runner_fee != null ? ' · 🏍 upah runner ' + esc(rm(r.runner_fee)) : ''}${r.runner_name ? ' (' + esc(r.runner_name) + ')' : ''}${r.note ? ' · 📝 ' + esc(r.note) : ''}</div>
@@ -1174,24 +1180,32 @@ function renderWaRows(){
 }
 $('wOut').addEventListener('change', e => {
   const x = e.target.closest('[data-wi]'); if (!x) return; const r = waRows[+x.dataset.wi], k = x.dataset.wk;
+  if (k === 'action') { r.action = x.value; renderWaRows(); return; }
   if (k === 'car') { r.car = cars.find(c => c.id === x.value) || null; r.carSure = !!r.car; } else r[k] = x.value;
   r.problems = [!r.car && 'Kereta tidak dikenal pasti', !r.start_date && 'Tarikh ambil tiada', !r.end_date && 'Tarikh pulang tiada', r.start_date && r.end_date && r.end_date < r.start_date && 'Tarikh pulang sebelum tarikh ambil'].filter(Boolean);
   renderWaRows();
 });
 $('wSave').onclick = async () => {
-  const bad = waRows.findIndex(r => r.problems.length && !(r.car && r.start_date && r.end_date && r.end_date >= r.start_date));
+  const bad = waRows.findIndex(r => r.action !== 'skip' && r.problems.length && !(r.car && r.start_date && r.end_date && r.end_date >= r.start_date));
   if (bad >= 0) { $('wErr').textContent = `Betulkan Job ${bad + 1} dahulu: ${waRows[bad].problems.join(', ')}.`; return; }
-  const rows = waRows.map(r => { const car = r.car;
+  const use = waRows.filter(r => r.action !== 'skip');
+  if (!use.length) { $('wov').classList.add('hide'); toast('Tiada job disimpan'); return; }
+  const rows = use.map(r => { const car = r.car;
     return { car_id: car.id, start_date: r.start_date, end_date: addDays(r.end_date, 1), start_time: r.start_time || null, end_time: r.end_time || null,
       label: r.label || (r.customer || 'TEMPAHAN').toUpperCase(), customer: r.customer || null, phone: r.phone || null,
       out_mode: r.out_mode || 'base', out_place: r.out_place || (r.out_mode === 'hantar' ? null : car.location || cfg.base_name || null),
       in_mode: r.in_mode || 'base', in_place: r.in_place || ((r.in_mode || 'base') === 'base' ? car.location || cfg.base_name || null : null),
       total: r.total, deposit: r.deposit, runner_fee: r.runner_fee, runner_name: r.runner_name || null, delivery_fee: r.delivery_fee, note: r.note || null, source: 'whatsapp', raw_text: r.raw.slice(0, 3000) }; });
   $('wSave').disabled = true;
-  const { error } = await sb.from('car_blocks').insert(rows);
+  const ins = rows.filter((x, i) => use[i].action !== 'update'), upd = rows.map((x, i) => [use[i], x]).filter(([r]) => r.action === 'update');
+  let error = null;
+  if (ins.length) ({ error } = await sb.from('car_blocks').insert(ins));
+  for (const [r, x] of upd) { if (error) break; ({ error } = await sb.from('car_blocks').update(x).eq('id', r.clashId)); }
   $('wSave').disabled = false;
   if (error) { $('wErr').textContent = 'Gagal simpan: ' + error.message; return; }
-  $('wov').classList.add('hide'); toast(`${rows.length} tempahan dimasukkan ke jadual & tugasan runner`); jdMonth = rows[0].start_date.slice(0, 7); loadBlocks();
+  $('wov').classList.add('hide');
+  toast([ins.length && `${ins.length} tempahan baru`, upd.length && `${upd.length} dikemas kini`].filter(Boolean).join(' · ') + ' — jadual & tugasan runner dikemas kini');
+  jdMonth = rows[0].start_date.slice(0, 7); loadBlocks();
 };
 
 /* ---------- Perjanjian sewa ---------- */
