@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100020">
+<link rel="stylesheet" href="css/admin.css?v=202612100047">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,6 +53,7 @@
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
   <a href="#mileage" class="m-more"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
   <a href="#fleet" class="m-more"><svg class="ico"><use href="#i-key"/></svg>Fleet<span class="nbadge hide" id="appBadge"></span></a>
+  <a href="#ejen" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Ejen</a>
   <a href="#affiliate" class="m-more"><svg class="ico"><use href="#i-star"/></svg>Affiliate</a>
   <a href="#staf" class="ownerOnly hide m-more"><svg class="ico"><use href="#i-users"/></svg>Staf<span class="nbadge hide" id="reqBadge"></span></a>
   <div class="sp"></div><div class="sep"></div>
@@ -174,6 +175,24 @@
         <div class="f"><label for="afRed">Mata bersamaan RM1 (tebus)</label><input id="afRed" type="number" min="1" step="1" value="100"></div>
         <label class="chk full"><input type="checkbox" id="afOn" checked> Program rujukan aktif</label>
         <button class="btn dark" type="submit">Simpan tetapan mata</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EJEN -->
+  <div id="pEjen" class="hide">
+    <div class="bar"><div><h2>Ejen</h2><div class="sub">Setiap ejen dapat pautan sulit sendiri: harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh.</div></div>
+      <div class="row"><button class="btn pri" type="button" id="egAdd">+ Tambah ejen</button></div></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Senarai ejen</h3></div>
+      <table class="stack"><thead><tr><th>Ejen</th><th>Telefon</th><th class="num">Diskaun</th><th>Status</th><th>Terakhir tempah</th><th></th></tr></thead><tbody id="egBody"></tbody></table></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Harga ejen setiap kereta</h3><span class="small">Kosongkan untuk guna diskaun ejen / lalai</span></div>
+      <table class="stack"><thead><tr><th>Kereta</th><th class="num">Runcit / hari</th><th class="num">Harga ejen / hari (RM)</th></tr></thead><tbody id="egPrices"></tbody></table></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Diskaun ejen lalai</h3><span class="small">Pemilik sahaja</span></div>
+      <p class="lock-note hide" id="egLock">🔒 Hanya pemilik boleh mengubah diskaun lalai.</p>
+      <form class="settings" id="egForm">
+        <div class="f"><label for="egPct">Diskaun daripada harga runcit (%)</label><input id="egPct" type="number" min="0" max="90" step="0.5" value="10"></div>
+        <p class="small full" style="margin:0">Digunakan untuk kereta yang tiada harga ejen khas, kecuali ejen itu ada peratus sendiri.</p>
+        <button class="btn dark" type="submit">Simpan</button>
       </form>
     </div>
   </div>
@@ -316,6 +335,17 @@
   <div class="mfoot"><button class="btn" type="button" data-close="nov">Batal</button><button class="btn pri" type="button" id="nSave">Simpan nota</button></div>
 </div></div>
 
+<div class="ov hide" id="eov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="eTitle">
+  <h3 id="eTitle">Tambah ejen</h3>
+  <form id="eForm" class="fgrid">
+    <div class="f"><label for="eName">Nama ejen</label><input id="eName" required maxlength="100"></div>
+    <div class="f"><label for="ePhone">No. WhatsApp</label><input id="ePhone" inputmode="tel" maxlength="20" placeholder="012-345 6789"></div>
+    <div class="f"><label for="ePct">Diskaun khas (%)</label><input id="ePct" type="number" min="0" max="90" step="0.5" placeholder="Kosong = ikut lalai"></div>
+    <div class="f"><label for="eNotes">Nota</label><input id="eNotes" maxlength="200" placeholder="Cth: Ejen Shah Alam"></div>
+  </form>
+  <div class="mfoot"><button class="btn" type="button" data-close="eov">Batal</button><button class="btn pri" type="button" id="eSave">Simpan</button></div>
+</div></div>
+
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
   <div class="mfoot"><button class="btn" type="button" data-close="cov">Batal</button><button class="btn pri" type="button" id="cYes">Ya, padam</button></div>
@@ -323,8 +353,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100020"></script>
-<script src="js/common.js?v=202612100020"></script>
-<script src="js/admin.js?v=202612100020"></script>
+<script src="js/config.js?v=202612100047"></script>
+<script src="js/common.js?v=202612100047"></script>
+<script src="js/admin.js?v=202612100047"></script>
 </body>
 </html>

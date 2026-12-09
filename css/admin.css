@@ -284,3 +284,8 @@ a.li:hover b{color:var(--brand)}
   .side .m-only{display:flex!important}
   .side a,.side button{min-width:0}
 }
+/* Ejen */
+.pill.p-agent{background:#fff6e0;color:#7a5200;border:1px solid #ecd398}
+:root[data-theme=dark] .pill.p-agent{background:#2d2614;color:#f1d68b;border-color:#5b4a1f}
+.ag-in{width:150px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;background:var(--card);color:var(--ink);font:inherit}
+@media(max-width:760px){.ag-in{width:100%}}

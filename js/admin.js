@@ -44,7 +44,7 @@ async function boot(){
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents()]);
   sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
 }
 function showLogin(msg){
@@ -95,7 +95,7 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -115,7 +115,7 @@ async function loadSettings(){
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   renderTiers(cfg.long_tiers); lockSettings();
 }
-function renderAll(){ renderUtama(); renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
+function renderAll(){ renderAgentPrices(); renderUtama(); renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
 
 /* ---------- Armada ---------- */
 function renderArmada(){
@@ -590,7 +590,7 @@ const BK_ST = { baru:'Baru', disahkan:'Disahkan', selesai:'Selesai (jualan)', ba
 async function loadBookings(){
   const { data, error } = await sb.from('bookings').select('*').order('created_at', { ascending:false }).limit(500);
   if (error) { console.warn(error.message); return; }
-  bookings = data || []; renderBookings(); renderUtama();
+  bookings = data || []; renderBookings(); renderUtama(); renderAgents();
 }
 function ago(ts){
   const m = Math.round((Date.now() - new Date(ts)) / 6e4);
@@ -602,13 +602,13 @@ function bkCard(b){
   const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
   const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'RAKAS Car Rental'}.`);
   return `<article class="bk-card st-${esc(b.status)}">
-    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}</div><span class="small">${esc(ago(b.created_at))}</span></div>
+    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}</div><span class="small">${esc(ago(b.created_at))}</span></div>
     <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
       <div>${esc(bkWho(b))} · <a href="https://wa.me/${esc(wa)}?text=${hi}" target="_blank" rel="noopener">WhatsApp pelanggan</a></div></div>
     <div class="bk-grid">
       ${adds.length ? `<div><span class="small">Add-on</span>${adds.map(a => `<div>${esc(a.name)} · ${esc(rm(a.cost))}</div>`).join('')}</div>` : ''}
       ${d ? `<div><span class="small">Penghantaran</span><div>${esc(d.address || 'Alamat belum diberi')}${d.note ? ' (' + esc(d.note) + ')' : ''}</div><div>${d.km != null ? esc(Number(d.km).toFixed(1)) + ' km' + (d.approx ? ' (anggaran)' : '') + ' · ' : ''}${esc(rm(b.delivery_fee))}${d.return ? ' · 2 hala' : ''}</div>${d.lat != null ? `<div><a href="https://www.google.com/maps?q=${esc(d.lat)},${esc(d.lng)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://waze.com/ul?ll=${esc(d.lat)},${esc(d.lng)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>` : ''}</div>` : '<div><span class="small">Cara terima</span><div>Ambil sendiri</div></div>'}
-      <div><span class="small">Anggaran</span><div><b>${esc(rm(b.est_total))}</b>${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}</div>
+      <div><span class="small">${b.agent_id ? 'Harga ejen' : 'Anggaran'}</span><div><b>${esc(rm(b.est_total))}</b>${b.retail_total ? ` <span class="small">(runcit ${esc(rm(b.retail_total))})</span>` : ''}${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}</div>
       ${b.referral_code || b.redeem_code ? `<div><span class="small">Mata RAKAS</span>${b.referral_code ? `<div>Rujukan: <b>${esc(b.referral_code)}</b></div>` : ''}${b.redeem_code ? `<div>Mahu tebus: <b>${esc(b.redeem_code)}</b></div>` : ''}</div>` : ''}
     </div>
     ${b.staff_note ? `<div class="small app-note">Nota staf: ${esc(b.staff_note)}</div>` : ''}
@@ -714,6 +714,89 @@ $('moreSheet').addEventListener('click', e => {
 });
 document.addEventListener('click', e => { if (!e.target.closest('#moreSheet, #moreBtn')) $('moreSheet').classList.add('hide'); });
 
+/* ---------- Ejen ---------- */
+let agents = [], agPrices = [], agDefault = 10, agEdit = null;
+const agLink = a => new URL('agent.html?k=' + a.token, location.href).href;
+async function loadAgents(){
+  const [a, p, d] = await Promise.all([sb.from('agents').select('*').order('created_at', {ascending:true}), sb.from('car_agent_prices').select('*'), sb.from('agent_settings').select('*').eq('id', 1).maybeSingle()]);
+  if (a.error) { console.warn(a.error.message); return; }
+  agents = a.data || []; agPrices = p.data || []; agDefault = d.data ? +d.data.default_pct : 10;
+  renderAgents(); renderAgentPrices();
+}
+function lastBook(id){ const b = bookings.find(x => x.agent_id === id); return b ? ago(b.created_at) : '—'; }
+function renderAgents(){
+  if (!$('egBody')) return;
+  $('egBody').innerHTML = agents.length ? agents.map(a => `<tr><td><b>${esc(a.name)}</b>${a.notes ? `<div class="small">${esc(a.notes)}</div>` : ''}</td>
+    <td>${a.phone ? `<a href="https://wa.me/${esc(waIntl(a.phone))}" target="_blank" rel="noopener">${esc(a.phone)}</a>` : '—'}</td>
+    <td class="num">${a.pct != null ? esc(+a.pct) + '%' : `${esc(agDefault)}% <span class="small">(lalai)</span>`}</td>
+    <td><span class="pill ${a.active ? 'p-disahkan' : 'p-batal'}">${a.active ? 'Aktif' : 'Dinyahaktif'}</span></td>
+    <td>${esc(lastBook(a.id))}</td>
+    <td><div class="acts">${a.active ? `<button class="ok" data-eg="copy" data-id="${esc(a.id)}">Salin pautan</button>${a.phone ? `<button data-eg="wa" data-id="${esc(a.id)}">Hantar WhatsApp</button>` : ''}` : ''}
+      <button data-eg="edit" data-id="${esc(a.id)}">Sunting</button>
+      <button data-eg="toggle" data-id="${esc(a.id)}">${a.active ? 'Nyahaktif' : 'Aktifkan'}</button>
+      <button data-eg="reset" data-id="${esc(a.id)}">Tukar pautan</button>
+      <button class="del" data-eg="del" data-id="${esc(a.id)}">Padam</button></div></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">Belum ada ejen. Tekan "+ Tambah ejen".</td></tr>`;
+  $('egPct').value = agDefault;
+  $('egForm').querySelectorAll('input,button').forEach(el => el.disabled = !isOwner); $('egLock').classList.toggle('hide', isOwner); $('egForm').classList.toggle('locked', !isOwner);
+}
+function renderAgentPrices(){
+  if (!$('egPrices')) return;
+  const L = [...cars].sort(byName);
+  $('egPrices').innerHTML = L.length ? L.map(c => { const p = agPrices.find(x => x.car_id === c.id), auto = r2(c.price * (1 - agDefault / 100));
+    return `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b><div class="small">${esc(c.plate)}</div></td><td class="num">${esc(rm(c.price))}</td>
+      <td class="num"><input class="ag-in" type="number" min="0" step="0.01" data-agp="${esc(c.id)}" value="${p ? esc(+p.price) : ''}" placeholder="${esc(auto)} (auto)" aria-label="Harga ejen ${esc(c.brand + ' ' + c.name)}"></td></tr>`; }).join('')
+    : `<tr><td colspan="3" class="empty">Tiada kereta.</td></tr>`;
+}
+$('egPrices').addEventListener('change', async e => {
+  const i = e.target.closest('[data-agp]'); if (!i) return;
+  const id = i.dataset.agp, v = i.value.trim();
+  const res = v === '' ? await sb.from('car_agent_prices').delete().eq('car_id', id)
+    : await sb.from('car_agent_prices').upsert({ car_id: id, price: r2(+v), updated_at: new Date().toISOString() });
+  if (res.error) return toast('Gagal simpan harga ejen');
+  toast(v === '' ? 'Harga ejen ikut diskaun auto' : 'Harga ejen disimpan'); loadAgents();
+});
+function openAgent(a){
+  agEdit = a || null; $('eTitle').textContent = a ? 'Sunting ejen' : 'Tambah ejen';
+  $('eName').value = a?.name || ''; $('ePhone').value = a?.phone || ''; $('ePct').value = a?.pct ?? ''; $('eNotes').value = a?.notes || '';
+  $('eov').classList.remove('hide'); $('eName').focus();
+}
+$('egAdd').onclick = () => openAgent(null);
+$('eSave').onclick = async () => {
+  if (!$('eForm').reportValidity()) return;
+  const o = { name: $('eName').value.trim(), phone: $('ePhone').value.trim() || null, pct: $('ePct').value === '' ? null : +$('ePct').value, notes: $('eNotes').value.trim() || null };
+  const res = agEdit ? await sb.from('agents').update(o).eq('id', agEdit.id) : await sb.from('agents').insert(o).select('*').single();
+  if (res.error) return toast('Gagal simpan: ' + res.error.message);
+  $('eov').classList.add('hide'); await loadAgents();
+  if (!agEdit && res.data) { copyAgent(res.data); }
+  else toast('Ejen dikemas kini');
+};
+async function copyAgent(a){
+  const url = agLink(a);
+  try { await navigator.clipboard.writeText(url); toast('Pautan ' + a.name + ' disalin'); }
+  catch (err) { prompt('Salin pautan ejen:', url); }
+}
+$('egBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-eg]'); if (!b) return;
+  const a = agents.find(x => x.id === b.dataset.id); if (!a) return;
+  const k = b.dataset.eg;
+  if (k === 'copy') copyAgent(a);
+  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nPautan ini sulit untuk anda sahaja. Mohon jangan kongsi.`)}`, '_blank', 'noopener');
+  if (k === 'edit') openAgent(a);
+  if (k === 'toggle') { const { error } = await sb.from('agents').update({ active: !a.active }).eq('id', a.id); toast(error ? 'Gagal' : a.active ? 'Pautan ejen dinyahaktif' : 'Ejen diaktifkan'); loadAgents(); }
+  if (k === 'reset') confirmDel(`Tukar pautan ${a.name}? Pautan lama tidak lagi boleh dibuka. Anda perlu hantar pautan baharu kepada ejen.`, async () => {
+    const tok = crypto.randomUUID().replace(/-/g, '');
+    const { error } = await sb.from('agents').update({ token: tok }).eq('id', a.id); if (error) throw error;
+    await loadAgents(); const n = agents.find(x => x.id === a.id); try { await navigator.clipboard.writeText(agLink(n)); return 'Pautan baharu disalin'; } catch (err) { prompt('Salin pautan baharu:', agLink(n)); return 'Pautan ditukar'; }
+  });
+  if (k === 'del') confirmDel(`Padam ejen ${a.name}? Pautannya terus tidak berfungsi. Rekod tempahan lama kekal.`, async () => { await del('agents', a.id); loadAgents(); });
+});
+$('egForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!isOwner) return;
+  const { error } = await sb.from('agent_settings').update({ default_pct: Math.min(90, Math.max(0, +$('egPct').value || 0)) }).eq('id', 1);
+  toast(error ? 'Gagal simpan' : 'Diskaun ejen lalai disimpan'); if (!error) loadAgents();
+});
+
 /* ---------- Staf (pemilik sahaja) ---------- */
 async function loadStaff(){
   const [rq, st] = await Promise.all([
@@ -746,7 +829,7 @@ $('pStaf').addEventListener('click', e => {
 /* ---------- Umum ---------- */
 async function del(table, id){ const { error } = await sb.from(table).delete().eq('id', id); if (error) throw error; }
 function confirmDel(msg, fn){ $('cMsg').textContent = msg; delFn = fn; $('cov').classList.remove('hide'); }
-$('cYes').onclick = async () => { try { await delFn(); toast('Dipadam'); } catch (err) { toast('Gagal padam'); } $('cov').classList.add('hide'); };
+$('cYes').onclick = async () => { try { const m = await delFn(); toast(typeof m === 'string' ? m : 'Dipadam'); } catch (err) { toast('Gagal padam'); } $('cov').classList.add('hide'); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-close]'); if (b) $(b.dataset.close).classList.add('hide'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.ov').forEach(o => o.classList.add('hide')); });
 function download(name, rows){

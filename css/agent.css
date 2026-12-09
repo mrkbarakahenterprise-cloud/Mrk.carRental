@@ -1,0 +1,40 @@
+/* RAKAS Car Rental — Portal Ejen */
+.ag-who{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);text-align:right;line-height:1.3}
+.ag-who b{display:block;color:var(--ink);font-size:14px}
+.ag-main{padding-top:24px;padding-bottom:60px}
+.ag-load{padding:60px 0;text-align:center;color:var(--mute);font-weight:600}
+.ag-bad{max-width:520px;margin:60px auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px}
+.ag-bad h1{font-size:24px;margin:0 0 8px}
+.ag-hero{background:linear-gradient(135deg,#15181e,#2a2f3a);color:#fff;border-radius:22px;padding:24px 26px;margin-bottom:16px;border-left:5px solid #c9a55a}
+.ag-hero h1{font-size:clamp(24px,4vw,32px);margin:0 0 6px;line-height:1.2}
+.ag-hero .eyebrow{color:#f1d68b}
+.ag-sub{margin:0;color:#c5c9d2;font-size:14px}
+.ag-search{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:1.4fr 1.4fr 1fr .8fr auto;gap:12px;align-items:end}
+.ag-go{min-height:52px;padding:0 26px}
+.ag-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 14px}
+.ag-tools .small{color:var(--mute);font-size:13px}
+.ag-tool-r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ag-tool-r input[type=search]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);min-width:200px}
+.ag-chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}
+.ag-chk input{width:20px;height:20px;accent-color:var(--brand)}
+.ag-hint{color:var(--brand);font-weight:700;margin:0 0 12px}
+.ag-px{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.ag-px>div{border-radius:12px;padding:10px 12px;background:var(--soft)}
+.ag-px small{display:block;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.ag-px b{font-size:20px;line-height:1.2}.ag-px b em{font-style:normal;font-size:12px;color:var(--mute);font-weight:600}
+.ag-px .tt{font-size:12px;color:var(--mute);font-weight:600}
+.ag-px .ag{background:#fff6e0;border:1px solid #ecd398}
+.ag-px .ag small{color:#8a6410}.ag-px .ag b{color:#7a5200}
+.ag-px s{color:var(--mute);font-weight:500;font-size:12px}
+.ag-profit{font-size:13px;font-weight:700;color:var(--ok);margin-top:2px}
+.ag-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ag-acts .btn{min-height:46px;font-size:14px;padding:0 10px}
+.btn-share-c{background:#25d366;color:#06381c}
+.btn-share-c .ico{width:20px;height:20px}
+.car.off .ph img,.car.off .ph svg{opacity:.55;filter:grayscale(.5)}
+.ab-warn{background:#fff1f1;color:#a8162b;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin:0}
+:root[data-theme=dark] .ag-px .ag{background:#2d2614;border-color:#5b4a1f}
+:root[data-theme=dark] .ag-px .ag small{color:#e6c57a}:root[data-theme=dark] .ag-px .ag b{color:#f1d68b}
+:root[data-theme=dark] .ab-warn{background:#3a1519;color:#ff9aa6}
+@media(max-width:900px){.ag-search{grid-template-columns:1fr 1fr}.ag-go{grid-column:1/-1}}
+@media(max-width:560px){.ag-search{grid-template-columns:1fr}.ag-who{display:none}.ag-tool-r{width:100%}.ag-tool-r input[type=search]{flex:1;min-width:0}}

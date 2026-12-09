@@ -1,0 +1,138 @@
+// Portal Ejen — harga ejen & runcit, gambar, semakan kereta ikut tarikh
+const TOKEN = (new URLSearchParams(location.search).get('k') || '').trim();
+const TIMES = []; for (let m = 7*60; m <= 23*60; m += 30) TIMES.push(String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'));
+const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
+const imgOk = u => /^https:\/\//i.test(u || '');
+let data = null, cars = [], seq = 0, abCar = null, abSent = new Set();
+
+['aStartT','aEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); $(i).value = '10:00'; });
+$('aStart').value = today(); $('aEnd').value = addDays(today(), 1); $('aStart').min = $('aEnd').min = today();
+$('aCat').innerHTML += CATS.map(c => `<option>${c}</option>`).join('');
+
+function span(){
+  const st = $('aStart').value, en = $('aEnd').value;
+  if (!st || !en) return { st, en, days:0, bad:true };
+  const hrs = (new Date(en + 'T' + $('aEndT').value) - new Date(st + 'T' + $('aStartT').value)) / 36e5;
+  return { st, en, days: hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0, bad: hrs <= 0 };
+}
+const fmtRange = s => `${fmtD(s.st)} ${$('aStartT').value} → ${fmtD(s.en)} ${$('aEndT').value}`;
+
+async function load(){
+  if (!sb || !/^[a-f0-9]{32}$/i.test(TOKEN)) return bad();
+  const s = span(); if (s.bad) { hint('Masa pulang mesti selepas masa ambil.'); return; }
+  hint(''); const my = ++seq;
+  $('agCount').textContent = 'Menyemak…';
+  const { data:d, error } = await sb.rpc('agent_portal', { p_token: TOKEN, p_start: s.st, p_end: s.en });
+  if (my !== seq) return;
+  if (error) { $('agLoad').classList.add('hide'); $('agApp').classList.remove('hide'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
+  if (!d) return bad();
+  data = d; cars = d.cars || [];
+  $('agLoad').classList.add('hide'); $('agApp').classList.remove('hide');
+  $('agHi').textContent = 'Selamat datang, ' + d.agent.name;
+  $('agWho').innerHTML = `<b>${esc(d.agent.name)}</b>Ejen berdaftar`;
+  render();
+}
+function bad(){ $('agLoad').classList.add('hide'); $('agApp').classList.add('hide'); $('agBad').classList.remove('hide'); }
+function hint(t){ $('agHint').textContent = t; $('agHint').classList.toggle('hide', !t); }
+
+function prices(c, s){
+  const d = s.days || 1, q = quote(c, d, s.st, data.company?.long_tiers);
+  const ag = +c.agent_price, agTot = r2(ag * d);
+  return { d, q, ag, agTot, profit: r2(q.total - agTot) };
+}
+
+function render(){
+  const s = span(), cat = $('aCat').value, seats = +$('aSeats').value, only = $('aOnly').checked, q = $('aQ').value.trim().toLowerCase();
+  const r = cars.filter(c => (!cat || c.category === cat) && (!seats || +c.seats >= seats) && (!only || c.available)
+    && (!q || (c.brand + ' ' + c.name).toLowerCase().includes(q)))
+    .sort((a, b) => (b.available - a.available) || (+a.agent_price - +b.agent_price));
+  const n = cars.filter(c => c.available).length;
+  $('agCount').textContent = `${n} daripada ${cars.length} kereta tersedia`;
+  $('agDays').textContent = s.days ? `${fmtRange(s)} · ${s.days} hari` : '';
+  $('agList').innerHTML = r.length ? r.map(c => {
+    const p = prices(c, s), feats = featList(c);
+    const pic = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="${esc(c.brand + ' ' + c.name)}" loading="lazy">` : carSvg(c.category, c.color);
+    const badge = c.available ? '<span class="st ok">● Tersedia</span>'
+      : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Tidak tersedia'}${c.busy_until ? ' · ada ' + esc(fmtD(c.busy_until)) : ''}</span>`;
+    return `<article class="car${c.available ? '' : ' off'}">
+      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${p.q.promo ? `<span class="promo-tag">PROMO -${esc(+c.promo_percent)}%</span>` : ''}</div>
+      <div class="bd">
+        <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
+        ${feats.length ? `<ul class="feats">${feats.slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${feats.length > 5 ? `<li>+${feats.length - 5} lagi</li>` : ''}</ul>` : ''}
+        <div class="ag-px">
+          <div><small>Harga runcit</small>${p.q.promo ? `<s>${esc(rm(c.price))}</s> ` : ''}<b>${esc(rm(p.q.rate))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.q.total))}${p.q.lp ? ` (-${p.q.lp}%)` : ''}</div></div>
+          <div class="ag"><small>Harga ejen</small><b>${esc(rm(p.ag))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.agTot))}</div></div>
+        </div>
+        ${p.profit > 0 ? `<div class="ag-profit">Untung anda: ${esc(rm(p.profit))} untuk ${p.d} hari</div>` : ''}
+        ${c.deposit ? `<div class="small" style="color:var(--mute);font-size:13px">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : ''}
+        <div class="ag-acts">
+          <button type="button" class="btn btn-share-c" data-share="${esc(c.id)}">${icon('i-wa')} Kongsi</button>
+          <button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>
+        </div>
+      </div></article>`;
+  }).join('') : `<div class="empty">Tiada kereta sepadan pada tarikh ini. Cuba tarikh atau jenis lain${only ? ', atau buang tanda "Tersedia sahaja"' : ''}.</div>`;
+}
+
+// Mesej untuk pelanggan: harga runcit sahaja, tiada harga ejen
+function shareText(c){
+  const s = span(), p = prices(c, s), feats = featList(c);
+  return [`*${c.brand} ${c.name}*${c.year ? ' (' + c.year + ')' : ''}`,
+    `${c.seats} tempat · ${c.transmission} · ${c.fuel}`,
+    feats.length ? 'Ciri: ' + feats.join(', ') : '',
+    s.days ? `Tarikh: ${fmtRange(s)} (${s.days} hari)` : '',
+    `Harga: ${rm(p.q.rate)}/hari${s.days ? ` · Jumlah ${rm(p.q.total)}` : ''}${p.q.lp ? ` (termasuk diskaun ${p.q.lp}%)` : ''}`,
+    c.deposit ? `Deposit: ${rm(c.deposit)} (dipulangkan)` : '',
+    imgOk(c.image_url) ? `Gambar: ${c.image_url}` : ''].filter(Boolean).join('\n');
+}
+
+$('agList').addEventListener('click', e => {
+  const sh = e.target.closest('[data-share]'), bk = e.target.closest('[data-book]');
+  if (sh) { const c = cars.find(x => x.id === sh.dataset.share); if (c) window.open('https://wa.me/?text=' + encodeURIComponent(shareText(c)), '_blank', 'noopener'); }
+  if (bk) openBook(bk.dataset.book);
+});
+
+function openBook(id){
+  const c = cars.find(x => x.id === id); if (!c) return; abCar = c;
+  const s = span(); if (!s.days) { hint('Pilih tarikh dan masa yang sah dahulu.'); return; }
+  const p = prices(c, s);
+  $('abTitle').textContent = `${c.brand} ${c.name}`;
+  $('abSub').textContent = fmtRange(s) + ` · ${s.days} hari`;
+  $('abPh').innerHTML = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="">` : carSvg(c.category, c.color);
+  const row = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
+  $('abSum').innerHTML = (c.available ? '' : `<p class="ab-warn">Kereta ini nampak tidak tersedia pada tarikh ini. Anda masih boleh hantar, dan staf akan semak.</p>`)
+    + row(`Harga runcit (${s.days} hari)`, esc(rm(p.q.total)))
+    + row(`Harga ejen ${esc(rm(p.ag))} × ${s.days} hari`, esc(rm(p.agTot)), 'tot')
+    + (p.profit > 0 ? row('Untung anda', esc(rm(p.profit)), 'disc') : '')
+    + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
+  $('abErr').textContent = ''; $('abGo').disabled = false;
+  $('abOv').classList.remove('hide'); $('abName').focus();
+}
+$('abGo').onclick = async () => {
+  const c = abCar, s = span(), name = $('abName').value.trim(), phone = $('abPhone').value.trim();
+  if (name.length < 2) { $('abErr').textContent = 'Isi nama pelanggan.'; $('abName').focus(); return; }
+  if (phone && waNum(phone).length < 9) { $('abErr').textContent = 'No. telefon pelanggan tidak lengkap.'; return; }
+  const key = [c.id, s.st, s.en, name].join('|'); if (abSent.has(key)) { $('abErr').textContent = 'Tempahan ini sudah dihantar.'; return; }
+  const p = prices(c, s), wa = waIntl(data.company?.whatsapp);
+  const win = wa ? window.open('', '_blank') : null;   // buka segera supaya tidak disekat pelayar telefon
+  $('abGo').disabled = true; $('abErr').textContent = '';
+  const { data:ref, error } = await sb.rpc('agent_book', { p_token: TOKEN, p: {
+    car_id: c.id, start_date: s.st, start_time: $('aStartT').value, end_date: s.en, end_time: $('aEndT').value, days: s.days,
+    customer: name, phone: phone || null, retail_total: p.q.total } });
+  if (error) { if (win) win.close(); $('abGo').disabled = false; $('abErr').textContent = 'Gagal hantar: ' + (error.message || 'cuba lagi'); return; }
+  abSent.add(key);
+  const msg = [`*TEMPAHAN EJEN* · No. ${ref}`, `Ejen: ${data.agent.name}`, `Kereta: ${c.brand} ${c.name}`,
+    `Tarikh: ${fmtRange(s)} (${s.days} hari)`, `Pelanggan: ${name}${phone ? ' · ' + phone : ''}`,
+    `Harga ejen: ${rm(p.ag)} × ${s.days} hari = ${rm(p.agTot)}`, 'Mohon sahkan ketersediaan. Terima kasih.'].join('\n');
+  const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+  if (win) win.location.href = url; else if (wa) location.href = url;
+  $('abOv').classList.add('hide'); toast('Tempahan ' + ref + ' dihantar');
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-abclose]') || e.target.id === 'abOv') $('abOv').classList.add('hide'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('abOv').classList.add('hide'); });
+
+$('aStart').addEventListener('input', () => { $('aEnd').min = $('aStart').value || today(); if ($('aEnd').value < $('aStart').value) $('aEnd').value = addDays($('aStart').value, 1); load(); });
+['aEnd','aStartT','aEndT'].forEach(i => $(i).addEventListener('change', load));
+['aCat','aSeats','aOnly','aQ'].forEach(i => $(i).addEventListener('input', () => data && render()));
+$('agForm').addEventListener('submit', e => { e.preventDefault(); load(); });
+load();

@@ -367,3 +367,111 @@ do $$ begin
     alter publication supabase_realtime add table public.bookings;
   end if;
 end $$;
+
+-- ===== Portal ejen =====
+create table if not exists public.agents (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 100),
+  phone text check (char_length(phone) <= 30),
+  token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  pct numeric(5,2) check (pct is null or pct between 0 and 90),
+  active boolean not null default true,
+  notes text,
+  last_seen timestamptz,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.car_agent_prices (
+  car_id uuid primary key references public.cars(id) on delete cascade,
+  price numeric(10,2) not null check (price >= 0),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.agent_settings (
+  id int primary key default 1 check (id = 1),
+  default_pct numeric(5,2) not null default 10 check (default_pct between 0 and 90)
+);
+insert into public.agent_settings(id) values (1) on conflict do nothing;
+
+alter table public.agents enable row level security;
+alter table public.car_agent_prices enable row level security;
+alter table public.agent_settings enable row level security;
+drop policy if exists agents_staff on public.agents;
+create policy agents_staff on public.agents for all to authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists cap_staff on public.car_agent_prices;
+create policy cap_staff on public.car_agent_prices for all to authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists as_read on public.agent_settings;
+create policy as_read on public.agent_settings for select to authenticated using (public.is_staff());
+drop policy if exists as_write on public.agent_settings;
+create policy as_write on public.agent_settings for update to authenticated using (public.is_owner()) with check (public.is_owner());
+revoke all on public.agents, public.car_agent_prices, public.agent_settings from anon, authenticated;
+grant select, insert, update, delete on public.agents, public.car_agent_prices to authenticated;
+grant select, update on public.agent_settings to authenticated;
+
+alter table public.bookings add column if not exists agent_id uuid references public.agents(id) on delete set null;
+alter table public.bookings add column if not exists agent_name text;
+alter table public.bookings add column if not exists retail_total numeric(10,2);
+-- pelanggan biasa tidak boleh menyamar sebagai ejen
+drop policy if exists bookings_anon_insert on public.bookings;
+create policy bookings_anon_insert on public.bookings for insert to anon, authenticated
+  with check (status = 'baru' and sale_id is null and staff_note is null and agent_id is null and agent_name is null);
+
+-- Harga ejen: harga khas kereta, jika tiada guna peratus ejen / peratus lalai
+create or replace function public.agent_rate(p_car public.cars, p_pct numeric)
+returns numeric language sql stable security definer set search_path = public as $$
+  select coalesce((select price from car_agent_prices where car_id = p_car.id),
+                  round(p_car.price * (1 - coalesce(p_pct, (select default_pct from agent_settings where id = 1), 0) / 100), 2));
+$$;
+revoke execute on function public.agent_rate(public.cars, numeric) from public, anon, authenticated;
+
+create or replace function public.agent_portal(p_token text, p_start date default null, p_end date default null)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare a agents; s date := coalesce(p_start, current_date); e date := coalesce(p_end, p_start, current_date);
+begin
+  if p_token is null or length(p_token) <> 32 then return null; end if;
+  select * into a from agents where token = p_token and active;
+  if not found then return null; end if;
+  if e < s then e := s; end if;
+  return json_build_object(
+    'agent', json_build_object('name', a.name),
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp, 'long_tiers', long_tiers) from settings where id = 1),
+    'cars', coalesce((select json_agg(x order by x.brand, x.name) from (
+      select c.id, c.brand, c.name, c.year, c.category, c.transmission, c.seats, c.fuel, c.color, c.location,
+             c.image_url, c.features, c.price, c.deposit, c.promo_percent, c.promo_label, c.promo_start, c.promo_end, c.addons,
+             agent_rate(c, a.pct) as agent_price, c.status, c.available_from,
+             (c.status = 'tersedia' or (c.status = 'disewa' and c.available_from is not null and c.available_from <= s))
+               and not exists (select 1 from sales x where x.car_id = c.id and x.start_date <= e and coalesce(x.end_date, x.start_date) >= s)
+               and not exists (select 1 from bookings b where b.car_id = c.id and b.status = 'disahkan' and b.start_date <= e and coalesce(b.end_date, b.start_date) >= s)
+               as available,
+             greatest(c.available_from,
+               (select max(coalesce(x.end_date, x.start_date)) from sales x where x.car_id = c.id and x.start_date <= e and coalesce(x.end_date, x.start_date) >= s),
+               (select max(coalesce(b.end_date, b.start_date)) from bookings b where b.car_id = c.id and b.status = 'disahkan' and b.start_date <= e and coalesce(b.end_date, b.start_date) >= s)
+             ) as busy_until
+      from cars c) x), '[]'::json));
+end $$;
+revoke execute on function public.agent_portal(text, date, date) from public;
+grant execute on function public.agent_portal(text, date, date) to anon, authenticated;
+
+create or replace function public.agent_book(p_token text, p jsonb)
+returns text language plpgsql security definer set search_path = public as $$
+declare a agents; c cars; d int; st date; en date; rate numeric; ref text;
+begin
+  if p_token is null or length(p_token) <> 32 then raise exception 'Pautan ejen tidak sah'; end if;
+  select * into a from agents where token = p_token and active;
+  if not found then raise exception 'Pautan ejen tidak sah'; end if;
+  select * into c from cars where id = (p->>'car_id')::uuid;
+  if not found then raise exception 'Kereta tidak dijumpai'; end if;
+  st := (p->>'start_date')::date; en := (p->>'end_date')::date;
+  if st is null or en is null or en < st then raise exception 'Tarikh tidak sah'; end if;
+  d := greatest(1, coalesce((p->>'days')::int, en - st)); if d > 366 then raise exception 'Tempoh terlalu panjang'; end if;
+  ref := 'T' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 7));
+  rate := agent_rate(c, a.pct);
+  update agents set last_seen = now() where id = a.id;
+  insert into bookings(ref, car_id, car_label, customer, phone, start_date, start_time, end_date, end_time, days,
+                       rate, rent_total, long_discount, est_total, deposit, retail_total, sent_to, agent_id, agent_name)
+  values (ref, c.id, c.brand || ' ' || c.name || ' (' || c.plate || ')',
+          left(coalesce(nullif(trim(p->>'customer'), ''), 'Pelanggan ejen'), 100), left(coalesce(nullif(trim(p->>'phone'), ''), a.phone, 'tiada no.'), 30),
+          st, left(p->>'start_time', 10), en, left(p->>'end_time', 10), d,
+          rate, round(rate * d, 2), 0, round(rate * d, 2), c.deposit, nullif(p->>'retail_total', '')::numeric, 'syarikat', a.id, a.name);
+  return ref;
+end $$;
+revoke execute on function public.agent_book(text, jsonb) from public;
+grant execute on function public.agent_book(text, jsonb) to anon, authenticated;
