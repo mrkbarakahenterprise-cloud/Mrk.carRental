@@ -133,7 +133,7 @@ $('locs').addEventListener('click', e => {
 });
 
 /* ---------- Borang tempahan ---------- */
-let bkClash = '', bkCar = null, dest = null, route = null, routeSeq = 0, bkRefNo = '', bkSnap = null;
+let bkTok = '', bkClash = '', bkCar = null, dest = null, route = null, routeSeq = 0, bkRefNo = '', bkSnap = null;
 ['kStartT','kEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); });
 $('kStart').min = today(); $('kEnd').min = today();
 function bkDays(){
@@ -203,9 +203,8 @@ function bkRender(){
   $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
   if (payOn) { const dep = +c.deposit || 0, full = r2(total + dep);
     $('bkPayBox').classList.remove('hide');
-    $('bkPayOpts').innerHTML = `<button type="button" class="btn bk-pay" data-pay="penuh">💳 Bayar penuh ${esc(rm(full))}${dep ? `<small>sewa ${esc(rm(total))} + deposit ${esc(rm(dep))}</small>` : ''}</button>`
-      + (dep ? `<button type="button" class="btn bk-pay2" data-pay="deposit">Bayar deposit sahaja ${esc(rm(dep))}<small>baki sewa dibayar semasa ambil kereta</small></button>` : ''); }
-  bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph,
+    $('bkPayOpts').innerHTML = `<button type="button" class="btn bk-pay" data-kyc="1">🪪 Upload dokumen &amp; bayar online<small>jumlah ${esc(rm(full))}${dep ? ` (termasuk deposit ${esc(rm(dep))})` : ''} · bayar selepas diluluskan</small></button>`; }
+  bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, verify_token: bkTok, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph,
     start_date: st || null, start_time: st ? $('kStartT').value : null, end_date: en || null, end_time: en ? $('kEndT').value : null, days: days || null,
     rate: q.rate, rent_total: q.sub, long_discount: q.ld, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
     delivery: dMode() === 'deliver' ? { address: dest?.label || null, note: $('dNote').value.trim() || null, lat: dest?.lat ?? null, lng: dest?.lng ?? null, km: route ? r2(route.km) : null, approx: !!route?.approx, return: $('dReturn').checked } : null,
@@ -230,7 +229,7 @@ function openBooking(id){
   document.querySelector('input[name=dmode][value=pickup]').checked = true; $('dBox').classList.add('hide');
   $('dPickupTxt').textContent = c.location ? `Ambil di ${c.location}.` : '';
   if (canDeliver) { const rate = +cfg.delivery_rate || 0; $('dPickupTxt').textContent += ` Penghantaran: ${rm(rate)}/km ikut jarak jalan raya dari base kami${+cfg.delivery_min ? `, minimum ${rm(cfg.delivery_min)}` : ''}.`; }
-  bkRefNo = 'T' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(); bkSnap = null; $('bkErr').textContent = '';
+  bkRefNo = 'T' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(); bkSnap = null; bkTok = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); $('bkErr').textContent = '';
   $('kName').value = LS.get('rakas-cname'); $('kPhone').value = LS.get('rakas-cphone');
   dest = null; route = null; $('dRes').innerHTML = ''; $('dInfo').innerHTML = ''; $('dReturn').checked = false;
   const rc = refCode(); $('bkRef').classList.toggle('hide', !rc); $('bkRef').textContent = rc ? `Kod rujukan ${rc} akan disertakan.` : '';
@@ -269,12 +268,11 @@ function bkSave(){
 }
 $('bkGo').addEventListener('click', e => { if (!bkCheck()) { e.preventDefault(); return; } bkSave(); });
 $('bkPayOpts').addEventListener('click', async e => {
-  const b = e.target.closest('[data-pay]'); if (!b || !bkCheck()) return;
-  const all = [...$('bkPayOpts').querySelectorAll('button')]; all.forEach(x => x.disabled = true); const t = b.innerHTML; b.textContent = 'Menyediakan bayaran…';
+  const b = e.target.closest('[data-kyc]'); if (!b || !bkCheck()) return;
+  const all = [...$('bkPayOpts').querySelectorAll('button')]; all.forEach(x => x.disabled = true); const t = b.innerHTML; b.textContent = 'Menyimpan tempahan…';
   try {
     if (!(await bkSave())) throw new Error('Tempahan gagal disimpan. Cuba lagi.');
-    const r = await payApi({ action:'create', kind:'tempahan', target_id: bkSnap.id, purpose: b.dataset.pay });
-    location.href = r.short_url;
+    location.href = 'semak.html?k=' + bkSnap.verify_token;
   } catch (err) { $('bkErr').textContent = err.message; all.forEach(x => x.disabled = false); b.innerHTML = t; }
 });
 const bkSent = new Map();

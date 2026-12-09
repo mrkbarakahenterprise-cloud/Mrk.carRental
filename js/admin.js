@@ -52,7 +52,8 @@ async function boot(){
   sb.channel('agents-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agents' }, p => { if (p.new?.user_id && !p.new?.approved_at && !agents.find(x => x.id === p.new.id && x.user_id)) toast(`👤 Ejen ${p.new.name} sudah daftar — ${isOwner ? 'sila luluskan di tab Ejen' : 'menunggu kelulusan pemilik'}`); loadAgents(); }).subscribe();
   sb.channel('runner-staff').on('postgres_changes', { event:'*', schema:'public', table:'runner_jobs' }, () => loadRunnerMarks()).subscribe();
   sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan' + (p.new?.self_fill ? ' — sila semak & sahkan' : '')); loadAgreements(); }).subscribe();
-  sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
+  sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); })
+    .on('postgres_changes', { event:'UPDATE', schema:'public', table:'bookings' }, p => { const o = bookings.find(x => x.id === p.new?.id); if (p.new?.verify_status === 'dihantar' && o?.verify_status !== 'dihantar') toast(`🪪 ${p.new.ref}: dokumen pelanggan perlu disemak`); loadBookings(); }).subscribe();
 }
 function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
@@ -660,7 +661,7 @@ function bkCard(b){
   const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
   const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'RAKAS Car Rental'}.`);
   return `<article class="bk-card st-${esc(b.status)}">
-    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}</div><span class="small">${esc(ago(b.created_at))}</span></div>
+    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}</div><span class="small">${esc(ago(b.created_at))}</span></div>
     <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
       <div>${esc(bkWho(b))} · <a href="https://wa.me/${esc(wa)}?text=${hi}" target="_blank" rel="noopener">WhatsApp pelanggan</a></div></div>
     <div class="bk-grid">
@@ -674,6 +675,8 @@ function bkCard(b){
       ${b.status === 'baru' || b.status === 'disahkan' ? `<button class="pri-s" data-bk-act="sale" data-id="${esc(b.id)}">Jadikan jualan</button><button class="del" data-bk-act="batal" data-id="${esc(b.id)}">Batal</button>` : ''}
       ${b.status === 'batal' ? `<button data-bk-act="baru" data-id="${esc(b.id)}">Pulihkan</button>` : ''}
       ${b.status !== 'batal' ? `<button data-bk-act="agr" data-id="${esc(b.id)}">${agrs.some(a => a.booking_id === b.id && a.status !== 'batal') ? 'Lihat perjanjian' : 'Perjanjian'}</button>` : ''}
+      ${b.status !== 'batal' && b.status !== 'selesai' ? (b.verify_status === 'dihantar' || (b.verify_docs || []).length ? `<button class="${b.verify_status === 'dihantar' ? 'ok' : ''}" data-bk-act="kyc" data-id="${esc(b.id)}">🪪 Semak dokumen</button>` : '')
+        + `<button data-bk-act="kyclink" data-id="${esc(b.id)}">${b.verify_status === 'lulus' ? '📨 Pautan bayar ke pelanggan' : '📨 Pautan pengesahan'}</button>` : ''}
       ${payOn && b.status !== 'batal' && b.status !== 'selesai' ? `<button data-bk-act="pay" data-id="${esc(b.id)}">💳 Pautan bayaran</button>` : ''}
       <button data-bk-act="note" data-id="${esc(b.id)}">Nota</button></div>
   </article>`;
@@ -717,6 +720,8 @@ $('bkList').addEventListener('click', async e => {
   if (act === 'batal') confirmDel(`Batalkan tempahan ${b.ref} (${b.customer})?`, async () => { const ok = await setBkStatus(b.id, 'batal'); if (!ok) throw new Error('gagal'); });
   if (act === 'sale') saleFromBooking(b);
   if (act === 'agr') agreementFromBooking(b);
+  if (act === 'kyc') openKyc(b);
+  if (act === 'kyclink') sendKycLink(b);
   if (act === 'pay') openPay({ kind:'tempahan', target_id: b.id, amount: r2((+b.est_total || 0) + (+b.deposit || 0) - (+b.paid_amount || 0)), customer: b.customer, phone: b.phone, description: `Tempahan ${b.ref} · ${b.car_label || ''}` });
   if (act === 'note') { $('nTitle').textContent = `Nota tempahan ${b.ref}`; $('nText').value = b.staff_note || ''; $('nov').dataset.id = b.id; $('nov').classList.remove('hide'); $('nText').focus(); }
 });
@@ -1155,6 +1160,51 @@ function renderPendingSales(){
       <div class="acts">${b.start_date > td ? '<span class="pill">Akan datang</span>' : done ? '<span class="pill p-batal">Sudah tamat</span>' : '<span class="pill p-baru">Sedang berjalan</span>'}<button class="ok" data-psale="${esc(b.id)}">Rekod jualan</button></div></div>`; }).join('');
 }
 $('jPend').addEventListener('click', e => { const b = e.target.closest('[data-psale]'); if (b) { const x = blocks.find(k => k.id === b.dataset.psale); if (x) saleFromBlock(x); } });
+
+/* ---------- Pengesahan dokumen pelanggan (KYC) ---------- */
+const KY_ST = { belum:['🪪 Belum upload dokumen',''], dihantar:['🪪 Dokumen perlu disemak','p-baru'], lulus:['🪪 Dokumen lulus','p-disahkan'], ditolak:['🪪 Dokumen ditolak','p-batal'] };
+const KY_LBL = { ic:'IC / Pasport', licence:'Lesen memandu', selfie:'Selfie dengan IC', bill:'Bil utiliti' };
+const kycUrl = b => new URL('semak.html?k=' + b.verify_token, location.href).href;
+let kyB = null;
+async function openKyc(b){
+  kyB = b; $('kyReason').value = b.verify_note || '';
+  $('kyInfo').innerHTML = `<b>${esc(b.ref)}</b> · ${esc(b.customer)} · ${esc(b.phone)}<br>${esc(b.car_label)} · ${esc(bkDates(b))}<br>Anggaran <b>${esc(rm(b.est_total))}</b>${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''} · ${esc(KY_ST[b.verify_status]?.[0] || '')}`;
+  const docs = Array.isArray(b.verify_docs) ? b.verify_docs : [];
+  $('kyDocs').innerHTML = ['ic','licence','selfie','bill'].map(k => `<figure><div class="ky-img" id="kyImg_${k}">${docs.some(d => d.kind === k) ? 'Memuatkan…' : '<span class="small">Tiada</span>'}</div><figcaption>${KY_LBL[k]}</figcaption></figure>`).join('');
+  $('kyApprove').disabled = $('kyReject').disabled = !docs.length;
+  $('kyov').classList.remove('hide');
+  for (const d of docs) { const { data } = await sb.storage.from('agreement-docs').createSignedUrl(d.path, 600); const el = $('kyImg_' + d.kind);
+    if (el) el.innerHTML = data?.signedUrl ? `<a href="${esc(data.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(data.signedUrl)}" alt="${esc(KY_LBL[d.kind] || d.kind)}"></a>` : '<span class="small">Gagal dimuatkan</span>'; }
+}
+async function setKyc(status){
+  const b = kyB; if (!b) return;
+  const note = $('kyReason').value.trim();
+  if (status === 'ditolak' && !note) { $('kyReason').focus(); return toast('Isi sebab ditolak supaya pelanggan tahu'); }
+  const { data: { session } } = await sb.auth.getSession(); const user = session?.user;
+  const { error } = await sb.from('bookings').update({ verify_status: status, verify_note: status === 'ditolak' ? note : null, verified_at: status === 'lulus' ? new Date().toISOString() : null, verified_by: status === 'lulus' ? user?.id : null }).eq('id', b.id);
+  if (error) return toast('Gagal: ' + error.message);
+  $('kyov').classList.add('hide'); await loadBookings();
+  const nb = bookings.find(x => x.id === b.id) || { ...b, verify_status: status, verify_note: note };
+  toast(status === 'lulus' ? `${b.ref}: dokumen diluluskan` : `${b.ref}: dokumen ditolak`);
+  sendKycLink(nb);
+}
+$('kyApprove').onclick = () => setKyc('lulus');
+$('kyReject').onclick = () => setKyc('ditolak');
+async function sendKycLink(b){
+  if (!b.verify_token) {
+    const tok = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const { error } = await sb.from('bookings').update({ verify_token: tok }).eq('id', b.id); if (error) return toast('Gagal: ' + error.message);
+    b = { ...b, verify_token: tok }; loadBookings();
+  }
+  const url = kycUrl(b), nm = cfg.name || 'RAKAS Car Rental', ph = waIntl(b.phone);
+  const msg = b.verify_status === 'lulus'
+    ? `Salam ${b.customer}, dokumen anda untuk tempahan ${b.ref} (${b.car_label}) telah DILULUSKAN ✅\n\nSila buat bayaran melalui pautan ini (FPX / kad / e-wallet):\n${url}\n\nTerima kasih — ${nm}`
+    : b.verify_status === 'ditolak'
+      ? `Salam ${b.customer}, dokumen untuk tempahan ${b.ref} perlu dihantar semula.\nSebab: ${b.verify_note || '-'}\n\nSila muat naik semula di sini:\n${url}\n\nTerima kasih — ${nm}`
+      : `Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${nm}.\n\nUntuk keselamatan, sila muat naik IC/pasport, lesen memandu, selfie bersama IC & bil utiliti di pautan ini:\n${url}\n\nSelepas disemak, anda boleh terus membuat bayaran di pautan yang sama.`;
+  if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  else navigator.clipboard.writeText(url).then(() => toast('Pautan disalin'), () => prompt('Salin pautan:', url));
+}
 
 /* ---------- Bayaran online (Razorpay) ---------- */
 let pays = [], payCtx = null;

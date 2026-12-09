@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100512">
+<link rel="stylesheet" href="css/admin.css?v=202612100708">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -463,6 +463,15 @@
   <div class="mfoot"><button class="btn" type="button" data-close="dov">Batal</button><button class="btn pri" type="button" id="dSave">Simpan</button></div>
 </div></div>
 
+<!-- Semakan dokumen pelanggan -->
+<div class="ov hide" id="kyov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="kyTitle">
+  <h3 id="kyTitle">Semak dokumen</h3>
+  <div class="small" id="kyInfo"></div>
+  <div class="ky-docs" id="kyDocs"></div>
+  <div class="f"><label for="kyReason">Sebab ditolak (pelanggan nampak)</label><input id="kyReason" maxlength="200" placeholder="cth: Gambar IC kabur, sila ambil semula"></div>
+  <div class="mfoot"><button class="btn" type="button" data-close="kyov">Tutup</button><button class="btn del" type="button" id="kyReject">Tolak</button><button class="btn ok" type="button" id="kyApprove">✓ Lulus</button></div>
+</div></div>
+
 <!-- Pautan bayaran Razorpay -->
 <div class="ov hide" id="payov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pyTitle">
   <h3 id="pyTitle">Pautan bayaran</h3>
@@ -560,12 +569,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100512"></script>
-<script src="js/common.js?v=202612100512"></script>
+<script src="js/config.js?v=202612100708"></script>
+<script src="js/common.js?v=202612100708"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100512"></script>
-<script src="js/idscan.js?v=202612100512"></script>
-<script src="js/waparse.js?v=202612100512"></script>
-<script src="js/admin.js?v=202612100512"></script>
+<script src="js/agreement-pdf.js?v=202612100708"></script>
+<script src="js/idscan.js?v=202612100708"></script>
+<script src="js/waparse.js?v=202612100708"></script>
+<script src="js/admin.js?v=202612100708"></script>
 </body>
 </html>

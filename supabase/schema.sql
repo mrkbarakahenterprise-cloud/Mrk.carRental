@@ -880,3 +880,74 @@ grant usage on schema public to service_role;
 grant select, insert, update on public.payments to service_role;
 grant select, update on public.bookings, public.car_blocks, public.sales to service_role;
 grant select on public.settings, public.staff to service_role;
+
+-- =====================================================================
+-- Pengesahan dokumen pelanggan (KYC) sebelum bayaran online
+-- Aliran: tempah → semak.html?k=token (IC, lesen, selfie+IC, bil) → staf Lulus/Tolak → pelanggan bayar
+-- =====================================================================
+alter table public.bookings
+  add column if not exists verify_status text not null default 'belum' check (verify_status in ('belum','dihantar','lulus','ditolak')),
+  add column if not exists verify_token text unique check (verify_token is null or verify_token ~ '^[a-f0-9]{32}$'),
+  add column if not exists verify_docs jsonb not null default '[]'::jsonb,
+  add column if not exists verify_note text,
+  add column if not exists verify_sent_at timestamptz,
+  add column if not exists verified_at timestamptz,
+  add column if not exists verified_by uuid;
+
+drop policy if exists bookings_anon_insert on public.bookings;
+create policy bookings_anon_insert on public.bookings for insert to anon, authenticated
+  with check (status = 'baru' and sale_id is null and staff_note is null and agent_id is null and agent_name is null
+    and coalesce(paid_amount,0) = 0 and verify_status = 'belum' and verify_docs = '[]'::jsonb
+    and verify_note is null and verify_sent_at is null and verified_at is null and verified_by is null);
+
+create or replace function public.kyc_ok(p_token text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from bookings where verify_token = p_token and p_token ~ '^[a-f0-9]{32}$'
+     and verify_status in ('belum','ditolak') and status not in ('batal','selesai'));
+$$;
+revoke execute on function public.kyc_ok(text) from public;
+grant execute on function public.kyc_ok(text) to anon, authenticated;
+
+create or replace function public.kyc_view(p_token text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('ref', b.ref, 'car_label', b.car_label, 'customer', b.customer, 'start_date', b.start_date, 'start_time', b.start_time,
+    'end_date', b.end_date, 'end_time', b.end_time, 'days', b.days, 'est_total', b.est_total, 'deposit', b.deposit, 'paid_amount', b.paid_amount,
+    'status', b.status, 'verify_status', b.verify_status, 'verify_note', b.verify_note,
+    'docs', (select coalesce(json_agg(d->>'kind'), '[]'::json) from jsonb_array_elements(b.verify_docs) d),
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp) from settings where id = 1))
+  from bookings b where b.verify_token = p_token and p_token ~ '^[a-f0-9]{32}$';
+$$;
+revoke execute on function public.kyc_view(text) from public;
+grant execute on function public.kyc_view(text) to anon, authenticated;
+
+create or replace function public.kyc_add_doc(p_token text, p_kind text, p_path text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kyc_ok(p_token) then raise exception 'Pautan tidak sah atau dokumen sedang disemak'; end if;
+  if p_kind not in ('ic','licence','selfie','bill') then raise exception 'Jenis dokumen tidak sah'; end if;
+  if p_path !~ ('^kyc/' || p_token || '/[a-z]+-[0-9]+\.jpg$') then raise exception 'Laluan fail tidak sah'; end if;
+  if not exists (select 1 from storage.objects where bucket_id = 'agreement-docs' and name = p_path) then raise exception 'Fail tidak dijumpai'; end if;
+  update bookings set verify_docs = (select coalesce(jsonb_agg(d), '[]'::jsonb) from jsonb_array_elements(verify_docs) d where d->>'kind' <> p_kind)
+       || jsonb_build_array(jsonb_build_object('kind', p_kind, 'path', p_path, 'at', now()))
+   where verify_token = p_token;
+end $$;
+revoke execute on function public.kyc_add_doc(text, text, text) from public;
+grant execute on function public.kyc_add_doc(text, text, text) to anon, authenticated;
+
+create or replace function public.kyc_submit(p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+declare b bookings; k text;
+begin
+  if not kyc_ok(p_token) then raise exception 'Pautan tidak sah atau dokumen sedang disemak'; end if;
+  select * into b from bookings where verify_token = p_token;
+  foreach k in array array['ic','licence','selfie','bill'] loop
+    if not exists (select 1 from jsonb_array_elements(b.verify_docs) d where d->>'kind' = k) then raise exception 'Sila muat naik semua dokumen'; end if;
+  end loop;
+  update bookings set verify_status = 'dihantar', verify_sent_at = now(), verify_note = null where id = b.id;
+end $$;
+revoke execute on function public.kyc_submit(text) from public;
+grant execute on function public.kyc_submit(text) to anon, authenticated;
+
+drop policy if exists kyc_docs_insert on storage.objects;
+create policy kyc_docs_insert on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'agreement-docs' and (storage.foldername(name))[1] = 'kyc' and public.kyc_ok((storage.foldername(name))[2]));

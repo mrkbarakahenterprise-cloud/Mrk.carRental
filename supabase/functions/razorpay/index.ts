@@ -106,12 +106,13 @@ Deno.serve(async (req) => {
       return json(await createLink({ kind: b.kind, target_id: b.target_id || null, purpose: ["penuh", "deposit", "baki", "lain"].includes(b.purpose) ? b.purpose : "lain",
         amount, description: String(b.description || "Bayaran sewa kereta RAKAS"), customer: b.customer, phone: b.phone, email: b.email, source: "staf", created_by: staff }));
     }
-    // pelanggan: hanya tempahan yang baru dibuat; jumlah dikira daripada rekod tempahan
-    if (b.kind !== "tempahan" || !/^[0-9a-f-]{36}$/i.test(String(b.target_id || ""))) return json({ error: "Tidak dibenarkan" }, 403);
-    const { data: bk } = await db.from("bookings").select("*").eq("id", b.target_id).maybeSingle();
+    // pelanggan: hanya tempahan yang dokumennya telah DILULUSKAN staf; jumlah dikira daripada rekod tempahan
+    if (b.kind !== "tempahan" || !/^[a-f0-9]{32}$/.test(String(b.token || ""))) return json({ error: "Sila lengkapkan pengesahan dokumen dahulu." }, 403);
+    const { data: bk } = await db.from("bookings").select("*").eq("verify_token", b.token).maybeSingle();
     if (!bk || bk.status === "batal" || bk.status === "selesai") return json({ error: "Tempahan tidak dijumpai" }, 404);
-    if (Date.now() - new Date(bk.created_at).getTime() > 48 * 3600e3) return json({ error: "Tempahan ini sudah lama. Sila hubungi kami untuk pautan bayaran." }, 403);
+    if (bk.verify_status !== "lulus") return json({ error: "Dokumen anda belum diluluskan oleh staf RAKAS." }, 403);
     const purpose = b.purpose === "deposit" ? "deposit" : "penuh";
+    if (purpose === "deposit" && (+bk.paid_amount || 0) >= (+bk.deposit || 0)) return json({ error: "Deposit sudah dibayar" }, 400);
     const amount = r2(purpose === "deposit" ? (+bk.deposit || 0) : (+bk.est_total || 0) + (+bk.deposit || 0) - (+bk.paid_amount || 0));
     if (!(amount >= 1)) return json({ error: "Tiada jumlah untuk dibayar" }, 400);
     const { data: ex } = await db.from("payments").select("ref,short_url,amount").eq("kind", "tempahan").eq("target_id", bk.id).eq("purpose", purpose).eq("status", "menunggu").eq("amount", amount).limit(1).maybeSingle();
