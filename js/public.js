@@ -13,19 +13,6 @@ const t12 = t => { const [h, m] = t.split(':').map(Number); return `${(h % 12) |
 const hint = document.createElement('p'); hint.className = 'bhint hide'; $('bForm').append(hint);
 $('tabs').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="tab" data-c="${c === 'Semua' ? '' : c}" aria-pressed="${c === 'Semua'}">${c}</button>`).join('');
 
-// Ilustrasi hero: jalan, bangunan dan kereta
-$('heroArt').innerHTML = `<svg viewBox="0 0 520 330" aria-hidden="true">
-  <defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff5a6e" stop-opacity=".35"/><stop offset="1" stop-color="#ff5a6e" stop-opacity="0"/></linearGradient></defs>
-  <circle cx="390" cy="110" r="90" fill="url(#hg)"/>
-  <g fill="#ffffff" opacity=".07">
-    <rect x="40" y="90" width="46" height="150" rx="4"/><rect x="94" y="50" width="38" height="190" rx="4"/><rect x="140" y="110" width="54" height="130" rx="4"/>
-    <rect x="330" y="70" width="40" height="170" rx="4"/><rect x="378" y="120" width="58" height="120" rx="4"/><rect x="444" y="96" width="36" height="144" rx="4"/>
-  </g>
-  <path d="M0 250 H520 V330 H0Z" fill="#0d0f13"/>
-  <path d="M30 290 H90 M150 290 H210 M270 290 H330 M390 290 H450" stroke="#ffffff" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/>
-  <g transform="translate(70 118) scale(1.06)">${carSvg('SUV', '#d7263d').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
-</svg>`;
-
 function availOn(car, date){
   if (car.status === 'tersedia') return true;
   return !!(date && car.available_from && car.available_from <= date);
@@ -35,7 +22,6 @@ const imgOk = u => /^https:\/\//i.test(u || '');
 function renderSettings(){
   const name = cfg.name || 'MRK Car Rental', wa = waNum(cfg.whatsapp);
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
-  document.title = name + ' — Sewa Kereta Harian';
   if (cfg.tagline) $('hTag').textContent = cfg.tagline;
   document.querySelectorAll('.waLink').forEach(a => { a.classList.toggle('hide', !wa); if (wa) a.href = 'https://wa.me/' + wa; });
   $('fContact').innerHTML = (wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp +${esc(wa)}</a>` : '')
