@@ -688,3 +688,52 @@ begin
   update agreements set signature = p_sig, signed_name = trim(p_name), signed_at = t, signed_ua = left(p_ua, 300), status = 'ditandatangan' where id = a.id;
   return t;
 end $$;
+
+-- ===== Jadual: blok tempahan (diimport dari Google Sheet / diurus staf) =====
+create table if not exists public.car_blocks (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid not null references public.cars(id) on delete cascade,
+  start_date date not null,
+  end_date date not null,               -- eksklusif: kereta kosong semula pada tarikh ini
+  label text not null default 'TEMPAHAN' check (char_length(label) between 1 and 40),
+  note text check (char_length(note) <= 300),
+  source text not null default 'staf' check (source in ('staf','sheet')),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  check (end_date > start_date)
+);
+create index if not exists car_blocks_car_idx on public.car_blocks(car_id, start_date);
+alter table public.car_blocks enable row level security;
+drop policy if exists car_blocks_staff on public.car_blocks;
+create policy car_blocks_staff on public.car_blocks for all to authenticated using (public.is_staff()) with check (public.is_staff());
+revoke all on public.car_blocks from anon, authenticated;
+grant select, insert, update, delete on public.car_blocks to authenticated;
+
+create or replace function public.car_busy()
+returns table(car_id uuid, start_date date, end_date date)
+language sql stable security definer set search_path = public as $$
+  select s.car_id, s.start_date, greatest(coalesce(s.end_date, s.start_date + 1), s.start_date + 1)
+    from sales s where s.car_id is not null and coalesce(s.end_date, s.start_date + 1) >= my_today()
+  union all
+  select b.car_id, b.start_date, greatest(coalesce(b.end_date, b.start_date + 1), b.start_date + 1)
+    from bookings b where b.status = 'disahkan' and b.car_id is not null and b.start_date is not null and coalesce(b.end_date, b.start_date + 1) >= my_today()
+  union all
+  select k.car_id, k.start_date, k.end_date from car_blocks k where k.end_date >= my_today()
+  union all
+  select c.id, my_today(), greatest(coalesce(c.available_from, my_today() + 1), my_today() + 1)
+    from cars c where c.status <> 'tersedia';
+$$;
+
+create or replace function public.car_free_from(p_car uuid, p_from date)
+returns date language plpgsql stable security definer set search_path = public as $$
+declare d date := p_from; nx date; i int := 0;
+begin
+  loop
+    select max(k.end_date) into nx from car_busy() k where k.car_id = p_car and k.start_date <= d and k.end_date > d;
+    exit when nx is null or i > 60;
+    d := nx; i := i + 1;
+  end loop;
+  return d;
+end $$;
+revoke execute on function public.car_free_from(uuid, date) from public, anon;
+-- agent_portal: busy_until = car_free_from(...) (lihat migrasi car_free_from_chain)

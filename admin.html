@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100128">
+<link rel="stylesheet" href="css/admin.css?v=202612100142">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -25,6 +25,7 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M3 10h18M8 3v4M16 3v4"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
@@ -50,6 +51,7 @@
   <a class="brand" href="#"><img class="logo-img" src="assets/logos/rakas-logo.webp" width="256" height="256" alt="RAKAS Car Rental"><span><span class="bName">RAKAS Car Rental</span><small>Panel staf</small></span></a>
   <a href="#utama"><svg class="ico"><use href="#i-home"/></svg>Utama</a>
   <a href="#tempahan"><svg class="ico"><use href="#i-inbox"/></svg>Tempahan<span class="nbadge hide" id="bkBadge"></span></a>
+  <a href="#jadual" class="m-more"><svg class="ico"><use href="#i-cal"/></svg>Jadual</a>
   <a href="#perjanjian" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Perjanjian<span class="nbadge hide" id="agBadge"></span></a>
   <a href="#kereta"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
@@ -91,6 +93,19 @@
     <div id="bkList"></div>
   </div>
 
+
+  <!-- JADUAL -->
+  <div id="pJadual" class="hide">
+    <div class="bar"><div><h2>Jadual tempahan</h2><div class="sub">Semua tempahan setiap kereta mengikut tarikh. Tekan petak kosong untuk tambah, tekan tempahan untuk ubah. Laman pelanggan &amp; portal ejen ikut jadual ini.</div></div>
+      <div class="row"><button class="btn pri" type="button" id="jdAdd">+ Tambah tempahan / blok</button></div></div>
+    <div class="jd-tools">
+      <div class="jd-nav"><button class="btn sm" type="button" id="jdPrev" aria-label="Bulan sebelum">‹</button><b id="jdMonth"></b><button class="btn sm" type="button" id="jdNext" aria-label="Bulan seterusnya">›</button><button class="btn sm" type="button" id="jdToday">Hari ini</button></div>
+      <div class="f search"><input id="jdQ" type="search" placeholder="Cari kereta / plat / nama" aria-label="Cari dalam jadual"></div>
+      <label class="jd-chk"><input type="checkbox" id="jdFree"> Kosong hari ini sahaja</label>
+    </div>
+    <div class="jd-legend" id="jdLegend"></div>
+    <div class="jd-wrap"><table class="jd" id="jdTable"></table></div>
+  </div>
 
   <!-- PERJANJIAN -->
   <div id="pAgr" class="hide">
@@ -357,6 +372,22 @@
   <div class="mfoot"><button class="btn" type="button" data-close="eov">Batal</button><button class="btn pri" type="button" id="eSave">Simpan</button></div>
 </div></div>
 
+<!-- Borang blok jadual -->
+<div class="ov hide" id="jov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="jTitle">
+  <h3 id="jTitle">Tambah tempahan</h3>
+  <form id="jForm" class="fgrid">
+    <div class="f full"><label for="j_car">Kereta</label><select id="j_car" required></select></div>
+    <div class="f"><label for="j_start">Dari (hari pertama)</label><input id="j_start" type="date" required></div>
+    <div class="f"><label for="j_end">Hingga (hari terakhir)</label><input id="j_end" type="date" required></div>
+    <div class="f full"><label for="j_label">Nama / label</label><input id="j_label" class="caps" required maxlength="40" list="jLabels" placeholder="Cth: AZRUL, MUNIE, SERVIS, OFF"></div>
+    <div class="f full"><label for="j_note">Nota (pilihan)</label><input id="j_note" maxlength="300" placeholder="Cth: nama pelanggan, no. telefon"></div>
+    <p class="small full" id="jInfo" style="margin:0;color:var(--mute)"></p>
+  </form>
+  <datalist id="jLabels"></datalist>
+  <p class="bk-err" id="jErr" role="alert"></p>
+  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+</div></div>
+
 <!-- Borang perjanjian -->
 <div class="ov hide" id="gov"><div class="modal agr-modal" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="agr-head"><h3 id="gTitle">Perjanjian baru</h3><button type="button" class="agr-x" data-close="gov" aria-label="Tutup">×</button></div>
@@ -439,11 +470,11 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100128"></script>
-<script src="js/common.js?v=202612100128"></script>
+<script src="js/config.js?v=202612100142"></script>
+<script src="js/common.js?v=202612100142"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100128"></script>
-<script src="js/idscan.js?v=202612100128"></script>
-<script src="js/admin.js?v=202612100128"></script>
+<script src="js/agreement-pdf.js?v=202612100142"></script>
+<script src="js/idscan.js?v=202612100142"></script>
+<script src="js/admin.js?v=202612100142"></script>
 </body>
 </html>

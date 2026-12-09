@@ -18,7 +18,11 @@ $('tabs').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="
 function busyFor(car, st, en){
   const s = st || today(), e = en && en > s ? en : addDays(s, 1);
   const hit = busy.filter(b => b.car_id === car.id && b.start_date < e && b.end_date > s);
-  return hit.length ? hit.reduce((m, b) => b.end_date > m ? b.end_date : m, hit[0].end_date) : null;
+  if (!hit.length) return null;
+  // sambung tempahan yang bertindih / bersambung untuk dapat tarikh kosong sebenar
+  let m = hit.reduce((x, b) => b.end_date > x ? b.end_date : x, hit[0].end_date), more = true;
+  for (let i = 0; more && i < 60; i++) { more = false; busy.forEach(b => { if (b.car_id === car.id && b.start_date <= m && b.end_date > m) { m = b.end_date; more = true; } }); }
+  return m;
 }
 const availOn = (car, st, en) => !busyFor(car, st, en);
 // Tarikh paling awal kereta kosong untuk tempoh `len` hari bermula dari `st`
