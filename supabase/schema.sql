@@ -769,3 +769,7 @@ alter table public.car_blocks add column if not exists deposit numeric(10,2);
 alter table public.car_blocks add column if not exists raw_text text check (char_length(raw_text) <= 3000);
 alter table public.car_blocks drop constraint if exists car_blocks_source_check;
 alter table public.car_blocks add constraint car_blocks_source_check check (source in ('staf','sheet','whatsapp'));
+
+-- ===== Jadual ↔ Jualan: pautan rekod jualan kepada tempahan jadual =====
+alter table public.car_blocks add column if not exists sale_id uuid references public.sales(id) on delete set null;
+create index if not exists car_blocks_sale_idx on public.car_blocks(sale_id);

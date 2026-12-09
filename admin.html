@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100237">
+<link rel="stylesheet" href="css/admin.css?v=202612100249">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -165,6 +165,8 @@
     <div class="bar"><div><h2>Jualan</h2><div class="sub">Rekod sewaan dan hasil bulanan.</div></div>
       <div class="row"><div class="f"><label for="jMonth">Bulan</label><input type="month" id="jMonth"></div><button class="btn" id="jCsv">CSV</button><button class="btn pri" id="jAdd">+ Rekod sewaan</button></div></div>
     <div class="stats" id="jStats"></div>
+    <div class="panel hide" id="jPendWrap"><div class="panel-h"><h3 class="h">🧾 Job belum direkod sebagai jualan</h3><span class="small" id="jPendN"></span></div>
+      <p class="small" style="margin:0 0 6px;color:var(--mute)">Tempahan dari Jadual / WhatsApp. Tekan "Rekod jualan" bila job selesai — borang diisi automatik.</p><div id="jPend"></div></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Hasil ikut kereta</h3></div><div class="bars" id="jBars"></div></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Senarai sewaan</h3></div>
       <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Pelanggan</th><th class="num">Hari</th><th class="num">Jumlah (RM)</th><th>Bayaran</th><th></th></tr></thead><tbody id="jBody"></tbody></table></div>
@@ -405,7 +407,7 @@
   </form>
   <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
   <p class="bk-err" id="jErr" role="alert"></p>
-  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
 </div></div>
 
 <!-- Tampal mesej WhatsApp -->
@@ -502,12 +504,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100237"></script>
-<script src="js/common.js?v=202612100237"></script>
+<script src="js/config.js?v=202612100249"></script>
+<script src="js/common.js?v=202612100249"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100237"></script>
-<script src="js/idscan.js?v=202612100237"></script>
-<script src="js/waparse.js?v=202612100237"></script>
-<script src="js/admin.js?v=202612100237"></script>
+<script src="js/agreement-pdf.js?v=202612100249"></script>
+<script src="js/idscan.js?v=202612100249"></script>
+<script src="js/waparse.js?v=202612100249"></script>
+<script src="js/admin.js?v=202612100249"></script>
 </body>
 </html>

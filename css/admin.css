@@ -393,3 +393,4 @@ a.li:hover b{color:var(--brand)}
 .wa-dt{display:grid;grid-template-columns:1fr 110px;gap:6px}
 .wa-sum{font-size:13.5px;margin-top:8px;line-height:1.6}
 @media(max-width:520px){.wa-tpl{flex-direction:column}.wa-dt{grid-template-columns:1fr 1fr}}
+.rj-sale{font-size:13px;font-weight:700;margin-top:4px;padding:2px 0}.rj-sale.ok{color:var(--ok)}
