@@ -289,3 +289,4 @@ a.li:hover b{color:var(--brand)}
 :root[data-theme=dark] .pill.p-agent{background:#2d2614;color:#f1d68b;border-color:#5b4a1f}
 .ag-in{width:150px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;background:var(--card);color:var(--ink);font:inherit}
 @media(max-width:760px){.ag-in{width:100%}}
+.f .hint{font-size:12px;color:var(--mute);margin-top:4px;display:block}

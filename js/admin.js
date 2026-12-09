@@ -247,6 +247,7 @@ function openCar(c, prefill){
   renderSelects(); CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
   imgBlob = null; imgOrig = null; imgAiRes = null; imgOld = d.image_url || ''; showImg(imgOld);
   renderAddonRows(d.addons);
+  const agp = c && agPrices.find(x => x.car_id === c.id); $('f_agent').value = agp ? +agp.price : ''; agHintUpd();
   const fl = featList(d); document.querySelectorAll('#featGrid input').forEach(x => x.checked = fl.includes(x.value)); $('featOther').value = fl.filter(f => !FEATURES.includes(f)).join(', ');
   aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
   $('ov').classList.remove('hide'); $('f_brand').focus();
@@ -285,6 +286,8 @@ $('mSave').onclick = async () => {
     const res = editId ? await sb.from('cars').update(o).eq('id', editId) : await sb.from('cars').insert(o).select('id').single();
     const error = res.error;
     if (error) { toast(error.code === '23505' ? 'No. plat sudah wujud' : 'Gagal simpan: ' + error.message); return; }
+    const carId = editId || res.data?.id, agv = $('f_agent').value.trim();
+    if (carId) { const ar = agv === '' ? await sb.from('car_agent_prices').delete().eq('car_id', carId) : await sb.from('car_agent_prices').upsert({ car_id: carId, price: r2(+agv), updated_at: new Date().toISOString() }); if (ar.error) toast('Kereta disimpan, tetapi harga ejen gagal: ' + ar.error.message); else loadAgents(); }
     if (!editId && pendingApp) { await sb.from('fleet_applications').update({ status:'diterima', car_id: res.data?.id || null }).eq('id', pendingApp); pendingApp = null; loadFleet(); }
     const oldPath = imgOld !== o.image_url && storagePath(imgOld);
     if (oldPath) sb.storage.from(BUCKET).remove([oldPath]);
@@ -715,6 +718,8 @@ $('moreSheet').addEventListener('click', e => {
 document.addEventListener('click', e => { if (!e.target.closest('#moreSheet, #moreBtn')) $('moreSheet').classList.add('hide'); });
 
 /* ---------- Ejen ---------- */
+function agHintUpd(){ const pr = +$('f_price').value; $('f_agentHint').textContent = pr ? `Kosong = auto RM${r2(pr * (1 - agDefault / 100))} (diskaun ${agDefault}%)` : 'Kosong = auto ikut diskaun ejen'; }
+$('f_price').addEventListener('input', agHintUpd);
 let agents = [], agPrices = [], agDefault = 10, agEdit = null;
 const agLink = a => new URL('agent.html?k=' + a.token, location.href).href;
 async function loadAgents(){
