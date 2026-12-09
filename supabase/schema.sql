@@ -92,6 +92,8 @@ create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.staff where user_id = auth.uid());
 $$;
+revoke execute on function public.is_staff() from public, anon;
+grant execute on function public.is_staff() to authenticated;
 
 -- ---------- Keselamatan (RLS) ----------
 alter table public.staff    enable row level security;
