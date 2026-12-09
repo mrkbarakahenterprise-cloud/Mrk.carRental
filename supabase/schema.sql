@@ -608,3 +608,83 @@ create policy agr_docs_staff_insert on storage.objects for insert to authenticat
 drop policy if exists agr_docs_staff_delete on storage.objects;
 create policy agr_docs_staff_delete on storage.objects for delete to authenticated using (bucket_id = 'agreement-docs' and public.is_staff());
 do $$ begin if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='agreements') then alter publication supabase_realtime add table public.agreements; end if; end $$;
+
+-- ===== Perjanjian: pelanggan isi sendiri =====
+alter table public.agreements add column if not exists self_fill boolean not null default false;
+alter table public.agreements add column if not exists verified_at timestamptz;
+alter table public.agreements add column if not exists verified_by uuid;
+
+-- pautan sah untuk isian sendiri: draf + self_fill
+create or replace function public.agr_self_ok(p_token text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from agreements where token = p_token and length(p_token) = 32 and status = 'draf' and self_fill);
+$$;
+revoke execute on function public.agr_self_ok(text) from public;
+grant execute on function public.agr_self_ok(text) to anon, authenticated;
+
+create or replace function public.agreement_view(p_token text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('ref', a.ref, 'customer', a.customer, 'vehicle', a.vehicle, 'pickup', a.pickup, 'ret', a.ret,
+    'calc', a.calc, 'accessories', a.accessories, 'remarks', a.remarks, 'status', a.status, 'self_fill', a.self_fill,
+    'doc_kinds', (select coalesce(json_agg(distinct d->>'kind'), '[]'::json) from jsonb_array_elements(a.docs) d),
+    'signature', a.signature, 'signed_name', a.signed_name, 'signed_at', a.signed_at,
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp) from settings where id = 1))
+  from agreements a where a.token = p_token and length(p_token) = 32 and a.status <> 'batal';
+$$;
+
+-- pelanggan simpan maklumat peribadi (medan terhad sahaja)
+create or replace function public.agreement_fill(p_token text, p jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare c jsonb := '{}'::jsonb; k text;
+begin
+  if not agr_self_ok(p_token) then raise exception 'Pautan tidak sah atau perjanjian sudah ditandatangan'; end if;
+  foreach k in array array['name','ic','phone','email','licence_no','licence_exp','address','city','state','postcode','country'] loop
+    if p ? k then c := c || jsonb_build_object(k, left(trim(coalesce(p->>k, '')), case when k = 'address' then 200 else 100 end)); end if;
+  end loop;
+  if c ? 'name' then c := jsonb_set(c, '{name}', to_jsonb(upper(c->>'name'))); end if;
+  if c ? 'licence_exp' and c->>'licence_exp' <> '' and c->>'licence_exp' !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Tarikh tamat lesen tidak sah'; end if;
+  update agreements set customer = customer || c where token = p_token;
+end $$;
+revoke execute on function public.agreement_fill(text, jsonb) from public;
+grant execute on function public.agreement_fill(text, jsonb) to anon, authenticated;
+
+-- daftar gambar dokumen yang pelanggan muat naik (fail mesti dalam folder self/<token>/)
+create or replace function public.agreement_add_doc(p_token text, p_kind text, p_path text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not agr_self_ok(p_token) then raise exception 'Pautan tidak sah atau perjanjian sudah ditandatangan'; end if;
+  if p_kind not in ('ic','licence','other') then raise exception 'Jenis dokumen tidak sah'; end if;
+  if p_path !~ ('^self/' || p_token || '/[a-z]+-[0-9]+\.jpg$') then raise exception 'Laluan fail tidak sah'; end if;
+  if not exists (select 1 from storage.objects where bucket_id = 'agreement-docs' and name = p_path) then raise exception 'Fail tidak dijumpai'; end if;
+  update agreements set docs = (select coalesce(jsonb_agg(d), '[]'::jsonb) from jsonb_array_elements(docs) d where d->>'kind' <> p_kind)
+       || jsonb_build_array(jsonb_build_object('kind', p_kind, 'path', p_path, 'label',
+            case p_kind when 'ic' then 'IC / Pasport' when 'licence' then 'Lesen memandu' else 'Dokumen lain' end, 'by', 'pelanggan'))
+   where token = p_token;
+end $$;
+revoke execute on function public.agreement_add_doc(text, text, text) from public;
+grant execute on function public.agreement_add_doc(text, text, text) to anon, authenticated;
+
+-- pelanggan hanya boleh MUAT NAIK (tidak boleh lihat / padam) ke folder pautan sendiri
+drop policy if exists agr_docs_self_insert on storage.objects;
+create policy agr_docs_self_insert on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'agreement-docs' and (storage.foldername(name))[1] = 'self'
+              and public.agr_self_ok((storage.foldername(name))[2]));
+
+-- tandatangan: untuk isian sendiri, maklumat & IC wajib lengkap dahulu
+create or replace function public.agreement_sign(p_token text, p_sig text, p_name text, p_ua text default null)
+returns timestamptz language plpgsql security definer set search_path = public as $$
+declare t timestamptz := now(); a agreements;
+begin
+  if p_token is null or length(p_token) <> 32 then raise exception 'Pautan tidak sah'; end if;
+  if p_sig is null or p_sig not like 'data:image/png;base64,%' or length(p_sig) > 400000 then raise exception 'Tandatangan tidak sah'; end if;
+  if p_name is null or char_length(trim(p_name)) < 2 or char_length(p_name) > 100 then raise exception 'Sila isi nama penuh'; end if;
+  select * into a from agreements where token = p_token and status = 'draf';
+  if not found then raise exception 'Perjanjian tidak dijumpai atau sudah ditandatangan'; end if;
+  if a.self_fill then
+    if coalesce(a.customer->>'name', '') = '' or coalesce(a.customer->>'ic', '') = '' or coalesce(a.customer->>'phone', '') = '' then raise exception 'Sila lengkapkan maklumat peribadi dahulu'; end if;
+    if not exists (select 1 from jsonb_array_elements(a.docs) d where d->>'kind' = 'ic') then raise exception 'Sila muat naik gambar IC / pasport'; end if;
+    if not exists (select 1 from jsonb_array_elements(a.docs) d where d->>'kind' = 'licence') then raise exception 'Sila muat naik gambar lesen memandu'; end if;
+  end if;
+  update agreements set signature = p_sig, signed_name = trim(p_name), signed_at = t, signed_ua = left(p_ua, 300), status = 'ditandatangan' where id = a.id;
+  return t;
+end $$;

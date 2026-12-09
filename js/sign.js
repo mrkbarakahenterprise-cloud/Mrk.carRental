@@ -1,6 +1,9 @@
 // Halaman pelanggan: semak & tandatangan perjanjian sewa
 const TOKEN = (new URLSearchParams(location.search).get('k') || '').trim();
-let A = null;
+let A = null, editing = false, filledOnce = false;
+const SELF_KEYS = ['name','ic','phone','licence_no','licence_exp','email','address','postcode','city','state','country'];
+const hasDoc = k => (A.doc_kinds || []).includes(k);
+const selfDone = () => { const C = A.customer || {}; return !!(C.name && C.ic && C.phone && hasDoc('ic') && hasDoc('licence')); };
 const show = id => ['sgLoad','sgBad','sgApp'].forEach(x => $(x).classList.toggle('hide', x !== id));
 const maskIc = s => { s = String(s || ''); return s.length > 6 ? s.slice(0, 4) + '•'.repeat(Math.max(0, s.length - 8)) + s.slice(-4) : s; };
 const dl = rows => rows.filter(r => r[1] !== '' && r[1] != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
@@ -28,13 +31,19 @@ function render(){
     + line('Jumlah', K.total ?? agrTotal(K), 'tot') + (K.deposit ? `<div class="row dep"><span>Deposit keselamatan (dipulangkan)</span><b>${esc(rm(K.deposit))}</b></div>` : '');
   $('sgRemWrap').classList.toggle('hide', !A.remarks); $('sgRem').textContent = A.remarks || '';
   $('sgTerms').innerHTML = AGR_TERMS.map(s => `<h3>${esc(s.h)}</h3><ol>${s.items.map(([n, t]) => `<li value="${n}">${esc(t)}</li>`).join('')}</ol>`).join('');
+  const self = A.self_fill && !signed, need = self && (!selfDone() || editing);
+  $('sgSelf').classList.toggle('hide', !need); $('sgCustBox').classList.toggle('hide', need);
+  $('sgEditSelf').classList.toggle('hide', !self || need); $('sgStep2').classList.toggle('hide', !self);
+  $('sgSignBox').classList.toggle('sg-locked', need);
+  if (self && !filledOnce) { filledOnce = true; SELF_KEYS.forEach(k => { if (C[k]) $('s_' + k).value = C[k]; }); }
+  ['ic','licence'].forEach(k => { const ph = $('sgPh_' + k); ph.classList.toggle('ok', hasDoc(k)); if (hasDoc(k) && !ph.querySelector('.ok-tag')) ph.insertAdjacentHTML('beforeend', '<span class="ok-tag">✓ Diterima</span>'); });
   $('sgSignBox').classList.toggle('hide', signed); $('sgDone').classList.toggle('hide', !signed);
   if (signed) {
     $('sgSigImg').src = A.signature;
     $('sgDoneTxt').textContent = `Ditandatangan oleh ${A.signed_name} pada ${new Date(A.signed_at).toLocaleString('en-GB', { timeZone:'Asia/Kuala_Lumpur' })}. Sila simpan salinan PDF untuk rujukan anda.`;
     const wa = waIntl(A.company?.whatsapp);
     if (wa) { $('sgWa').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Salam, saya ${A.signed_name} telah menandatangani perjanjian ${A.ref}.`)}`; $('sgWa').classList.remove('hide'); }
-  } else if (!$('sgName').value) $('sgName').value = C.name || '';
+  } else if (!$('sgName').value || editing === 'x') $('sgName').value = C.name || '';
   setTimeout(sizePad, 0);
 }
 
@@ -75,6 +84,58 @@ $('sgGo').onclick = async () => {
   Object.assign(A, { status:'ditandatangan', signature: sig, signed_name: name, signed_at: data });
   render(); scrollTo({ top: $('sgDone').offsetTop - 80, behavior:'smooth' }); toast('Perjanjian ditandatangan');
 };
+
+/* ---- Isian sendiri: gambar dokumen + maklumat ---- */
+function shrinkImg(file, max = 1600){
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(new Error('Tidak dapat proses gambar')), 'image/jpeg', 0.82); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Fail bukan gambar yang sah')); };
+    img.src = u;
+  });
+}
+const ocrMsg = t => $('sgOcr').textContent = t;
+$('sgSelf').addEventListener('change', async e => {
+  const inp = e.target.closest('[data-doc]'); if (!inp || !inp.files[0]) return;
+  const k = inp.dataset.doc, file = inp.files[0]; inp.value = ''; $('sgSelfErr').textContent = '';
+  let blob; try { blob = await shrinkImg(file); } catch (err) { return ocrMsg(err.message); }
+  const ph = $('sgPh_' + k); ph.classList.remove('ok'); ph.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt=""><span class="ok-tag" style="background:#555">Memuat naik…</span>`;
+  const path = `self/${TOKEN}/${k}-${Date.now()}.jpg`;
+  const up = await sb.storage.from('agreement-docs').upload(path, blob, { contentType:'image/jpeg' });
+  const reg = up.error ? up : await sb.rpc('agreement_add_doc', { p_token: TOKEN, p_kind: k, p_path: path });
+  if (reg.error) { ph.querySelector('.ok-tag').textContent = 'Gagal'; ph.querySelector('.ok-tag').style.background = 'var(--brand)'; return ocrMsg('Gagal muat naik gambar. Semak internet dan cuba lagi.'); }
+  A.doc_kinds = [...new Set([...(A.doc_kinds || []), k])];
+  ph.classList.add('ok'); ph.querySelector('.ok-tag').textContent = '✓ Diterima'; ph.querySelector('.ok-tag').style.background = '';
+  ocrMsg('Membaca maklumat daripada gambar… (kali pertama mungkin ambil 10–20 saat)');
+  try {
+    const r = parseIdText(await ocrImage(blob, p => ocrMsg(`Membaca maklumat… ${p}%`)), k === 'licence' ? 'licence' : 'ic'), got = [];
+    const set = (id, v, l) => { if (v && !$(id).value.trim()) { $(id).value = v; got.push(l); } };
+    if (r.kind === 'licence') { set('s_licence_exp', r.licence_exp, 'tarikh tamat lesen'); set('s_licence_no', r.licence_no, 'no. lesen'); }
+    else { set('s_name', r.name, 'nama'); set('s_ic', r.ic, 'no. IC / pasport'); set('s_address', r.address, 'alamat'); set('s_city', r.city, 'bandar'); set('s_state', r.state, 'negeri'); set('s_postcode', r.postcode, 'poskod');
+      if (r.country && r.country !== 'Malaysia') { $('s_country').value = r.country; got.push('negara'); } }
+    ocrMsg(got.length ? `✓ Diisi automatik: ${got.join(', ')}. Sila semak dan betulkan jika perlu.` : 'Gambar diterima. Sila isi maklumat di bawah.');
+  } catch (err) { ocrMsg('Gambar diterima. Sila isi maklumat di bawah secara manual.'); }
+});
+$('sgSelfSave').onclick = async () => {
+  const v = k => $('s_' + k).value.trim(), err = t => { $('sgSelfErr').textContent = t; };
+  if (!hasDoc('ic')) return err('Sila ambil gambar IC / pasport anda.');
+  if (!hasDoc('licence')) return err('Sila ambil gambar lesen memandu anda.');
+  if (v('name').length < 3) return err('Sila isi nama penuh.');
+  if (v('ic').length < 6) return err('Sila isi no. IC / pasport.');
+  if (waNum(v('phone')).length < 9) return err('Sila isi no. telefon yang sah.');
+  if (!v('address')) return err('Sila isi alamat.');
+  err(''); $('sgSelfSave').disabled = true; $('sgSelfSave').textContent = 'Menyimpan…';
+  const p = Object.fromEntries(SELF_KEYS.map(k => [k, v(k)]));
+  const { error } = await sb.rpc('agreement_fill', { p_token: TOKEN, p });
+  $('sgSelfSave').disabled = false; $('sgSelfSave').textContent = 'Simpan & teruskan';
+  if (error) return err('Gagal simpan: ' + (error.message || 'cuba lagi'));
+  const { data } = await sb.rpc('agreement_view', { p_token: TOKEN }); if (data) A = data;
+  editing = 'x'; render(); editing = false; render();
+  scrollTo({ top: $('sgCustBox').offsetTop - 80, behavior:'smooth' }); toast('Maklumat disimpan. Sila semak dan tandatangan.');
+};
+$('sgEditSelf').onclick = () => { editing = true; render(); scrollTo({ top: $('sgSelf').offsetTop - 80, behavior:'smooth' }); };
 async function pdf(btn){
   const t = btn.textContent; btn.disabled = true; btn.textContent = 'Menjana PDF…';
   try { savePdf(await buildAgreementPdf(A), `Perjanjian ${A.ref}.pdf`); }

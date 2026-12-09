@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100118">
+<link rel="stylesheet" href="css/admin.css?v=202612100128">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -362,6 +362,7 @@
   <div class="agr-head"><h3 id="gTitle">Perjanjian baru</h3><button type="button" class="agr-x" data-close="gov" aria-label="Tutup">×</button></div>
   <div class="agr-signed hide" id="gSigned"></div>
   <form id="gForm" autocomplete="off">
+    <label class="agr-self" id="gSelfWrap"><input type="checkbox" id="g_self"> <span><b>Pelanggan isi sendiri</b> — pelanggan ambil gambar IC &amp; lesen dan isi maklumat peribadi melalui pautan. Staf hanya isi kereta, tarikh dan bayaran.</span></label>
     <fieldset class="agr-sec" id="gDocsSec"><legend>1. Dokumen pelanggan</legend>
       <p class="small">Ambil gambar IC/pasport dan lesen. Sistem akan cuba baca dan isi borang secara automatik — sila semak semula. Gambar disimpan secara peribadi (staf sahaja).</p>
       <div class="agr-docs" id="gDocs"></div>
@@ -424,6 +425,7 @@
     <span class="sp"></span>
     <button class="btn hide" type="button" id="gPdf">PDF (dengan IC)</button>
     <button class="btn hide" type="button" id="gPdf2">PDF pelanggan</button>
+    <button class="btn ok hide" type="button" id="gVerify">✓ Sahkan maklumat pelanggan</button>
     <button class="btn hide" type="button" id="gLink">Pautan tandatangan</button>
     <button class="btn pri" type="button" id="gSave">Simpan</button>
   </div>
@@ -437,11 +439,11 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100118"></script>
-<script src="js/common.js?v=202612100118"></script>
+<script src="js/config.js?v=202612100128"></script>
+<script src="js/common.js?v=202612100128"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100118"></script>
-<script src="js/idscan.js?v=202612100118"></script>
-<script src="js/admin.js?v=202612100118"></script>
+<script src="js/agreement-pdf.js?v=202612100128"></script>
+<script src="js/idscan.js?v=202612100128"></script>
+<script src="js/admin.js?v=202612100128"></script>
 </body>
 </html>

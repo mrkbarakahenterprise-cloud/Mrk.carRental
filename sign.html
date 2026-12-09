@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612100118">
-<link rel="stylesheet" href="css/sign.css?v=202612100118">
+<link rel="stylesheet" href="css/site.css?v=202612100128">
+<link rel="stylesheet" href="css/sign.css?v=202612100128">
 </head>
 <body>
 <header class="hdr"><div class="wrap">
@@ -36,7 +36,38 @@
       <p class="sg-ref">No. <b id="sgRef"></b> <span class="sg-st" id="sgSt"></span></p>
     </div>
 
-    <section class="sg-card"><h2>Butiran anda</h2><dl class="sg-dl" id="sgCust"></dl></section>
+    <section class="sg-card sg-self hide" id="sgSelf">
+      <div class="sg-step">Langkah 1 daripada 2</div>
+      <h2>Maklumat &amp; dokumen anda</h2>
+      <p class="small">Ambil gambar IC / pasport dan lesen memandu anda. Sistem akan cuba isi borang secara automatik — sila semak dan betulkan. Gambar dihantar terus kepada RAKAS secara sulit.</p>
+      <div class="sg-docs">
+        <div class="sg-doc" data-kind="ic"><div class="sg-doc-ph" id="sgPh_ic"><span>IC / Pasport</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="ic" hidden>📷 Ambil gambar IC / pasport</label>
+          <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="ic" hidden>atau pilih dari galeri</label></div>
+        <div class="sg-doc" data-kind="licence"><div class="sg-doc-ph" id="sgPh_licence"><span>Lesen memandu</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="licence" hidden>📷 Ambil gambar lesen</label>
+          <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="licence" hidden>atau pilih dari galeri</label></div>
+      </div>
+      <p class="sg-ocr" id="sgOcr" role="status"></p>
+      <div class="sg-form">
+        <div class="fld full"><label for="s_name">Nama penuh (seperti dalam IC / pasport)</label><input id="s_name" class="caps" maxlength="100" autocomplete="name"></div>
+        <div class="fld"><label for="s_ic">No. IC / Pasport</label><input id="s_ic" maxlength="30"></div>
+        <div class="fld"><label for="s_phone">No. telefon</label><input id="s_phone" inputmode="tel" maxlength="20" autocomplete="tel"></div>
+        <div class="fld"><label for="s_licence_no">No. lesen memandu</label><input id="s_licence_no" maxlength="30"></div>
+        <div class="fld"><label for="s_licence_exp">Tarikh tamat lesen</label><input id="s_licence_exp" type="date"></div>
+        <div class="fld full"><label for="s_email">Emel</label><input id="s_email" type="email" maxlength="100" autocomplete="email"></div>
+        <div class="fld full"><label for="s_address">Alamat</label><input id="s_address" maxlength="200" autocomplete="street-address"></div>
+        <div class="fld"><label for="s_postcode">Poskod</label><input id="s_postcode" maxlength="10" inputmode="numeric" autocomplete="postal-code"></div>
+        <div class="fld"><label for="s_city">Bandar</label><input id="s_city" maxlength="60"></div>
+        <div class="fld"><label for="s_state">Negeri</label><input id="s_state" maxlength="60" list="sStates"></div>
+        <div class="fld"><label for="s_country">Negara</label><input id="s_country" maxlength="60" value="Malaysia"></div>
+      </div>
+      <p class="bk-err" id="sgSelfErr" role="alert"></p>
+      <button type="button" class="btn btn-pri sg-go" id="sgSelfSave">Simpan &amp; teruskan</button>
+      <datalist id="sStates"><option>Johor</option><option>Kedah</option><option>Kelantan</option><option>Melaka</option><option>Negeri Sembilan</option><option>Pahang</option><option>Perak</option><option>Perlis</option><option>Pulau Pinang</option><option>Sabah</option><option>Sarawak</option><option>Selangor</option><option>Terengganu</option><option>W.P. Kuala Lumpur</option><option>W.P. Putrajaya</option><option>W.P. Labuan</option></datalist>
+    </section>
+
+    <section class="sg-card" id="sgCustBox"><h2>Butiran anda <button type="button" class="linkbtn hide" id="sgEditSelf">Ubah</button></h2><dl class="sg-dl" id="sgCust"></dl></section>
     <section class="sg-card"><h2>Kenderaan</h2><dl class="sg-dl" id="sgCar"></dl></section>
     <section class="sg-card"><h2>Ambil &amp; pulang</h2><div class="sg-two" id="sgTrip"></div></section>
     <section class="sg-card"><h2>Bayaran</h2><div class="sg-pay" id="sgPay"></div></section>
@@ -50,6 +81,7 @@
     </section>
 
     <section class="sg-card sg-signbox" id="sgSignBox">
+      <div class="sg-step hide" id="sgStep2">Langkah 2 daripada 2</div>
       <h2>Tandatangan</h2>
       <div class="fld"><label for="sgName">Nama penuh (seperti dalam IC / pasport)</label><input id="sgName" maxlength="100" autocomplete="name"></div>
       <div class="sg-pad-wrap"><canvas id="sgPad" aria-label="Ruang tandatangan. Lukis tandatangan anda dengan jari"></canvas><span class="sg-pad-hint" id="sgPadHint">Tandatangan di sini dengan jari</span></div>
@@ -72,11 +104,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100118"></script>
-<script src="js/common.js?v=202612100118"></script>
+<script src="js/config.js?v=202612100128"></script>
+<script src="js/common.js?v=202612100128"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-terms.js?v=202612100118"></script>
-<script src="js/agreement-pdf.js?v=202612100118"></script>
-<script src="js/sign.js?v=202612100118"></script>
+<script src="js/agreement-terms.js?v=202612100128"></script>
+<script src="js/idscan.js?v=202612100128"></script>
+<script src="js/agreement-pdf.js?v=202612100128"></script>
+<script src="js/sign.js?v=202612100128"></script>
 </body>
 </html>

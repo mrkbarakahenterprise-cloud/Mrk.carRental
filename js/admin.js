@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements()]);
-  sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan'); loadAgreements(); }).subscribe();
+  sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan' + (p.new?.self_fill ? ' — sila semak & sahkan' : '')); loadAgreements(); }).subscribe();
   sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
 }
 function showLogin(msg){
@@ -710,7 +710,7 @@ function buildMore(){
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
 }
 function updateMoreBadge(){
-  const n = (+$('appBadge').textContent || 0) * !$('appBadge').classList.contains('hide') + (+$('reqBadge').textContent || 0) * !$('reqBadge').classList.contains('hide');
+  const n = ['appBadge','reqBadge','agBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
   $('moreBadge').textContent = n; $('moreBadge').classList.toggle('hide', !n);
 }
 $('moreBtn').onclick = () => { buildMore(); const open = $('moreSheet').classList.toggle('hide') === false; $('moreBtn').setAttribute('aria-expanded', open); };
@@ -809,6 +809,9 @@ $('egForm').addEventListener('submit', async e => {
 let agrs = [], gFilter = 'semua', gEdit = null, gDocBlobs = {}, gDocUrls = {}, gBooking = null;
 const AGR_DOCS = [['ic', 'IC / Pasport'], ['licence', 'Lesen memandu'], ['other', 'Dokumen lain (pilihan)']];
 const AGR_ST = { draf:'Menunggu tandatangan', ditandatangan:'Ditandatangan', batal:'Dibatalkan' };
+const needCheck = a => a.status === 'ditandatangan' && a.self_fill && !a.verified_at;
+const agrStLabel = a => needCheck(a) ? 'Perlu disemak' : a.status === 'draf' && a.self_fill ? 'Menunggu pelanggan isi' : AGR_ST[a.status] || a.status;
+const agrStCls = a => needCheck(a) ? 'semak' : a.status;
 const agrLink = a => new URL('sign.html?k=' + a.token, location.href).href;
 const gv = id => $(id).value.trim();
 const gnum = id => $(id).value === '' ? '' : +$(id).value;
@@ -816,20 +819,20 @@ document.querySelectorAll('.fuelsel').forEach(s => s.innerHTML = '<option value=
 $('gAcc').innerHTML = ACCESSORIES.map(([k, l]) => `<tr><td>${esc(l)}</td><td><input type="checkbox" data-acc="${k}" data-io="out" aria-label="${esc(l)} keluar"></td><td><input type="checkbox" data-acc="${k}" data-io="in" aria-label="${esc(l)} masuk"></td></tr>`).join('');
 
 async function loadAgreements(){
-  const { data, error } = await sb.from('agreements').select('id,ref,token,booking_id,car_id,customer,vehicle,pickup,ret,calc,accessories,remarks,docs,status,signed_name,signed_at,created_at,updated_at').order('created_at', { ascending:false }).limit(500);
+  const { data, error } = await sb.from('agreements').select('id,ref,token,booking_id,car_id,customer,vehicle,pickup,ret,calc,accessories,remarks,docs,status,self_fill,verified_at,signed_name,signed_at,created_at,updated_at').order('created_at', { ascending:false }).limit(500);
   if (error) { console.warn(error.message); return; }
   agrs = data || []; renderAgreements(); if (bookings.length) renderBookings();
 }
 function renderAgreements(){
-  const cnt = s => agrs.filter(a => a.status === s).length, nd = cnt('draf');
-  $('agBadge').textContent = nd; $('agBadge').classList.toggle('hide', !nd);
-  $('gTabs').innerHTML = [['semua','Semua'],['draf','Menunggu tandatangan'],['ditandatangan','Ditandatangan'],['batal','Batal']].map(([k, l]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${gFilter === k}">${l} <b>${k === 'semua' ? agrs.length : cnt(k)}</b></button>`).join('');
+  const cnt = s => s === 'semak' ? agrs.filter(needCheck).length : agrs.filter(a => a.status === s).length, nd = cnt('semak');
+  $('agBadge').textContent = nd; $('agBadge').classList.toggle('hide', !nd); updateMoreBadge();
+  $('gTabs').innerHTML = [['semua','Semua'],['semak','Perlu disemak'],['draf','Menunggu tandatangan'],['ditandatangan','Ditandatangan'],['batal','Batal']].map(([k, l]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${gFilter === k}">${l} <b>${k === 'semua' ? agrs.length : cnt(k)}</b></button>`).join('');
   const q = gv('gQ').toLowerCase();
-  const r = agrs.filter(a => (gFilter === 'semua' || a.status === gFilter) && (!q || `${a.ref} ${a.customer?.name} ${a.customer?.ic} ${a.customer?.phone} ${a.vehicle?.plate} ${a.vehicle?.model}`.toLowerCase().includes(q)));
+  const r = agrs.filter(a => (gFilter === 'semua' || (gFilter === 'semak' ? needCheck(a) : a.status === gFilter)) && (!q || `${a.ref} ${a.customer?.name} ${a.customer?.ic} ${a.customer?.phone} ${a.vehicle?.plate} ${a.vehicle?.model}`.toLowerCase().includes(q)));
   $('gBody').innerHTML = r.length ? r.map(a => `<tr><td><b>${esc(a.ref)}</b></td><td><b>${esc(a.customer?.name || '—')}</b><div class="small">${esc(a.customer?.phone || '')}</div></td>
     <td>${esc([a.vehicle?.model, a.vehicle?.plate].filter(Boolean).join(' · ') || '—')}</td>
     <td>${a.pickup?.date ? esc(fmtD(a.pickup.date)) + ' → ' + esc(fmtD(a.ret?.date || '')) : '—'}</td>
-    <td><span class="pill p-g-${esc(a.status)}">${esc(AGR_ST[a.status] || a.status)}</span>${a.signed_at ? `<div class="small">${esc(ago(a.signed_at))}</div>` : ''}</td>
+    <td><span class="pill p-g-${esc(agrStCls(a))}">${esc(agrStLabel(a))}</span>${a.signed_at ? `<div class="small">${esc(ago(a.signed_at))}</div>` : ''}</td>
     <td><div class="acts"><button class="pri-s" data-g="${esc(a.id)}">Buka</button></div></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">${agrs.length ? 'Tiada padanan.' : 'Belum ada perjanjian. Tekan "+ Perjanjian baru", atau "Perjanjian" pada kad tempahan.'}</td></tr>`;
 }
@@ -900,7 +903,7 @@ function fillAgreement(a){
   $('g_days').value = K.days ?? ''; ['charges','delivery','extend','cdw','deposit'].forEach(k => $('g_' + k).value = K[k] ?? '');
   $('g_x1l').value = K.extra1_label || ''; $('g_x1').value = K.extra1 ?? ''; $('g_x2l').value = K.extra2_label || ''; $('g_x2').value = K.extra2 ?? '';
   document.querySelectorAll('#gAcc [data-acc]').forEach(c => c.checked = !!X[c.dataset.acc]?.[c.dataset.io]);
-  $('g_remarks').value = a.remarks || ''; gTotalUpd();
+  $('g_remarks').value = a.remarks || ''; $('g_self').checked = !!a.self_fill; gSelfUpd(); gTotalUpd();
 }
 function readAgreement(){
   const C = {}; ['name','ic','phone','licence_no','licence_exp','email','address','city','state','postcode','country'].forEach(k => C[k] = gv('g_' + k));
@@ -911,8 +914,16 @@ function readAgreement(){
   K.total = agrTotal(K);
   const X = {}; document.querySelectorAll('#gAcc [data-acc]').forEach(c => { X[c.dataset.acc] ||= {}; X[c.dataset.acc][c.dataset.io] = c.checked; });
   return { car_id: $('g_car').value || null, customer: C, vehicle: { model: gv('g_model').toUpperCase(), plate: gv('g_plate').toUpperCase(), group: gv('g_group') },
-    pickup: side('p'), ret: side('r'), calc: K, accessories: X, remarks: gv('g_remarks') || null };
+    pickup: side('p'), ret: side('r'), calc: K, accessories: X, remarks: gv('g_remarks') || null, self_fill: $('g_self').checked };
 }
+function gSelfUpd(){
+  const self = $('g_self').checked, locked = !!gEdit && gEdit.status !== 'draf';
+  $('gSelfWrap').classList.toggle('hide', locked && !gEdit?.self_fill); $('g_self').disabled = locked;
+  // dalam mod isian sendiri, maklumat peribadi milik pelanggan: staf tidak menimpanya
+  document.querySelectorAll('#gForm fieldset')[1].querySelectorAll('input,select').forEach(x => { if (self && gEdit) x.disabled = true; else if (!locked) x.disabled = false; });
+  $('gLink').textContent = self ? 'Hantar pautan isi & tandatangan' : 'Pautan tandatangan';
+}
+$('g_self').addEventListener('change', gSelfUpd);
 function gTotalUpd(){ $('gTotal').textContent = rm(agrTotal({ charges: gnum('g_charges'), delivery: gnum('g_delivery'), extend: gnum('g_extend'), cdw: gnum('g_cdw'), extra1: gnum('g_x1'), extra2: gnum('g_x2') })); }
 ['g_charges','g_delivery','g_extend','g_cdw','g_x1','g_x2'].forEach(i => $(i).addEventListener('input', gTotalUpd));
 function gDaysUpd(){ const s = gv('g_p_date'), e = gv('g_r_date'); if (s && e && e >= s) { const h = (new Date(e + 'T' + (gv('g_r_time') || '10:00')) - new Date(s + 'T' + (gv('g_p_time') || '10:00'))) / 36e5; $('g_days').value = Math.max(1, Math.ceil(h / 24 - 0.001)); } }
@@ -945,17 +956,23 @@ function openAgreement(a, prefill){
     : cancelled ? '<b>Perjanjian ini telah dibatalkan.</b>' : '';
   $('gSigned').classList.toggle('bad', cancelled);
   ['gPdf','gPdf2','gLink','gCancel'].forEach(i => $(i).classList.toggle('hide', !a || cancelled));
+  $('gVerify').classList.toggle('hide', !(a && needCheck(a)));
+  if (a && needCheck(a)) $('gSigned').innerHTML += '<br><b>⚠ Diisi sendiri oleh pelanggan.</b> Semak gambar IC / lesen di bahagian 1 lawan maklumat di bahagian 2, kemudian tekan "Sahkan maklumat pelanggan".';
+  else if (a?.verified_at) $('gSigned').innerHTML += `<br>Maklumat disahkan staf pada ${esc(new Date(a.verified_at).toLocaleString('en-GB', { timeZone:'Asia/Kuala_Lumpur' }))}.`;
   $('gLink').classList.toggle('hide', !a || signed || cancelled);
   $('gSave').classList.toggle('hide', cancelled);
+  gSelfUpd();
   $('gErr').textContent = ''; $('gOcrMsg').textContent = '';
   renderDocSlots(); if (a) loadDocUrls(a);
   $('gov').classList.remove('hide'); $('gov').querySelector('.modal').scrollTop = 0;
 }
 async function saveAgreement(){
-  if (!$('g_name').value.trim() || !$('g_ic').value.trim() || !$('g_phone').value.trim()) { $('gErr').textContent = 'Isi sekurang-kurangnya nama, no. IC/pasport dan telefon.'; return null; }
+  const selfMode = $('g_self').checked;
+  if (!selfMode && (!$('g_name').value.trim() || !$('g_ic').value.trim() || !$('g_phone').value.trim())) { $('gErr').textContent = 'Isi sekurang-kurangnya nama, no. IC/pasport dan telefon — atau tanda "Pelanggan isi sendiri".'; return null; }
   const o = readAgreement(); $('gErr').textContent = '';
   const signed = gEdit?.status === 'ditandatangan';
   const body = signed ? { ret: o.ret, accessories: o.accessories, remarks: o.remarks } : o;
+  if (!signed && selfMode && gEdit) delete body.customer;   // jangan timpa maklumat yang pelanggan isi
   $('gSave').disabled = true; $('gSave').textContent = 'Menyimpan…';
   try {
     let row = gEdit;
@@ -971,7 +988,8 @@ async function saveAgreement(){
     const keys = Object.keys(gDocBlobs);
     if (keys.length) {
       $('gSave').textContent = 'Memuat naik dokumen…';
-      let docs = [...(row.docs || [])]; const old = [];
+      const cur = await sb.from('agreements').select('docs').eq('id', row.id).single();   // ambil senarai terkini (pelanggan mungkin baru muat naik)
+      let docs = [...((cur.data && cur.data.docs) || row.docs || [])]; const old = [];
       for (const k of keys) {
         const path = `${row.id}/${k}-${Date.now()}.jpg`;
         const up = await sb.storage.from('agreement-docs').upload(path, gDocBlobs[k], { contentType:'image/jpeg' });
@@ -990,10 +1008,18 @@ async function saveAgreement(){
   finally { $('gSave').disabled = false; $('gSave').textContent = 'Simpan'; }
 }
 $('gSave').onclick = saveAgreement;
+$('gVerify').onclick = async () => {
+  const a = gEdit; if (!a) return;
+  const { error } = await sb.from('agreements').update({ verified_at: new Date().toISOString(), verified_by: me }).eq('id', a.id);
+  if (error) return toast('Gagal: ' + error.message);
+  toast('Maklumat pelanggan disahkan'); await loadAgreements(); openAgreement(agrs.find(x => x.id === a.id));
+};
 $('gLink').onclick = async () => {
   const a = await saveAgreement(); if (!a) return;
   const url = agrLink(a), ph = waIntl(a.customer?.phone);
-  const msg = `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'RAKAS Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
+  const msg = a.self_fill
+    ? `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'RAKAS Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport & lesen memandu\n2. Isi maklumat anda\n3. Semak terma & tandatangan\n\n${url}`
+    : `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'RAKAS Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
   try { await navigator.clipboard.writeText(url); } catch (err) {}
   if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   else prompt('Salin pautan tandatangan:', url);

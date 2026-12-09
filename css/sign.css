@@ -42,3 +42,23 @@
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:70}
 :root[data-theme=dark] .sg-st{background:#3a2c10;color:#f1c776}:root[data-theme=dark] .sg-st.ok{background:#0f3324;color:#6fe0a8}
 @media(max-width:560px){.sg-two{grid-template-columns:1fr}.sg-card{padding:16px}}
+/* Isian sendiri */
+.sg-step{display:inline-block;font-size:12px;font-weight:800;color:var(--brand);background:#fdecee;border-radius:999px;padding:4px 10px;margin-bottom:8px}
+:root[data-theme=dark] .sg-step{background:#3a1519}
+.sg-self{border:2px solid var(--brand)}
+.sg-docs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sg-doc{display:grid;gap:6px;align-content:start}
+.sg-doc-ph{aspect-ratio:1.58;border-radius:12px;border:2px dashed var(--line);background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-weight:700;font-size:13px;position:relative}
+.sg-doc-ph img{width:100%;height:100%;object-fit:cover}
+.sg-doc-ph.ok{border:2px solid var(--ok)}
+.sg-doc-ph .ok-tag{position:absolute;top:6px;right:6px;background:var(--ok);color:#fff;border-radius:999px;font-size:11px;padding:3px 8px}
+.sg-cam{min-height:46px;font-size:14px;cursor:pointer;text-align:center;padding:0 8px}
+.btn-dark{background:var(--ink);color:var(--bg)}
+.sg-gal{font-size:13px;text-align:center}
+.sg-ocr{font-size:13px;font-weight:600;margin:10px 0 0}
+.sg-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.sg-form .full{grid-column:1/-1}
+.caps{text-transform:uppercase}
+.sg-card h2 .linkbtn{float:right;font-size:13px}
+.sg-locked{opacity:.55;pointer-events:none}
+@media(max-width:560px){.sg-form{grid-template-columns:1fr}.sg-docs{grid-template-columns:1fr 1fr}}
