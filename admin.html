@@ -17,11 +17,14 @@
 
 <!-- Log masuk -->
 <form class="login hide" id="loginForm">
-  <h1>Log masuk staf</h1>
+  <h1 id="lTitle">Log masuk staf</h1>
+  <div class="f hide" id="lNameWrap"><label for="lName">Nama penuh</label><input id="lName" autocomplete="name"></div>
   <div class="f"><label for="lEmail">Emel</label><input id="lEmail" type="email" autocomplete="username" required></div>
-  <div class="f"><label for="lPass">Kata laluan</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+  <div class="f"><label for="lPass">Kata laluan</label><input id="lPass" type="password" autocomplete="current-password" minlength="6" required></div>
+  <div class="f hide" id="lPass2Wrap"><label for="lPass2">Ulang kata laluan</label><input id="lPass2" type="password" autocomplete="new-password" minlength="6"></div>
   <button class="btn pri" type="submit" id="lBtn">Log masuk</button>
-  <p class="small" id="lMsg">Akaun staf dicipta oleh pemilik di Supabase.</p>
+  <p class="small" id="lMsg"></p>
+  <p class="small"><span id="lSwitchTxt">Belum ada akaun?</span> <a href="#" id="lSwitch">Daftar di sini</a></p>
 </form>
 
 <main id="app" class="hide"><section class="band"><div class="wrap">

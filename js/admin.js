@@ -15,7 +15,7 @@ async function boot(){
   const { data:{ session } } = await sb.auth.getSession();
   if (!session) { showLogin(); return; }
   const { data:isStaff } = await sb.rpc('is_staff');
-  if (!isStaff) { showLogin('Akaun ini belum didaftarkan sebagai staf. Minta pemilik tambah anda dalam jadual staff.'); await sb.auth.signOut(); return; }
+  if (!isStaff) { await sb.auth.signOut(); setMode('login'); showLogin('Akaun anda sudah didaftar tetapi belum diluluskan sebagai staf. Sila hubungi pemilik.'); return; }
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings()]);
 }
@@ -23,11 +23,38 @@ function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
   if (msg) $('lMsg').textContent = msg;
 }
+let mode = 'login';
+function setMode(m){
+  mode = m; const up = m === 'signup';
+  $('lTitle').textContent = up ? 'Daftar akaun staf' : 'Log masuk staf';
+  $('lBtn').textContent = up ? 'Daftar' : 'Log masuk';
+  $('lNameWrap').classList.toggle('hide', !up); $('lPass2Wrap').classList.toggle('hide', !up);
+  $('lName').required = up; $('lPass2').required = up;
+  $('lPass').autocomplete = up ? 'new-password' : 'current-password';
+  $('lSwitchTxt').textContent = up ? 'Sudah ada akaun?' : 'Belum ada akaun?';
+  $('lSwitch').textContent = up ? 'Log masuk' : 'Daftar di sini';
+  $('lMsg').textContent = '';
+}
+$('lSwitch').addEventListener('click', e => { e.preventDefault(); setMode(mode === 'login' ? 'signup' : 'login'); });
 $('loginForm').addEventListener('submit', async e => {
-  e.preventDefault(); $('lBtn').disabled = true; $('lMsg').textContent = 'Sedang log masuk…';
-  const { error } = await sb.auth.signInWithPassword({ email:$('lEmail').value.trim(), password:$('lPass').value });
+  e.preventDefault();
+  const email = $('lEmail').value.trim(), password = $('lPass').value;
+  if (mode === 'signup') {
+    if (password !== $('lPass2').value) { $('lMsg').textContent = 'Kata laluan tidak sama.'; return; }
+    $('lBtn').disabled = true; $('lMsg').textContent = 'Sedang mendaftar…';
+    const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ name:$('lName').value.trim() }, emailRedirectTo: location.origin + location.pathname } });
+    $('lBtn').disabled = false;
+    if (error) { $('lMsg').textContent = /registered|exists/i.test(error.message) ? 'Emel ini sudah didaftar. Sila log masuk.' : 'Gagal daftar: ' + error.message; return; }
+    $('lPass').value = $('lPass2').value = '';
+    if (data.session) { boot(); return; }
+    setMode('login'); $('lEmail').value = email;
+    $('lMsg').textContent = 'Pendaftaran berjaya. Sila semak emel anda dan tekan pautan pengesahan, kemudian log masuk di sini.';
+    return;
+  }
+  $('lBtn').disabled = true; $('lMsg').textContent = 'Sedang log masuk…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
   $('lBtn').disabled = false;
-  if (error) { $('lMsg').textContent = 'Emel atau kata laluan salah.'; return; }
+  if (error) { $('lMsg').textContent = /confirm/i.test(error.message) ? 'Emel belum disahkan. Sila tekan pautan dalam emel pengesahan dahulu.' : 'Emel atau kata laluan salah.'; return; }
   $('lPass').value = ''; boot();
 });
 $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda telah log keluar.'); };

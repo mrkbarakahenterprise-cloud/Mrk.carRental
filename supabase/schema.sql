@@ -150,3 +150,19 @@ on conflict (plate) do nothing;
 -- 2) Jalankan baris di bawah dengan emel staf tersebut:
 -- insert into public.staff (user_id, name)
 -- select id, 'Nama Staf' from auth.users where email = 'staf@contoh.com';
+
+-- ---------- Akaun pertama yang daftar di website = pemilik ----------
+alter table public.staff add column if not exists role text not null default 'staf';
+create or replace function public.bootstrap_first_staff() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.staff) then
+    insert into public.staff (user_id, name, role)
+    values (new.id, coalesce(nullif(new.raw_user_meta_data->>'name',''), new.email), 'pemilik');
+  end if;
+  return new;
+end $$;
+revoke execute on function public.bootstrap_first_staff() from public, anon, authenticated;
+drop trigger if exists on_auth_user_created_staff on auth.users;
+create trigger on_auth_user_created_staff after insert on auth.users
+  for each row execute function public.bootstrap_first_staff();

@@ -27,15 +27,13 @@ supabase/schema.sql jadual, keselamatan (RLS) & data contoh
    Ini mencipta jadual `cars`, `sales`, `mileage`, `settings`, `staff`, peraturan keselamatan, dan 9 kereta contoh.
 3. Pergi ke **Project Settings → API**, salin **Project URL** dan **anon public key** ke dalam `js/config.js`.
 
-## 2. Cipta akaun staf
+## 2. Daftar akaun pemilik
 
-1. **Authentication → Users → Add user** → masukkan emel dan kata laluan staf (tandakan *Auto Confirm User*).
-2. Di **SQL Editor**, jalankan (tukar emel):
-   ```sql
-   insert into public.staff (user_id, name)
-   select id, 'Nama Staf' from auth.users where email = 'staf@contoh.com';
-   ```
-3. Disyorkan: **Authentication → Providers → Email** → matikan *Allow new users to sign up*, supaya orang luar tidak boleh daftar sendiri.
+1. Buka `admin.html` di laman anda, tekan **Daftar di sini**, isi nama, emel dan kata laluan.
+2. Semak emel dan tekan pautan pengesahan (jika diminta), kemudian log masuk.
+3. **Akaun pertama yang mendaftar terus menjadi pemilik/staf.** Akaun seterusnya boleh mendaftar tetapi tidak boleh buat apa-apa sehingga diluluskan.
+
+Supabase → **Authentication → URL Configuration**: letak alamat GitHub Pages anda sebagai *Site URL* dan tambah `.../admin.html` dalam *Redirect URLs*, supaya pautan dalam emel pengesahan kembali ke laman anda.
 
 Hanya pengguna dalam jadual `staff` boleh tambah/ubah kereta dan melihat rekod jualan & mileage. Orang awam hanya boleh baca senarai kereta dan maklumat syarikat.
 
