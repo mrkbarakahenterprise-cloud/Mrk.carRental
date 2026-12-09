@@ -1,0 +1,44 @@
+/* RAKAS Car Rental — tandatangan perjanjian */
+.sg-main{max-width:760px;padding-top:22px;padding-bottom:70px}
+.sg-msg{text-align:center;padding:60px 10px;color:var(--mute);font-weight:600}
+.sg-msg h1{color:var(--ink);font-size:24px;margin:0 0 8px}
+.sg-top h1{font-size:clamp(24px,5vw,32px);margin:0;line-height:1.2}
+.sg-ref{margin:6px 0 0;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sg-ref b{color:var(--ink)}
+.sg-st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff4e0;color:#8a5200}
+.sg-st.ok{background:#e6f6ef;color:var(--ok)}
+.sg-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.sg-card h2{font-size:17px;margin:0 0 10px}
+.sg-card h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 6px}
+.sg-card .small{color:var(--mute);font-size:13px;margin:0 0 10px}
+.sg-dl{display:grid;grid-template-columns:minmax(110px,36%) 1fr;gap:6px 12px;margin:0;font-size:15px}
+.sg-dl dt{color:var(--mute)}.sg-dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.sg-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sg-pay{display:grid;gap:8px;font-size:15px}
+.sg-pay .row{display:flex;justify-content:space-between;gap:12px}
+.sg-pay .tot{border-top:1px dashed var(--line);padding-top:10px;font-size:18px}.sg-pay .tot b{color:var(--brand);font-size:22px}
+.sg-pay .dep{color:var(--mute);font-size:14px}
+.sg-rem{margin:0;white-space:pre-wrap}
+.sg-terms{border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft)}
+.sg-terms summary{cursor:pointer;font-weight:700;padding:14px 0;color:var(--brand)}
+.sg-terms h3{margin:14px 0 4px;color:var(--ink);text-transform:none;letter-spacing:0;font-size:14px}
+.sg-terms ol{margin:0 0 6px;padding-left:24px;font-size:13.5px;line-height:1.55}
+.sg-terms li{margin-bottom:6px}
+.sg-pdfbtn{margin-top:12px;width:100%}
+.btn-ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.sg-pad-wrap{position:relative;margin-top:12px}
+#sgPad{display:block;width:100%;height:190px;background:#fff;border:2px dashed #c8ccd4;border-radius:14px;touch-action:none;cursor:crosshair}
+.sg-pad-hint{position:absolute;inset:0;display:grid;place-items:center;color:#9aa0ab;font-weight:600;pointer-events:none}
+.sg-chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:600;margin-top:12px}
+.sg-chk input{width:22px;height:22px;flex:none;accent-color:var(--brand);margin-top:1px}
+.sg-go{width:100%;min-height:54px;margin-top:10px;font-size:16px}
+.sg-done{text-align:center}
+.sg-tick{width:64px;height:64px;border-radius:50%;background:var(--ok);color:#fff;font-size:34px;font-weight:800;display:grid;place-items:center;margin:4px auto 10px}
+#sgSigImg{max-width:260px;width:70%;background:#fff;border-radius:10px;padding:6px;border:1px solid var(--line);margin:6px auto;display:block}
+.linkbtn{border:0;background:none;color:var(--brand);font-weight:700;padding:6px 0;cursor:pointer;font-size:14px}
+.bk-err{color:var(--brand);font-weight:700;margin:8px 0 0;min-height:0}
+.fld input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft);color:var(--ink);font:inherit}
+.fld label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:70}
+:root[data-theme=dark] .sg-st{background:#3a2c10;color:#f1c776}:root[data-theme=dark] .sg-st.ok{background:#0f3324;color:#6fe0a8}
+@media(max-width:560px){.sg-two{grid-template-columns:1fr}.sg-card{padding:16px}}

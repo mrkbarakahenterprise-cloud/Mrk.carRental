@@ -516,3 +516,95 @@ begin
              (select max(k.end_date) from car_busy() k where k.car_id = c.id and k.start_date < e and k.end_date > s) as busy_until
       from cars c) x), '[]'::json));
 end $$;
+
+-- ===== Perjanjian sewa digital =====
+create table if not exists public.agreements (
+  id uuid primary key default gen_random_uuid(),
+  ref text not null unique,
+  token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  booking_id uuid references public.bookings(id) on delete set null,
+  car_id uuid references public.cars(id) on delete set null,
+  customer jsonb not null default '{}'::jsonb,
+  vehicle jsonb not null default '{}'::jsonb,
+  pickup jsonb not null default '{}'::jsonb,
+  ret jsonb not null default '{}'::jsonb,
+  calc jsonb not null default '{}'::jsonb,
+  accessories jsonb not null default '{}'::jsonb,
+  remarks text check (char_length(remarks) <= 1500),
+  docs jsonb not null default '[]'::jsonb,
+  status text not null default 'draf' check (status in ('draf','ditandatangan','batal')),
+  signature text,
+  signed_name text,
+  signed_at timestamptz,
+  signed_ua text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists agreements_created_idx on public.agreements(created_at desc);
+
+drop trigger if exists agreements_touch on public.agreements;
+create trigger agreements_touch before update on public.agreements
+  for each row execute function public.touch_updated_at();
+
+-- Selepas ditandatangan, butiran yang dipersetujui dikunci. Bahagian pulangan, aksesori, catatan & dokumen masih boleh dikemas kini.
+create or replace function public.agreements_lock() returns trigger language plpgsql as $$
+begin
+  if old.status = 'ditandatangan' and (
+       new.customer is distinct from old.customer or new.vehicle is distinct from old.vehicle
+    or new.pickup is distinct from old.pickup or new.calc is distinct from old.calc
+    or new.signature is distinct from old.signature or new.signed_at is distinct from old.signed_at
+    or new.signed_name is distinct from old.signed_name or new.status = 'draf') then
+    raise exception 'Perjanjian sudah ditandatangan dan tidak boleh diubah';
+  end if;
+  return new;
+end $$;
+drop trigger if exists agreements_lock on public.agreements;
+create trigger agreements_lock before update on public.agreements
+  for each row execute function public.agreements_lock();
+
+alter table public.agreements enable row level security;
+drop policy if exists agreements_staff on public.agreements;
+create policy agreements_staff on public.agreements for all to authenticated
+  using (public.is_staff()) with check (public.is_staff());
+revoke all on public.agreements from anon, authenticated;
+grant select, insert, update, delete on public.agreements to authenticated;
+
+-- Paparan untuk pelanggan (melalui pautan sulit): tiada gambar IC / lesen
+create or replace function public.agreement_view(p_token text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('ref', a.ref, 'customer', a.customer, 'vehicle', a.vehicle, 'pickup', a.pickup, 'ret', a.ret,
+    'calc', a.calc, 'accessories', a.accessories, 'remarks', a.remarks, 'status', a.status,
+    'signature', a.signature, 'signed_name', a.signed_name, 'signed_at', a.signed_at,
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp) from settings where id = 1))
+  from agreements a where a.token = p_token and length(p_token) = 32 and a.status <> 'batal';
+$$;
+revoke execute on function public.agreement_view(text) from public;
+grant execute on function public.agreement_view(text) to anon, authenticated;
+
+create or replace function public.agreement_sign(p_token text, p_sig text, p_name text, p_ua text default null)
+returns timestamptz language plpgsql security definer set search_path = public as $$
+declare t timestamptz := now();
+begin
+  if p_token is null or length(p_token) <> 32 then raise exception 'Pautan tidak sah'; end if;
+  if p_sig is null or p_sig not like 'data:image/png;base64,%' or length(p_sig) > 400000 then raise exception 'Tandatangan tidak sah'; end if;
+  if p_name is null or char_length(trim(p_name)) < 2 or char_length(p_name) > 100 then raise exception 'Sila isi nama penuh'; end if;
+  update agreements set signature = p_sig, signed_name = trim(p_name), signed_at = t, signed_ua = left(p_ua, 300), status = 'ditandatangan'
+   where token = p_token and status = 'draf';
+  if not found then raise exception 'Perjanjian tidak dijumpai atau sudah ditandatangan'; end if;
+  return t;
+end $$;
+revoke execute on function public.agreement_sign(text, text, text, text) from public;
+grant execute on function public.agreement_sign(text, text, text, text) to anon, authenticated;
+
+-- Storan peribadi untuk gambar IC / lesen / pasport (staf sahaja)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('agreement-docs', 'agreement-docs', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = false, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+drop policy if exists agr_docs_staff_select on storage.objects;
+create policy agr_docs_staff_select on storage.objects for select to authenticated using (bucket_id = 'agreement-docs' and public.is_staff());
+drop policy if exists agr_docs_staff_insert on storage.objects;
+create policy agr_docs_staff_insert on storage.objects for insert to authenticated with check (bucket_id = 'agreement-docs' and public.is_staff());
+drop policy if exists agr_docs_staff_delete on storage.objects;
+create policy agr_docs_staff_delete on storage.objects for delete to authenticated using (bucket_id = 'agreement-docs' and public.is_staff());
+do $$ begin if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='agreements') then alter publication supabase_realtime add table public.agreements; end if; end $$;

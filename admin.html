@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100100">
+<link rel="stylesheet" href="css/admin.css?v=202612100118">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -24,6 +24,7 @@
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M11 12l9-9M17 6l3 3M15 8l2 2"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM14 2v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
@@ -49,6 +50,7 @@
   <a class="brand" href="#"><img class="logo-img" src="assets/logos/rakas-logo.webp" width="256" height="256" alt="RAKAS Car Rental"><span><span class="bName">RAKAS Car Rental</span><small>Panel staf</small></span></a>
   <a href="#utama"><svg class="ico"><use href="#i-home"/></svg>Utama</a>
   <a href="#tempahan"><svg class="ico"><use href="#i-inbox"/></svg>Tempahan<span class="nbadge hide" id="bkBadge"></span></a>
+  <a href="#perjanjian" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Perjanjian<span class="nbadge hide" id="agBadge"></span></a>
   <a href="#kereta"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
   <a href="#mileage" class="m-more"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
@@ -89,6 +91,14 @@
     <div id="bkList"></div>
   </div>
 
+
+  <!-- PERJANJIAN -->
+  <div id="pAgr" class="hide">
+    <div class="bar"><div><h2>Perjanjian sewa <span class="pill p-beta">Ujian</span></h2><div class="sub">Ambil gambar IC/lesen, isi borang, hantar pautan untuk pelanggan tandatangan, kemudian muat turun PDF.</div></div>
+      <div class="row"><div class="f search"><input id="gQ" type="search" placeholder="Cari no., nama, IC, plat" aria-label="Cari perjanjian"></div><button class="btn pri" type="button" id="gNew">+ Perjanjian baru</button></div></div>
+    <div class="chipbar" id="gTabs"></div>
+    <div class="panel"><table class="stack"><thead><tr><th>No.</th><th>Pelanggan</th><th>Kereta</th><th>Tarikh sewa</th><th>Status</th><th></th></tr></thead><tbody id="gBody"></tbody></table></div>
+  </div>
 
   <!-- ARMADA -->
   <div id="pArmada">
@@ -347,6 +357,79 @@
   <div class="mfoot"><button class="btn" type="button" data-close="eov">Batal</button><button class="btn pri" type="button" id="eSave">Simpan</button></div>
 </div></div>
 
+<!-- Borang perjanjian -->
+<div class="ov hide" id="gov"><div class="modal agr-modal" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="agr-head"><h3 id="gTitle">Perjanjian baru</h3><button type="button" class="agr-x" data-close="gov" aria-label="Tutup">×</button></div>
+  <div class="agr-signed hide" id="gSigned"></div>
+  <form id="gForm" autocomplete="off">
+    <fieldset class="agr-sec" id="gDocsSec"><legend>1. Dokumen pelanggan</legend>
+      <p class="small">Ambil gambar IC/pasport dan lesen. Sistem akan cuba baca dan isi borang secara automatik — sila semak semula. Gambar disimpan secara peribadi (staf sahaja).</p>
+      <div class="agr-docs" id="gDocs"></div>
+      <p class="small agr-ocr" id="gOcrMsg" role="status"></p>
+    </fieldset>
+    <fieldset class="agr-sec lockable"><legend>2. Maklumat peribadi</legend><div class="fgrid">
+      <div class="f full"><label for="g_name">Nama penuh</label><input id="g_name" class="caps" required maxlength="100"></div>
+      <div class="f"><label for="g_ic">No. IC / Pasport</label><input id="g_ic" required maxlength="30"></div>
+      <div class="f"><label for="g_phone">No. telefon</label><input id="g_phone" inputmode="tel" required maxlength="20"></div>
+      <div class="f"><label for="g_licence_no">No. lesen memandu</label><input id="g_licence_no" maxlength="30"></div>
+      <div class="f"><label for="g_licence_exp">Tarikh tamat lesen</label><input id="g_licence_exp" type="date"></div>
+      <div class="f full"><label for="g_email">Emel</label><input id="g_email" type="email" maxlength="100"></div>
+      <div class="f full"><label for="g_address">Alamat</label><input id="g_address" maxlength="200"></div>
+      <div class="f"><label for="g_city">Bandar</label><input id="g_city" maxlength="60"></div>
+      <div class="f"><label for="g_state">Negeri</label><input id="g_state" maxlength="60" list="gStates"></div>
+      <div class="f"><label for="g_postcode">Poskod</label><input id="g_postcode" maxlength="10" inputmode="numeric"></div>
+      <div class="f"><label for="g_country">Negara</label><input id="g_country" maxlength="60" value="Malaysia"></div>
+    </div></fieldset>
+    <fieldset class="agr-sec lockable"><legend>3. Kenderaan</legend><div class="fgrid">
+      <div class="f full"><label for="g_car">Kereta</label><select id="g_car"></select></div>
+      <div class="f"><label for="g_model">Model</label><input id="g_model" class="caps" maxlength="80"></div>
+      <div class="f"><label for="g_plate">No. pendaftaran</label><input id="g_plate" class="caps" maxlength="20"></div>
+      <div class="f"><label for="g_group">Kumpulan (Group)</label><select id="g_group"><option value="">—</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+    </div></fieldset>
+    <fieldset class="agr-sec"><legend>4. Ambil &amp; pulang</legend><div class="agr-two">
+      <div class="lockable"><div class="agr-sub">Ambil (Pick up)</div><div class="fgrid">
+        <div class="f full"><label for="g_p_location">Lokasi</label><input id="g_p_location" maxlength="120"></div>
+        <div class="f"><label for="g_p_date">Tarikh</label><input id="g_p_date" type="date"></div>
+        <div class="f"><label for="g_p_time">Masa</label><input id="g_p_time" type="time"></div>
+        <div class="f"><label for="g_p_mileage">Mileage (km)</label><input id="g_p_mileage" type="number" min="0" step="1"></div>
+        <div class="f"><label for="g_p_fuel">Minyak</label><select id="g_p_fuel" class="fuelsel"></select></div></div></div>
+      <div><div class="agr-sub">Pulang (Return)</div><div class="fgrid">
+        <div class="f full"><label for="g_r_location">Lokasi</label><input id="g_r_location" maxlength="120"></div>
+        <div class="f"><label for="g_r_date">Tarikh</label><input id="g_r_date" type="date"></div>
+        <div class="f"><label for="g_r_time">Masa</label><input id="g_r_time" type="time"></div>
+        <div class="f"><label for="g_r_mileage">Mileage (km)</label><input id="g_r_mileage" type="number" min="0" step="1"></div>
+        <div class="f"><label for="g_r_fuel">Minyak</label><select id="g_r_fuel" class="fuelsel"></select></div></div></div>
+    </div></fieldset>
+    <fieldset class="agr-sec lockable"><legend>5. Bayaran (RM)</legend><div class="fgrid">
+      <div class="f"><label for="g_days">Tempoh (hari)</label><input id="g_days" type="number" min="0" step="1"></div>
+      <div class="f"><label for="g_charges">Caj sewa</label><input id="g_charges" type="number" step="0.01"></div>
+      <div class="f"><label for="g_delivery">Caj hantar &amp; ambil</label><input id="g_delivery" type="number" step="0.01"></div>
+      <div class="f"><label for="g_extend">Lanjutan jam</label><input id="g_extend" type="number" step="0.01"></div>
+      <div class="f"><label for="g_cdw">CDW</label><input id="g_cdw" type="number" step="0.01"></div>
+      <div class="f"><label for="g_deposit">Deposit keselamatan</label><input id="g_deposit" type="number" step="0.01"></div>
+      <div class="f"><label for="g_x1l">Baris tambahan 1 (label)</label><input id="g_x1l" maxlength="40" placeholder="Cth: Add-on child seat"></div>
+      <div class="f"><label for="g_x1">Amaun 1</label><input id="g_x1" type="number" step="0.01"></div>
+      <div class="f"><label for="g_x2l">Baris tambahan 2 (label)</label><input id="g_x2l" maxlength="40" placeholder="Cth: Diskaun (guna nilai negatif)"></div>
+      <div class="f"><label for="g_x2">Amaun 2</label><input id="g_x2" type="number" step="0.01"></div>
+      <div class="f full agr-total">Jumlah: <b id="gTotal">RM0</b> <button type="button" class="btn sm" id="gCalc">Kira caj sewa ikut harga kereta</button></div>
+    </div></fieldset>
+    <fieldset class="agr-sec"><legend>6. Aksesori &amp; catatan</legend>
+      <table class="agr-acc"><thead><tr><th>Aksesori</th><th>Keluar</th><th>Masuk</th></tr></thead><tbody id="gAcc"></tbody></table>
+      <div class="f" style="margin-top:12px"><label for="g_remarks">Catatan (kerosakan sedia ada, dll.)</label><textarea id="g_remarks" rows="3" maxlength="1500"></textarea></div>
+    </fieldset>
+  </form>
+  <p class="bk-err" id="gErr" role="alert"></p>
+  <div class="mfoot agr-foot">
+    <button class="btn del hide" type="button" id="gCancel">Batalkan perjanjian</button>
+    <span class="sp"></span>
+    <button class="btn hide" type="button" id="gPdf">PDF (dengan IC)</button>
+    <button class="btn hide" type="button" id="gPdf2">PDF pelanggan</button>
+    <button class="btn hide" type="button" id="gLink">Pautan tandatangan</button>
+    <button class="btn pri" type="button" id="gSave">Simpan</button>
+  </div>
+</div></div>
+<datalist id="gStates"><option>Johor</option><option>Kedah</option><option>Kelantan</option><option>Melaka</option><option>Negeri Sembilan</option><option>Pahang</option><option>Perak</option><option>Perlis</option><option>Pulau Pinang</option><option>Sabah</option><option>Sarawak</option><option>Selangor</option><option>Terengganu</option><option>W.P. Kuala Lumpur</option><option>W.P. Putrajaya</option><option>W.P. Labuan</option></datalist>
+
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
   <div class="mfoot"><button class="btn" type="button" data-close="cov">Batal</button><button class="btn pri" type="button" id="cYes">Ya, padam</button></div>
@@ -354,8 +437,11 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100100"></script>
-<script src="js/common.js?v=202612100100"></script>
-<script src="js/admin.js?v=202612100100"></script>
+<script src="js/config.js?v=202612100118"></script>
+<script src="js/common.js?v=202612100118"></script>
+<script src="js/vendor/pdf-lib.min.js"></script>
+<script src="js/agreement-pdf.js?v=202612100118"></script>
+<script src="js/idscan.js?v=202612100118"></script>
+<script src="js/admin.js?v=202612100118"></script>
 </body>
 </html>

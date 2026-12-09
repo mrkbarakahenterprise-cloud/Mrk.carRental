@@ -44,7 +44,8 @@ async function boot(){
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements()]);
+  sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan'); loadAgreements(); }).subscribe();
   sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
 }
 function showLogin(msg){
@@ -95,7 +96,7 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -618,6 +619,7 @@ function bkCard(b){
     <div class="acts">${b.status === 'baru' ? `<button class="ok" data-bk-act="disahkan" data-id="${esc(b.id)}">Sahkan</button>` : ''}
       ${b.status === 'baru' || b.status === 'disahkan' ? `<button class="pri-s" data-bk-act="sale" data-id="${esc(b.id)}">Jadikan jualan</button><button class="del" data-bk-act="batal" data-id="${esc(b.id)}">Batal</button>` : ''}
       ${b.status === 'batal' ? `<button data-bk-act="baru" data-id="${esc(b.id)}">Pulihkan</button>` : ''}
+      ${b.status !== 'batal' ? `<button data-bk-act="agr" data-id="${esc(b.id)}">${agrs.some(a => a.booking_id === b.id && a.status !== 'batal') ? 'Lihat perjanjian' : 'Perjanjian'}</button>` : ''}
       <button data-bk-act="note" data-id="${esc(b.id)}">Nota</button></div>
   </article>`;
 }
@@ -659,6 +661,7 @@ $('bkList').addEventListener('click', async e => {
   if (act === 'baru') { if (await setBkStatus(b.id, 'baru')) toast(`${b.ref} dipulihkan`); }
   if (act === 'batal') confirmDel(`Batalkan tempahan ${b.ref} (${b.customer})?`, async () => { const ok = await setBkStatus(b.id, 'batal'); if (!ok) throw new Error('gagal'); });
   if (act === 'sale') saleFromBooking(b);
+  if (act === 'agr') agreementFromBooking(b);
   if (act === 'note') { $('nTitle').textContent = `Nota tempahan ${b.ref}`; $('nText').value = b.staff_note || ''; $('nov').dataset.id = b.id; $('nov').classList.remove('hide'); $('nText').focus(); }
 });
 $('nSave').onclick = async () => { const id = $('nov').dataset.id; const { error } = await sb.from('bookings').update({ staff_note: $('nText').value.trim() || null }).eq('id', id); if (error) return toast('Gagal simpan nota'); $('nov').classList.add('hide'); toast('Nota disimpan'); loadBookings(); };
@@ -801,6 +804,233 @@ $('egForm').addEventListener('submit', async e => {
   const { error } = await sb.from('agent_settings').update({ default_pct: Math.min(90, Math.max(0, +$('egPct').value || 0)) }).eq('id', 1);
   toast(error ? 'Gagal simpan' : 'Diskaun ejen lalai disimpan'); if (!error) loadAgents();
 });
+
+/* ---------- Perjanjian sewa ---------- */
+let agrs = [], gFilter = 'semua', gEdit = null, gDocBlobs = {}, gDocUrls = {}, gBooking = null;
+const AGR_DOCS = [['ic', 'IC / Pasport'], ['licence', 'Lesen memandu'], ['other', 'Dokumen lain (pilihan)']];
+const AGR_ST = { draf:'Menunggu tandatangan', ditandatangan:'Ditandatangan', batal:'Dibatalkan' };
+const agrLink = a => new URL('sign.html?k=' + a.token, location.href).href;
+const gv = id => $(id).value.trim();
+const gnum = id => $(id).value === '' ? '' : +$(id).value;
+document.querySelectorAll('.fuelsel').forEach(s => s.innerHTML = '<option value="">—</option>' + FUEL.map(f => `<option>${f}</option>`).join(''));
+$('gAcc').innerHTML = ACCESSORIES.map(([k, l]) => `<tr><td>${esc(l)}</td><td><input type="checkbox" data-acc="${k}" data-io="out" aria-label="${esc(l)} keluar"></td><td><input type="checkbox" data-acc="${k}" data-io="in" aria-label="${esc(l)} masuk"></td></tr>`).join('');
+
+async function loadAgreements(){
+  const { data, error } = await sb.from('agreements').select('id,ref,token,booking_id,car_id,customer,vehicle,pickup,ret,calc,accessories,remarks,docs,status,signed_name,signed_at,created_at,updated_at').order('created_at', { ascending:false }).limit(500);
+  if (error) { console.warn(error.message); return; }
+  agrs = data || []; renderAgreements(); if (bookings.length) renderBookings();
+}
+function renderAgreements(){
+  const cnt = s => agrs.filter(a => a.status === s).length, nd = cnt('draf');
+  $('agBadge').textContent = nd; $('agBadge').classList.toggle('hide', !nd);
+  $('gTabs').innerHTML = [['semua','Semua'],['draf','Menunggu tandatangan'],['ditandatangan','Ditandatangan'],['batal','Batal']].map(([k, l]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${gFilter === k}">${l} <b>${k === 'semua' ? agrs.length : cnt(k)}</b></button>`).join('');
+  const q = gv('gQ').toLowerCase();
+  const r = agrs.filter(a => (gFilter === 'semua' || a.status === gFilter) && (!q || `${a.ref} ${a.customer?.name} ${a.customer?.ic} ${a.customer?.phone} ${a.vehicle?.plate} ${a.vehicle?.model}`.toLowerCase().includes(q)));
+  $('gBody').innerHTML = r.length ? r.map(a => `<tr><td><b>${esc(a.ref)}</b></td><td><b>${esc(a.customer?.name || '—')}</b><div class="small">${esc(a.customer?.phone || '')}</div></td>
+    <td>${esc([a.vehicle?.model, a.vehicle?.plate].filter(Boolean).join(' · ') || '—')}</td>
+    <td>${a.pickup?.date ? esc(fmtD(a.pickup.date)) + ' → ' + esc(fmtD(a.ret?.date || '')) : '—'}</td>
+    <td><span class="pill p-g-${esc(a.status)}">${esc(AGR_ST[a.status] || a.status)}</span>${a.signed_at ? `<div class="small">${esc(ago(a.signed_at))}</div>` : ''}</td>
+    <td><div class="acts"><button class="pri-s" data-g="${esc(a.id)}">Buka</button></div></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">${agrs.length ? 'Tiada padanan.' : 'Belum ada perjanjian. Tekan "+ Perjanjian baru", atau "Perjanjian" pada kad tempahan.'}</td></tr>`;
+}
+$('gTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { gFilter = b.dataset.f; renderAgreements(); } });
+$('gQ').addEventListener('input', renderAgreements);
+$('gBody').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) openAgreement(agrs.find(a => a.id === b.dataset.g)); });
+$('gNew').onclick = () => openAgreement(null);
+
+function renderDocSlots(){
+  const docs = gEdit?.docs || [];
+  $('gDocs').innerHTML = AGR_DOCS.map(([k, l]) => {
+    const has = gDocBlobs[k] || docs.find(d => d.kind === k), url = gDocUrls[k];
+    return `<div class="agr-doc"><div class="agr-doc-ph">${url ? `<img src="${esc(url)}" alt="${esc(l)}">` : has ? '<span>Memuatkan…</span>' : '<span>Tiada gambar</span>'}</div>
+      <b>${esc(l)}</b>
+      <label class="btn sm agr-cam"><input type="file" accept="image/*" capture="environment" data-doc="${k}" hidden>📷 ${has ? 'Ambil semula' : 'Ambil gambar'}</label>
+      <label class="btn sm ghost"><input type="file" accept="image/*" data-doc="${k}" hidden>Pilih dari galeri</label>
+      ${has && k !== 'other' ? `<button type="button" class="linkbtn" data-ocr="${k}">Baca semula automatik</button>` : ''}</div>`;
+  }).join('');
+}
+async function loadDocUrls(a){
+  for (const d of (a.docs || [])) {
+    const { data } = await sb.storage.from('agreement-docs').createSignedUrl(d.path, 600);
+    if (data?.signedUrl && gEdit === a) { gDocUrls[d.kind] = data.signedUrl; renderDocSlots(); }
+  }
+}
+$('gDocs').addEventListener('change', async e => {
+  const inp = e.target.closest('[data-doc]'); if (!inp || !inp.files[0]) return;
+  const k = inp.dataset.doc;
+  try { const b = await shrink(inp.files[0], 1600); gDocBlobs[k] = b; if (gDocUrls[k]?.startsWith('blob:')) URL.revokeObjectURL(gDocUrls[k]); gDocUrls[k] = URL.createObjectURL(b); renderDocSlots(); if (k !== 'other') runOcr(k); }
+  catch (err) { toast(err.message); }
+  inp.value = '';
+});
+$('gDocs').addEventListener('click', e => { const b = e.target.closest('[data-ocr]'); if (b) runOcr(b.dataset.ocr); });
+async function docBlob(k){
+  if (gDocBlobs[k]) return gDocBlobs[k];
+  const d = (gEdit?.docs || []).find(x => x.kind === k); if (!d) return null;
+  const { data } = await sb.storage.from('agreement-docs').download(d.path); return data || null;
+}
+async function runOcr(k){
+  const msg = t => $('gOcrMsg').textContent = t;
+  if (gEdit?.status === 'ditandatangan') return msg('Perjanjian sudah ditandatangan — butiran pelanggan dikunci.');
+  const b = await docBlob(k); if (!b) return;
+  msg('Membaca ' + (k === 'ic' ? 'IC / pasport' : 'lesen') + '… (kali pertama mungkin ambil masa 10–20 saat)');
+  try {
+    const text = await ocrImage(b, p => msg(`Membaca teks… ${p}%`));
+    const r = parseIdText(text, k === 'licence' ? 'licence' : 'ic'), filled = [];
+    const set = (id, v, label) => { if (v && !gv(id)) { $(id).value = v; filled.push(label); } };
+    if (r.kind === 'licence') { set('g_licence_exp', r.licence_exp, 'tarikh tamat lesen'); set('g_licence_no', r.licence_no, 'no. lesen'); }
+    else {
+      set('g_name', r.name, 'nama'); set('g_ic', r.ic, r.kind === 'passport' ? 'no. pasport' : 'no. IC');
+      set('g_address', r.address, 'alamat'); set('g_city', r.city, 'bandar'); set('g_state', r.state, 'negeri'); set('g_postcode', r.postcode, 'poskod');
+      if (r.country && (!gv('g_country') || gv('g_country') === 'Malaysia')) { $('g_country').value = r.country; if (r.country !== 'Malaysia') filled.push('negara'); }
+    }
+    msg(filled.length ? `✓ Diisi automatik: ${filled.join(', ')}. Sila semak semula sebelum simpan.` : 'Tiada maklumat baharu dapat dibaca (atau ruangan sudah diisi). Sila isi secara manual — pastikan gambar terang dan tidak kabur.');
+  } catch (err) { msg('Gagal membaca gambar: ' + err.message + '. Sila isi secara manual.'); }
+}
+
+function agrDefaults(){
+  const now = new Date(), t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes() < 30 ? '00' : '30');
+  return { customer:{ country:'Malaysia' }, vehicle:{}, pickup:{ date: today(), time: t }, ret:{}, calc:{}, accessories: Object.fromEntries(ACCESSORIES.map(([k]) => [k, { out: true }])), remarks:'', docs:[], status:'draf' };
+}
+function fillAgreement(a){
+  const C = a.customer || {}, V = a.vehicle || {}, P = a.pickup || {}, R = a.ret || {}, K = a.calc || {}, X = a.accessories || {};
+  ['name','ic','phone','licence_no','licence_exp','email','address','city','state','postcode','country'].forEach(k => $('g_' + k).value = C[k] ?? '');
+  $('g_car').innerHTML = '<option value="">— Pilih kereta —</option>' + [...cars].sort(byName).map(c => `<option value="${esc(c.id)}">${esc(c.brand)} ${esc(c.name)} (${esc(c.plate)})</option>`).join('');
+  $('g_car').value = a.car_id || ''; $('g_model').value = V.model || ''; $('g_plate').value = V.plate || ''; $('g_group').value = V.group || '';
+  [['p', P], ['r', R]].forEach(([p, o]) => ['location','date','time','mileage','fuel'].forEach(k => $(`g_${p}_${k}`).value = o[k] ?? ''));
+  $('g_days').value = K.days ?? ''; ['charges','delivery','extend','cdw','deposit'].forEach(k => $('g_' + k).value = K[k] ?? '');
+  $('g_x1l').value = K.extra1_label || ''; $('g_x1').value = K.extra1 ?? ''; $('g_x2l').value = K.extra2_label || ''; $('g_x2').value = K.extra2 ?? '';
+  document.querySelectorAll('#gAcc [data-acc]').forEach(c => c.checked = !!X[c.dataset.acc]?.[c.dataset.io]);
+  $('g_remarks').value = a.remarks || ''; gTotalUpd();
+}
+function readAgreement(){
+  const C = {}; ['name','ic','phone','licence_no','licence_exp','email','address','city','state','postcode','country'].forEach(k => C[k] = gv('g_' + k));
+  C.name = C.name.toUpperCase();
+  const side = p => ({ location: gv(`g_${p}_location`), date: gv(`g_${p}_date`), time: gv(`g_${p}_time`), mileage: gnum(`g_${p}_mileage`), fuel: gv(`g_${p}_fuel`) });
+  const K = { days: gnum('g_days'), charges: gnum('g_charges'), delivery: gnum('g_delivery'), extend: gnum('g_extend'), cdw: gnum('g_cdw'), deposit: gnum('g_deposit'),
+    extra1_label: gv('g_x1l'), extra1: gnum('g_x1'), extra2_label: gv('g_x2l'), extra2: gnum('g_x2') };
+  K.total = agrTotal(K);
+  const X = {}; document.querySelectorAll('#gAcc [data-acc]').forEach(c => { X[c.dataset.acc] ||= {}; X[c.dataset.acc][c.dataset.io] = c.checked; });
+  return { car_id: $('g_car').value || null, customer: C, vehicle: { model: gv('g_model').toUpperCase(), plate: gv('g_plate').toUpperCase(), group: gv('g_group') },
+    pickup: side('p'), ret: side('r'), calc: K, accessories: X, remarks: gv('g_remarks') || null };
+}
+function gTotalUpd(){ $('gTotal').textContent = rm(agrTotal({ charges: gnum('g_charges'), delivery: gnum('g_delivery'), extend: gnum('g_extend'), cdw: gnum('g_cdw'), extra1: gnum('g_x1'), extra2: gnum('g_x2') })); }
+['g_charges','g_delivery','g_extend','g_cdw','g_x1','g_x2'].forEach(i => $(i).addEventListener('input', gTotalUpd));
+function gDaysUpd(){ const s = gv('g_p_date'), e = gv('g_r_date'); if (s && e && e >= s) { const h = (new Date(e + 'T' + (gv('g_r_time') || '10:00')) - new Date(s + 'T' + (gv('g_p_time') || '10:00'))) / 36e5; $('g_days').value = Math.max(1, Math.ceil(h / 24 - 0.001)); } }
+['g_p_date','g_r_date','g_p_time','g_r_time'].forEach(i => $(i).addEventListener('change', () => { if (gEdit?.status !== 'ditandatangan') gDaysUpd(); }));
+$('g_car').addEventListener('change', () => {
+  const c = cars.find(x => x.id === $('g_car').value); if (!c) return;
+  $('g_model').value = `${c.brand} ${c.name}`; $('g_plate').value = c.plate;
+  if (!gv('g_deposit') && c.deposit) $('g_deposit').value = c.deposit;
+  if (!gv('g_p_location') && c.location) $('g_p_location').value = c.location;
+  if (!gv('g_r_location') && c.location) $('g_r_location').value = c.location;
+  if (gv('g_p_mileage') === '' && c.odometer) $('g_p_mileage').value = c.odometer;
+});
+$('gCalc').onclick = () => {
+  const c = cars.find(x => x.id === $('g_car').value); if (!c) return toast('Pilih kereta dahulu');
+  gDaysUpd(); const d = +$('g_days').value || 1, q = quote(c, d, gv('g_p_date'), cfg.long_tiers);
+  $('g_charges').value = q.total; if (!gv('g_deposit') && c.deposit) $('g_deposit').value = c.deposit; gTotalUpd();
+  toast(`Caj sewa ${d} hari: ${rm(q.total)}${q.lp ? ` (selepas diskaun ${q.lp}%)` : ''}`);
+};
+
+function openAgreement(a, prefill){
+  gEdit = a || null; gDocBlobs = {}; Object.values(gDocUrls).forEach(u => u.startsWith('blob:') && URL.revokeObjectURL(u)); gDocUrls = {}; gBooking = prefill?.booking || null;
+  const d = a || Object.assign(agrDefaults(), prefill?.data || {});
+  fillAgreement(d);
+  const signed = a?.status === 'ditandatangan', cancelled = a?.status === 'batal';
+  $('gTitle').textContent = a ? `Perjanjian ${a.ref}` : 'Perjanjian baru';
+  document.querySelectorAll('#gForm .lockable').forEach(f => f.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = signed || cancelled));
+  document.querySelectorAll('#gForm input,#gForm select,#gForm textarea').forEach(x => { if (cancelled) x.disabled = true; });
+  $('gSigned').classList.toggle('hide', !signed && !cancelled);
+  $('gSigned').innerHTML = signed ? `<b>✓ Ditandatangan oleh ${esc(a.signed_name)}</b> pada ${esc(new Date(a.signed_at).toLocaleString('en-GB', { timeZone:'Asia/Kuala_Lumpur' }))}. Butiran pelanggan, kenderaan, ambil dan bayaran dikunci. Bahagian pulang, aksesori dan catatan masih boleh dikemas kini semasa kereta dipulangkan.`
+    : cancelled ? '<b>Perjanjian ini telah dibatalkan.</b>' : '';
+  $('gSigned').classList.toggle('bad', cancelled);
+  ['gPdf','gPdf2','gLink','gCancel'].forEach(i => $(i).classList.toggle('hide', !a || cancelled));
+  $('gLink').classList.toggle('hide', !a || signed || cancelled);
+  $('gSave').classList.toggle('hide', cancelled);
+  $('gErr').textContent = ''; $('gOcrMsg').textContent = '';
+  renderDocSlots(); if (a) loadDocUrls(a);
+  $('gov').classList.remove('hide'); $('gov').querySelector('.modal').scrollTop = 0;
+}
+async function saveAgreement(){
+  if (!$('g_name').value.trim() || !$('g_ic').value.trim() || !$('g_phone').value.trim()) { $('gErr').textContent = 'Isi sekurang-kurangnya nama, no. IC/pasport dan telefon.'; return null; }
+  const o = readAgreement(); $('gErr').textContent = '';
+  const signed = gEdit?.status === 'ditandatangan';
+  const body = signed ? { ret: o.ret, accessories: o.accessories, remarks: o.remarks } : o;
+  $('gSave').disabled = true; $('gSave').textContent = 'Menyimpan…';
+  try {
+    let row = gEdit;
+    if (!row) {
+      const ref = 'A' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
+      const r = await sb.from('agreements').insert({ ...body, ref, booking_id: gBooking?.id || null }).select('*').single();
+      if (r.error) throw r.error; row = r.data;
+    } else {
+      const r = await sb.from('agreements').update(body).eq('id', row.id); if (r.error) throw r.error;
+      Object.assign(row, body);
+    }
+    // muat naik dokumen baharu ke storan peribadi
+    const keys = Object.keys(gDocBlobs);
+    if (keys.length) {
+      $('gSave').textContent = 'Memuat naik dokumen…';
+      let docs = [...(row.docs || [])]; const old = [];
+      for (const k of keys) {
+        const path = `${row.id}/${k}-${Date.now()}.jpg`;
+        const up = await sb.storage.from('agreement-docs').upload(path, gDocBlobs[k], { contentType:'image/jpeg' });
+        if (up.error) throw new Error('Gagal muat naik ' + k + ': ' + up.error.message);
+        docs.filter(d => d.kind === k).forEach(d => old.push(d.path));
+        docs = docs.filter(d => d.kind !== k).concat({ kind: k, path, label: AGR_DOCS.find(x => x[0] === k)[1] });
+      }
+      const r = await sb.from('agreements').update({ docs }).eq('id', row.id); if (r.error) throw r.error;
+      row.docs = docs; gDocBlobs = {}; if (old.length) sb.storage.from('agreement-docs').remove(old);
+    }
+    toast(gEdit ? 'Perjanjian dikemas kini' : `Perjanjian ${row.ref} dicipta`);
+    await loadAgreements(); const fresh = agrs.find(x => x.id === row.id) || row;
+    if (!gEdit) { gEdit = fresh; openAgreement(fresh); } else gEdit = fresh;
+    return fresh;
+  } catch (err) { $('gErr').textContent = 'Gagal simpan: ' + (err.message || err); return null; }
+  finally { $('gSave').disabled = false; $('gSave').textContent = 'Simpan'; }
+}
+$('gSave').onclick = saveAgreement;
+$('gLink').onclick = async () => {
+  const a = await saveAgreement(); if (!a) return;
+  const url = agrLink(a), ph = waIntl(a.customer?.phone);
+  const msg = `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'RAKAS Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
+  try { await navigator.clipboard.writeText(url); } catch (err) {}
+  if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  else prompt('Salin pautan tandatangan:', url);
+  toast('Pautan tandatangan disalin');
+};
+async function agrPdf(withDocs){
+  const a = gEdit; if (!a) return;
+  const btn = withDocs ? $('gPdf') : $('gPdf2'), lbl = btn.textContent; btn.disabled = true; btn.textContent = 'Menjana PDF…';
+  try {
+    const { data: full, error } = await sb.from('agreements').select('*').eq('id', a.id).single(); if (error) throw error;
+    const docs = [];
+    if (withDocs) for (const d of (full.docs || [])) {
+      const { data } = await sb.storage.from('agreement-docs').download(d.path);
+      if (data) docs.push({ label: d.label, bytes: new Uint8Array(await data.arrayBuffer()), type: data.type || 'image/jpeg' });
+    }
+    const bytes = await buildAgreementPdf(full, { docs });
+    savePdf(bytes, `Perjanjian ${full.ref} ${(full.customer?.name || '').slice(0, 40)}${withDocs ? ' (staf)' : ''}.pdf`.replace(/[^\w .()-]/g, ''));
+  } catch (err) { toast('Gagal jana PDF: ' + (err.message || err)); }
+  finally { btn.disabled = false; btn.textContent = lbl; }
+}
+$('gPdf').onclick = () => agrPdf(true);
+$('gPdf2').onclick = () => agrPdf(false);
+$('gCancel').onclick = () => { const a = gEdit; if (a) confirmDel(`Batalkan perjanjian ${a.ref}? Pautan tandatangan tidak lagi boleh dibuka.`, async () => {
+  const { error } = await sb.from('agreements').update({ status:'batal' }).eq('id', a.id); if (error) throw error;
+  $('gov').classList.add('hide'); await loadAgreements(); return 'Perjanjian dibatalkan'; }); };
+// Dari kad tempahan → perjanjian (isi automatik)
+function agreementFromBooking(b){
+  const ex = agrs.find(a => a.booking_id === b.id && a.status !== 'batal'); if (ex) { location.hash = 'perjanjian'; return openAgreement(ex); }
+  const c = cars.find(x => x.id === b.car_id), d = b.delivery, adds = Array.isArray(b.addons) ? b.addons : [];
+  const data = { car_id: b.car_id || null, customer: { name: (b.customer || '').toUpperCase(), phone: b.phone || '', country:'Malaysia' },
+    vehicle: c ? { model: `${c.brand} ${c.name}`, plate: c.plate, group:'' } : { model: b.car_label || '' },
+    pickup: { location: d?.address || c?.location || '', date: b.start_date || '', time: b.start_time || '', mileage: c?.odometer ?? '', fuel:'' },
+    ret: { location: d?.return ? d.address || '' : c?.location || '', date: b.end_date || '', time: b.end_time || '' },
+    calc: { days: b.days ?? '', charges: r2((+b.rent_total || 0) - (+b.long_discount || 0)), delivery: +b.delivery_fee || '', deposit: b.deposit ?? '',
+      extra1_label: adds.length ? 'Add-on: ' + adds.map(x => x.name).join(', ').slice(0, 30) : '', extra1: adds.length ? +b.addons_total : '' } };
+  location.hash = 'perjanjian'; openAgreement(null, { data, booking: b });
+}
 
 /* ---------- Staf (pemilik sahaja) ---------- */
 async function loadStaff(){
