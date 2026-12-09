@@ -1,6 +1,6 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
-let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null;
+let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null, affs = [], affPts = [], affOpen = null;
 const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords'];
 const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
@@ -44,7 +44,7 @@ async function boot(){
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff()]);
 }
 function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
@@ -94,7 +94,7 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet'}; if (isOwner) P.staf = 'pStaf';
+  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', affiliate:'pAff'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'kereta';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -345,7 +345,7 @@ function renderJualan(){
   const by = {}; r.forEach(s => { const x = by[s.car_id||s.car_label] = by[s.car_id||s.car_label] || {l:s.car_label, v:0, n:0}; x.v += +s.total||0; x.n++; });
   const arr = Object.values(by).sort((a,b) => b.v - a.v), mx = arr[0]?.v || 1;
   $('jBars').innerHTML = arr.length ? arr.map(x => `<div class="brow"><span>${esc(x.l)}</span><div class="btrack"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><b>${esc(rm(x.v))} · ${x.n}×</b></div>`).join('') : '<p class="small">Tiada sewaan bulan ini.</p>';
-  $('jBody').innerHTML = r.length ? r.map(s => `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(s.car_label)}</td><td>${esc(s.customer)}${s.phone ? `<br><span class="small">${esc(s.phone)}</span>` : ''}</td><td class="num">${esc(s.days)}</td><td class="num"><b>${esc(Number(s.total||0).toFixed(2))}</b></td>
+  $('jBody').innerHTML = r.length ? r.map(s => `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(s.car_label)}</td><td>${esc(s.customer)}${s.phone ? `<br><span class="small">${esc(s.phone)}</span>` : ''}${s.referral_code ? `<br><span class="small">Rujukan: ${esc(s.referral_code)}</span>` : ''}${s.points_redeemed ? `<br><span class="small">Tebus ${esc(s.points_redeemed)} mata</span>` : ''}</td><td class="num">${esc(s.days)}</td><td class="num"><b>${esc(Number(s.total||0).toFixed(2))}</b></td>
     <td><select data-pay="${esc(s.id)}" aria-label="Status bayaran">${PAY.map(p => `<option${s.payment===p?' selected':''}>${p}</option>`).join('')}</select></td>
     <td><div class="acts"><button class="del" data-sdl="${esc(s.id)}">Padam</button></div></td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">Tiada rekod untuk bulan ini. Tekan “Rekod sewaan”.</td></tr>`;
@@ -355,11 +355,20 @@ function calcSale(){
   const st = $('jStart').value, en = $('jEnd').value, rate = +$('jRate').value||0, ex = +$('jExtra').value||0, di = +$('jDisc').value||0;
   if (!st || !en) { $('jTotal').textContent = 'Pilih tarikh untuk kira jumlah'; return null; }
   if (en < st) { $('jTotal').textContent = 'Tarikh pulang mesti selepas tarikh ambil'; return null; }
-  const d = nDays(st, en), t = d*rate + ex - di;
-  $('jTotal').textContent = `${d} hari × ${rm(rate)}${ex ? ' + '+rm(ex) : ''}${di ? ' − '+rm(di) : ''} = ${rm(t)}`;
-  return {d, t, rate, ex, di};
+  const pts = Math.max(0, Math.floor(+$('jRedeemPts').value || 0)), ptsRm = r2(pts / (+cfg.aff_points_per_rm1 || 100));
+  const d = nDays(st, en), t = r2(d*rate + ex - di - ptsRm);
+  $('jTotal').textContent = `${d} hari × ${rm(rate)}${ex ? ' + '+rm(ex) : ''}${di ? ' − '+rm(di) : ''}${ptsRm ? ` − ${rm(ptsRm)} (${pts} mata)` : ''} = ${rm(t)}`;
+  return {d, t, rate, ex, di, pts};
 }
 $('sfForm').addEventListener('input', calcSale);
+function affByCode(code){ return affs.find(a => a.code === String(code || '').trim().toUpperCase()); }
+function affBal(id){ return affPts.filter(p => p.affiliate_id === id).reduce((s, p) => s + p.points, 0); }
+function salePtsInfo(){
+  const r = affByCode($('jRef').value), x = affByCode($('jRedeemCode').value), per = +cfg.aff_points_per_rm1 || 100;
+  $('jRefInfo').textContent = $('jRef').value.trim() ? (r ? `✓ ${r.name} akan dapat mata` : '✗ Kod rujukan tidak wujud') : '';
+  $('jPtsInfo').textContent = $('jRedeemCode').value.trim() ? (x ? `${x.name}: baki ${affBal(x.id)} mata (${rm(affBal(x.id) / per)}). ${per} mata = RM1.` : 'Kod pelanggan tidak wujud') : '';
+}
+['jRef','jRedeemCode','jRedeemPts'].forEach(i => $(i).addEventListener('input', () => { salePtsInfo(); calcSale(); }));
 function autoSale(){
   const c = cars.find(x => x.id === $('jCar').value); if (!c) return calcSale();
   const st = $('jStart').value, en = $('jEnd').value, d = st && en && en >= st ? nDays(st, en) : 1;
@@ -371,19 +380,21 @@ function autoSale(){
 ['jCar','jStart','jEnd'].forEach(i => $(i).addEventListener('change', autoSale));
 $('jAdd').onclick = () => {
   if (!cars.length) return toast('Tambah kereta dahulu');
-  $('sfForm').reset(); renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
+  $('sfForm').reset(); $('jRefInfo').textContent = ''; $('jPtsInfo').textContent = ''; renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
   autoSale();
   $('sov').classList.remove('hide'); $('jCust').focus();
 };
 $('jSave').onclick = async () => {
   if (!$('sfForm').reportValidity()) return; const k = calcSale(); if (!k) return;
   const c = cars.find(x => x.id === $('jCar').value); if (!c) return;
-  const o = {car_id:c.id, car_label:carLbl(c), customer:$('jCust').value.trim(), phone:$('jPhone').value.trim(), start_date:$('jStart').value, end_date:$('jEnd').value,
+  const refC = $('jRef').value.trim().toUpperCase(), redC = $('jRedeemCode').value.trim().toUpperCase();
+  if (k.pts && !redC) return toast('Isi kod pelanggan untuk tebus mata');
+  const o = {referral_code: refC || null, redeem_code: k.pts ? redC : null, points_redeemed: k.pts || 0, car_id:c.id, car_label:carLbl(c), customer:$('jCust').value.trim(), phone:$('jPhone').value.trim(), start_date:$('jStart').value, end_date:$('jEnd').value,
     days:k.d, rate:k.rate, extra:k.ex, discount:k.di, total:k.t, payment:$('jPay').value, method:$('jMethod').value, notes:$('jNotes').value.trim()};
   const { error } = await sb.from('sales').insert(o);
   if (error) return toast('Gagal simpan: ' + error.message);
   if ($('jMark').checked && o.end_date >= today()) await sb.from('cars').update({status:'disewa', available_from:o.end_date}).eq('id', c.id);
-  $('sov').classList.add('hide'); toast('Sewaan direkod: ' + rm(o.total)); loadSales(); loadCars();
+  $('sov').classList.add('hide'); toast('Sewaan direkod: ' + rm(o.total)); loadSales(); loadCars(); loadAff();
 };
 $('jBody').addEventListener('change', async e => {
   const s = e.target.closest('[data-pay]'); if (!s) return;
@@ -392,7 +403,7 @@ $('jBody').addEventListener('change', async e => {
 });
 $('jBody').addEventListener('click', e => {
   const b = e.target.closest('[data-sdl]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.sdl);
-  if (s) confirmDel(`Rekod sewaan ${s.customer} (${s.car_label}, ${rm(s.total)}) akan dipadam.`, async () => { await del('sales', s.id); loadSales(); });
+  if (s) confirmDel(`Rekod sewaan ${s.customer} (${s.car_label}, ${rm(s.total)}) akan dipadam.`, async () => { await del('sales', s.id); loadSales(); loadAff(); });
 });
 $('jCsv').onclick = () => {
   const mo = $('jMonth').value;
@@ -532,6 +543,43 @@ $('flCsv').onclick = () => {
   download(`bayaran-rakan-${mo}.csv`, [['Bulan','Rakan','Telefon','Bank','No. akaun','Bahagian %','Bil. kereta','Hasil (RM)','Bayaran (RM)'],
     ...payouts().map(x => [mo, x.w.name, x.w.phone, x.w.bank_name, x.w.bank_account, x.w.share_percent, x.n, x.rev.toFixed(2), x.pay.toFixed(2)])]);
 };
+
+/* ---------- Affiliate ---------- */
+async function loadAff(){
+  const [a, p] = await Promise.all([sb.from('affiliates').select('*').order('created_at', {ascending:false}), sb.from('affiliate_points').select('*').order('created_at', {ascending:false})]);
+  affs = a.data || []; affPts = p.data || []; renderAff(); salePtsInfo();
+}
+function renderAff(){
+  const per = +cfg.aff_points_per_rm1 || 100, q = $('afQ').value.trim().toLowerCase();
+  const out = affPts.reduce((s, p) => s + p.points, 0), earned = affPts.filter(p => p.points > 0).reduce((s, p) => s + p.points, 0), redeemed = Math.abs(affPts.filter(p => p.kind === 'tebus').reduce((s, p) => s + p.points, 0));
+  $('afStats').innerHTML = `<div class="stat"><b>${affs.length}</b>Ahli</div><div class="stat g"><b>${earned.toLocaleString('en-MY')}</b>Mata diberi</div><div class="stat y"><b>${redeemed.toLocaleString('en-MY')}</b>Mata ditebus</div><div class="stat r"><b>${esc(rm(out / per))}</b>Nilai baki (${out.toLocaleString('en-MY')} mata)</div>`;
+  const r = affs.filter(a => !q || (a.code + ' ' + a.name + ' ' + a.phone).toLowerCase().includes(q));
+  $('afBody').innerHTML = r.length ? r.map(a => { const b = affBal(a.id); return `<tr><td><b>${esc(a.name)}</b></td><td><b>${esc(a.code)}</b></td><td><a href="https://wa.me/${esc(a.phone)}" target="_blank" rel="noopener">+${esc(a.phone)}</a></td><td class="num"><b>${b.toLocaleString('en-MY')}</b></td><td class="num">${esc(rm(b / per))}</td><td>${esc(fmtD(String(a.created_at).slice(0,10)))}</td><td><div class="acts"><button data-aff="${esc(a.id)}">Sejarah / laras</button></div></td></tr>`; }).join('')
+    : `<tr><td colspan="7" class="empty">Belum ada ahli. Kongsi halaman rujukan.html kepada pelanggan.</td></tr>`;
+  $('afPer').value = cfg.aff_points_per_rm ?? 1; $('afRed').value = cfg.aff_points_per_rm1 ?? 100; $('afOn').checked = cfg.aff_enabled !== false;
+  $('afForm').querySelectorAll('input,button').forEach(el => el.disabled = !isOwner); $('afLock').classList.toggle('hide', isOwner); $('afForm').classList.toggle('locked', !isOwner);
+}
+$('afQ').addEventListener('input', renderAff);
+$('afBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-aff]'); if (!b) return;
+  const a = affs.find(x => x.id === b.dataset.aff); if (!a) return; affOpen = a;
+  const K = { rujukan:'Rujukan', tebus:'Tebus', manual:'Pelarasan' }, L = affPts.filter(p => p.affiliate_id === a.id);
+  $('aTitle').textContent = `${a.name} · ${a.code} · baki ${affBal(a.id)} mata`;
+  $('aHist').innerHTML = L.length ? `<table><thead><tr><th>Tarikh</th><th>Jenis</th><th>Butiran</th><th class="num">Mata</th></tr></thead><tbody>${L.map(p => `<tr><td>${esc(fmtD(String(p.created_at).slice(0,10)))}</td><td>${esc(K[p.kind] || p.kind)}</td><td>${esc(p.note || '')}</td><td class="num"><b style="color:${p.points >= 0 ? 'var(--ok)' : 'var(--brand)'}">${p.points >= 0 ? '+' : ''}${esc(p.points)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="empty">Belum ada mata.</p>';
+  $('aPts').value = ''; $('aNote').value = ''; $('aov').classList.remove('hide');
+});
+$('aSave').onclick = async () => {
+  const pts = Math.trunc(+$('aPts').value || 0); if (!pts || !affOpen) return toast('Isi bilangan mata (+ atau −)');
+  if (pts < 0 && affBal(affOpen.id) + pts < 0) return toast('Baki tidak mencukupi');
+  const { error } = await sb.from('affiliate_points').insert({ affiliate_id: affOpen.id, points: pts, kind: 'manual', note: $('aNote').value.trim() || 'Pelarasan staf' });
+  if (error) return toast('Gagal: ' + error.message);
+  $('aov').classList.add('hide'); toast('Mata dikemas kini'); loadAff();
+};
+$('afForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!isOwner) return;
+  const { error } = await sb.from('settings').update({ aff_points_per_rm: +$('afPer').value || 0, aff_points_per_rm1: Math.max(1, Math.trunc(+$('afRed').value || 100)), aff_enabled: $('afOn').checked }).eq('id', 1);
+  toast(error ? 'Gagal simpan' : 'Tetapan mata disimpan'); if (!error) { await loadSettings(); renderAff(); }
+});
 
 /* ---------- Staf (pemilik sahaja) ---------- */
 async function loadStaff(){

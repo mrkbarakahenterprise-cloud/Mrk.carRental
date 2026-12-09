@@ -312,3 +312,9 @@ alter table public.settings
   add column if not exists delivery_rate numeric(6,2) not null default 1 check (delivery_rate >= 0),
   add column if not exists delivery_min numeric(8,2) not null default 0 check (delivery_min >= 0);
 alter table public.cars add column if not exists base_coords text check (base_coords is null or char_length(base_coords) <= 60);
+
+-- ---------- Program rujukan / affiliate (lihat migrasi "affiliate_points") ----------
+-- Jadual: affiliates, affiliate_points (lejar). sales: referral_code, redeem_code, points_redeemed.
+-- settings: aff_enabled, aff_points_per_rm (mata per RM1 sewaan rakan), aff_points_per_rm1 (mata = RM1, lalai 100).
+-- RPC awam: affiliate_join(nama, telefon), affiliate_check(kod, telefon), affiliate_valid(kod).
+-- Pencetus sales_affiliate_sync: kredit mata rujukan (bukan rujuk diri sendiri) & tolak mata tebusan (semak baki).

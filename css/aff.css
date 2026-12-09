@@ -1,0 +1,23 @@
+/* RAKAS Car Rental — Program Rujukan */
+.aff-rate{text-align:center;display:grid;gap:6px}
+.aff-rate .big{font-size:34px;font-weight:800;color:#fff}.aff-rate .big b{color:#f1d68b}
+.aff-rate .rm{color:#6fe0a8}
+.aff-rate .eq{color:#8b909c;font-size:22px;font-weight:800}
+.aff-rate .fl-row{margin-top:8px}
+.aff-card{margin-top:18px;border:1px solid var(--line);border-top:4px solid #c9a55a;border-radius:20px;padding:22px;background:var(--card);display:grid;gap:10px}
+.aff-code{font-size:clamp(34px,8vw,48px);font-weight:800;letter-spacing:.08em;color:var(--brand)}
+.aff-link{display:grid;grid-template-columns:1fr auto;gap:8px}
+.aff-link input{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft);color:var(--ink);font-size:14px;width:100%}
+.aff-acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn-wa-share{background:#25d366;color:#06381c}
+.btn-wa-share .ico{width:22px;height:22px}
+.btn-dark{background:var(--ink);color:var(--bg);min-height:48px}
+.bal-top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.bal-num{font-size:44px;font-weight:800;line-height:1}
+.bal-rm{font-size:18px;font-weight:700;color:var(--ok)}
+.bal-list{list-style:none;margin:6px 0 0;padding:0;display:grid}
+.bal-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.bal-list li:last-child{border-bottom:0}
+.bal-list .p{font-weight:800;white-space:nowrap}.bal-list .p.pos{color:var(--ok)}.bal-list .p.neg{color:var(--brand)}
+.caps{text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:70}

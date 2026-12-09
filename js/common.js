@@ -164,3 +164,27 @@ async function routeKm(a, b){
   } catch (e) {}
   return { km: haversineKm(a, b) * 1.3, min: null, approx: true };
 }
+
+// ---------- Program rujukan (affiliate) ----------
+const LS = { get(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v){ try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+const siteBase = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const myCode = () => LS.get('rakas-mycode');
+const refCode = () => { const r = LS.get('rakas-ref'); return r && r !== myCode() ? r : ''; };
+function shareUrl(params){
+  const u = new URL(siteBase() + 'index.html');
+  Object.entries(params || {}).forEach(([k, v]) => v && u.searchParams.set(k, v));
+  if (myCode()) u.searchParams.set('ref', myCode());
+  return u.toString();
+}
+async function shareLink(url, title, text){
+  try { if (navigator.share) { await navigator.share({ title, text, url }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  try { await navigator.clipboard.writeText(url); return 'copied'; } catch (e) { return 'fail'; }
+}
+// simpan ?ref=KOD dari pautan (30 hari)
+(function(){
+  try {
+    const r = (new URLSearchParams(location.search).get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (r && r !== myCode()) { LS.set('rakas-ref', r); LS.set('rakas-ref-at', String(Date.now())); }
+    const at = +LS.get('rakas-ref-at'); if (at && Date.now() - at > 30 * 864e5) { LS.set('rakas-ref', ''); LS.set('rakas-ref-at', ''); }
+  } catch (e) {}
+})();

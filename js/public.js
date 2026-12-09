@@ -95,7 +95,7 @@ function render(){
         ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(+c.promo_percent)}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
           <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari: ${esc(rm(q.total))}${q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
-          ${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<span class="btn btn-pri off">Penuh</span>`) : ''}
+          <div class="ft-acts"><button type="button" class="btn-share" data-share="${esc(c.id)}" aria-label="Kongsi ${esc(c.brand + ' ' + c.name)}" title="Kongsi">${icon('i-share')}</button>${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<span class="btn btn-pri off">Penuh</span>`) : ''}</div>
         </div>
       </div></article>`;
   }).join('') : `<div class="empty">Tiada kereta sepadan. Cuba tukar tarikh, cawangan atau kategori.</div>`;
@@ -171,7 +171,9 @@ function bkRender(){
     q.lp ? `Diskaun sewa panjang ${q.lp}%: -${rm(q.ld)}` : null,
     ...adds.map(x => `Add-on ${x.a.name}: ${rm(x.cost)}`),
     dl ? `Penghantaran: ${dl.kmBill} km × ${rm(dl.rate)}${dl.legs === 2 ? ' × 2 hala' : ''} = ${rm(dl.fee)}` : null,
-    `Jumlah anggaran: ${rm(total)}`, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
+    `Jumlah anggaran: ${rm(total)}`,
+    refCode() ? `Kod rujukan: ${refCode()}` : null,
+    $('bkRedeem').checked ? `Ingin tebus mata RAKAS (kod ${($('bkRedeemCode').value || '').trim().toUpperCase() || 'akan dimaklumkan'})` : null, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
   $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
   $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'RAKAS Car Rental'}.`;
 }
@@ -190,6 +192,9 @@ function openBooking(id){
   $('dPickupTxt').textContent = c.location ? `Ambil di ${c.location}.` : '';
   if (canDeliver) { const rate = +cfg.delivery_rate || 0; $('dPickupTxt').textContent += ` Penghantaran: ${rm(rate)}/km ikut jarak jalan raya dari base kami${+cfg.delivery_min ? `, minimum ${rm(cfg.delivery_min)}` : ''}.`; }
   dest = null; route = null; $('dRes').innerHTML = ''; $('dInfo').innerHTML = ''; $('dReturn').checked = false;
+  const rc = refCode(); $('bkRef').classList.toggle('hide', !rc); $('bkRef').textContent = rc ? `Kod rujukan ${rc} akan disertakan.` : '';
+  $('bkRedeem').checked = false; $('bkRedeemBox').classList.add('hide'); $('bkRedeemCode').value = myCode();
+  $('bkPts').classList.toggle('hide', cfg.aff_enabled === false);
   bkRender(); $('bkOv').classList.remove('hide'); document.body.style.overflow = 'hidden';
   setTimeout(() => $('bkOv').querySelector('.bk').focus?.(), 0);
 }
@@ -201,6 +206,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && bkCar) clo
 $('bkAddons').addEventListener('change', bkRender);
 document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', () => { $('dBox').classList.toggle('hide', dMode() !== 'deliver'); if (dMode() === 'deliver') $('dAddr').focus(); bkRender(); }));
 $('dReturn').addEventListener('change', bkRender);
+$('bkRedeem').addEventListener('change', () => { $('bkRedeemBox').classList.toggle('hide', !$('bkRedeem').checked); bkRender(); });
+$('bkRedeemCode').addEventListener('input', bkRender);
 $('dNote').addEventListener('input', bkRender);
 async function findAddr(){
   const q = $('dAddr').value.trim(); if (q.length < 3) { $('dRes').innerHTML = '<p class="small">Taip sekurang-kurangnya 3 huruf.</p>'; return; }
@@ -219,10 +226,33 @@ $('dGps').addEventListener('click', () => {
     () => { $('dRes').innerHTML = '<p class="small">Tidak dapat lokasi. Benarkan akses lokasi, atau taip alamat.</p>'; }, { enableHighAccuracy: true, timeout: 12000 });
 });
 
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-share]'); if (!b) return;
+  const c = cars.find(x => x.id === b.dataset.share); if (!c) return;
+  const url = shareUrl({ car: c.id });
+  const r = await shareLink(url, `${c.brand} ${c.name} — ${cfg.name || 'RAKAS Car Rental'}`, `Sewa ${c.brand} ${c.name} dari ${rm(priceOn(c))}/hari di ${cfg.name || 'RAKAS Car Rental'}`);
+  if (r === 'copied') toast(myCode() ? 'Pautan (dengan kod rujukan anda) disalin' : 'Pautan disalin. Daftar Program Rujukan untuk dapat mata!');
+  else if (r === 'fail') prompt('Salin pautan ini:', url);
+});
+let openedFromLink = false;
+function openFromLink(){
+  if (openedFromLink) return;
+  const id = new URLSearchParams(location.search).get('car'); if (!id) return;
+  const c = cars.find(x => x.id === id); if (!c) return;
+  openedFromLink = true; openBooking(id);
+}
+async function showRefBar(){
+  const r = refCode(); if (!r || !sb) return;
+  const { data } = await sb.rpc('affiliate_valid', { p_code: r });
+  if (!data) { LS.set('rakas-ref', ''); return; }
+  $('refBar').innerHTML = `${icon('i-share')} Anda dirujuk oleh <b>${esc(data)}</b>. Kod <b>${esc(r)}</b> akan disertakan dalam tempahan anda.`;
+  $('refBar').classList.remove('hide');
+}
+
 async function loadCars(){
   const { data, error } = await sb.from('cars').select('*');
   if (error) { $('count').textContent = 'Tidak dapat memuatkan senarai kereta.'; return; }
-  cars = data; loaded = true; render();
+  cars = data; loaded = true; render(); openFromLink();
 }
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id', 1).maybeSingle();
@@ -230,7 +260,7 @@ async function loadSettings(){
 }
 
 if (sb) {
-  loadSettings(); loadCars();
+  loadSettings(); loadCars(); showRefBar();
   sb.channel('cars-public').on('postgres_changes', {event:'*', schema:'public', table:'cars'}, loadCars).subscribe();
 } else {
   $('count').textContent = 'Senarai kereta belum disambung.';
