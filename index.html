@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612092252">
+<link rel="stylesheet" href="css/site.css?v=202612092257">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -142,11 +142,26 @@
   <div class="bot"><span>© <span id="yr"></span> <span class="bName">RAKAS Car Rental</span></span><a href="admin.html" style="display:inline;padding:0">Log masuk staf</a></div>
 </div></footer>
 
+
+<!-- Borang tempahan -->
+<div class="bk-ov hide" id="bkOv"><div class="bk" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+  <button type="button" class="bk-x" data-bkclose aria-label="Tutup">×</button>
+  <div class="bk-head"><div class="bk-ph" id="bkPh"></div><div><div class="eyebrow">Tempahan</div><h3 id="bkTitle"></h3><div class="sub" id="bkSub"></div></div></div>
+  <div class="bk-dates">
+    <div class="fld"><label for="kStart">Tarikh &amp; masa ambil</label><div class="dt"><input id="kStart" type="date"><select id="kStartT" aria-label="Masa ambil"></select></div></div>
+    <div class="fld"><label for="kEnd">Tarikh &amp; masa pulang</label><div class="dt"><input id="kEnd" type="date"><select id="kEndT" aria-label="Masa pulang"></select></div></div>
+  </div>
+  <div id="bkAddons"></div>
+  <div class="bk-sum" id="bkSum"></div>
+  <a class="btn btn-pri bk-go" id="bkGo" target="_blank" rel="noopener"><svg class="ico"><use href="#i-wa"/></svg> Hantar tempahan ke WhatsApp</a>
+  <p class="bk-note" id="bkNote"></p>
+</div></div>
+
 <a class="fab waLink hide" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092252"></script>
-<script src="js/common.js?v=202612092252"></script>
-<script src="js/public.js?v=202612092252"></script>
+<script src="js/config.js?v=202612092257"></script>
+<script src="js/common.js?v=202612092257"></script>
+<script src="js/public.js?v=202612092257"></script>
 </body>
 </html>

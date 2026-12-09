@@ -7,6 +7,27 @@ const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start
 
 configNotice();
 $('f_category').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+function renderAddonRows(list){
+  const L = Array.isArray(list) ? list : [];
+  const rows = ADDON_PRESETS.map(n => { const a = L.find(x => x.name === n); return { name:n, preset:true, on:!!a, price:a ? a.price : '', per:a ? a.per : (n.includes('Touch') ? 'sewa' : 'hari') }; });
+  L.filter(a => !ADDON_PRESETS.includes(a.name)).forEach(a => rows.push({ name:a.name, preset:false, on:true, price:a.price, per:a.per }));
+  while (rows.filter(r => !r.preset).length < 2) rows.push({ name:'', preset:false, on:false, price:'', per:'sewa' });
+  $('addonRows').innerHTML = rows.map((r, i) => `<div class="addon-row">
+    <label class="ad-on"><input type="checkbox" ${r.on ? 'checked' : ''} aria-label="Aktifkan add-on"> ${r.preset ? `<span class="ad-name">${esc(r.name)}</span><input type="hidden" class="ad-n" value="${esc(r.name)}">` : `<input class="ad-n" placeholder="Add-on lain (cth: GPS)" value="${esc(r.name)}" maxlength="40">`}</label>
+    <div class="ad-price"><span>RM</span><input type="number" class="ad-p" min="0" step="1" value="${esc(r.price)}" placeholder="0" aria-label="Harga"></div>
+    <select class="ad-per" aria-label="Cara caj"><option value="hari" ${r.per === 'hari' ? 'selected' : ''}>sehari</option><option value="sewa" ${r.per === 'sewa' ? 'selected' : ''}>sekali sewa</option></select>
+  </div>`).join('');
+}
+$('addonRows').addEventListener('input', e => {
+  const row = e.target.closest('.addon-row'); if (!row) return;
+  if (e.target.matches('.ad-p, input.ad-n:not([type=hidden])') && e.target.value) row.querySelector('.ad-on input[type=checkbox]').checked = true;
+});
+function readAddons(){
+  return [...document.querySelectorAll('#addonRows .addon-row')].map(r => ({
+    on: r.querySelector('.ad-on input[type=checkbox]').checked, name: r.querySelector('.ad-n').value.trim(),
+    price: Number(r.querySelector('.ad-p').value || 0), per: r.querySelector('.ad-per').value
+  })).filter(a => a.on && a.name).map(({ name, price, per }) => ({ name, price, per }));
+}
 $('featGrid').innerHTML = FEATURES.map((f, i) => `<label class="feat"><input type="checkbox" value="${esc(f)}" id="ft${i}"><span>${esc(f)}</span></label>`).join('');
 $('jMonth').value = today().slice(0,7);
 
@@ -223,6 +244,7 @@ function openCar(c, prefill){
   if (prefill) $('mTitle').textContent = 'Terima kereta rakan armada';
   renderSelects(); CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
   imgBlob = null; imgOrig = null; imgAiRes = null; imgOld = d.image_url || ''; showImg(imgOld);
+  renderAddonRows(d.addons);
   const fl = featList(d); document.querySelectorAll('#featGrid input').forEach(x => x.checked = fl.includes(x.value)); $('featOther').value = fl.filter(f => !FEATURES.includes(f)).join(', ');
   aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
   $('ov').classList.remove('hide'); $('f_brand').focus();
@@ -244,6 +266,8 @@ $('mSave').onclick = async () => {
   if (!o.promo_percent) { o.promo_percent = null; }
   o.owner_id = o.owner_id || null;
   o.booking_wa = o.booking_wa || null;
+  o.addons = readAddons();
+  if (o.addons.some(a => !(a.price >= 0))) return toast('Harga add-on tidak sah');
   o.features = [...[...document.querySelectorAll('#featGrid input:checked')].map(x => x.value), ...$('featOther').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12)];
   $('mSave').disabled = true;
   try {

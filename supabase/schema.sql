@@ -300,3 +300,7 @@ create or replace function public.cars_upper() returns trigger language plpgsql 
 begin new.brand := upper(new.brand); new.name := upper(new.name); new.plate := upper(new.plate); return new; end $$;
 drop trigger if exists cars_upper on public.cars;
 create trigger cars_upper before insert or update on public.cars for each row execute function public.cars_upper();
+
+-- ---------- Add-on setiap kereta: [{"name":"Car seat (bayi)","price":15,"per":"hari"|"sewa"}] ----------
+alter table public.cars add column if not exists addons jsonb not null default '[]'::jsonb
+  check (jsonb_typeof(addons) = 'array' and jsonb_array_length(addons) <= 12);

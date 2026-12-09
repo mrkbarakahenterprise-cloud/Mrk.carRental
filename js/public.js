@@ -82,12 +82,7 @@ function render(){
     const badge = ok ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${esc(ST[c.status] || c.status)}${c.available_from ? ' · ada ' + esc(fmtD(c.available_from)) : ''}</span>`;
     const q = quote(c, days || 1, st, cfg.long_tiers);
-    const ownWa = waIntl(c.booking_wa), wa = ownWa || coWa;
-    const msg = encodeURIComponent((ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'RAKAS Car Rental'}. Saya nak tempah ${c.brand} ${c.name} (${c.plate})` : `Salam ${cfg.name || ''}, saya nak tempah ${c.brand} ${c.name} (${c.plate})`)
-      + (st ? `\nAmbil: ${fmtD(st)}, ${t12(tS)}` : '') + (en ? `\nPulang: ${fmtD(en)}, ${t12(tE)}` : '')
-      + (q.promo ? `\nHarga promosi${c.promo_label ? ' ' + c.promo_label : ''} (-${+c.promo_percent}%): ${rm(q.rate)}/hari` : '')
-      + (days ? `\nAnggaran: ${days} hari × ${rm(q.rate)} = ${rm(q.sub)}` + (q.lp ? `\nDiskaun sewa panjang ${q.lp}%: -${rm(q.ld)}\nJumlah: ${rm(q.total)}` : '') : '')
-      + (c.location ? `\nCawangan: ${c.location}` : '') + `\nMasih ada?`);
+    const wa = waIntl(c.booking_wa) || coWa;
     const pic = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="${esc(c.brand + ' ' + c.name)}" loading="lazy">` : carSvg(c.category, c.color);
     return `<article class="car">
       <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${q.promo ? `<span class="promo-tag">PROMO -${esc(+c.promo_percent)}%</span>` : ''}</div>
@@ -95,11 +90,12 @@ function render(){
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
         ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 5 ? `<li class="more" title="${esc(featList(c).slice(5).join(', '))}">+${featList(c).length - 5} lagi</li>` : ''}</ul>` : ''}
+        ${addonList(c).length ? `<div class="addon-line">+ Add-on: ${addonList(c).map(a => esc(a.name)).join(', ')}</div>` : ''}
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
         ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(+c.promo_percent)}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
           <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari: ${esc(rm(q.total))}${q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
-          ${wa ? `<a class="btn btn-pri${ok ? '' : ' off'}" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">${ok ? 'Tempah' : 'Penuh'}</a>` : ''}
+          ${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<span class="btn btn-pri off">Penuh</span>`) : ''}
         </div>
       </div></article>`;
   }).join('') : `<div class="empty">Tiada kereta sepadan. Cuba tukar tarikh, cawangan atau kategori.</div>`;
@@ -120,6 +116,62 @@ $('locs').addEventListener('click', e => {
   const b = e.target.closest('[data-loc]'); if (!b) return;
   $('bLoc').value = $('bLoc').value === b.dataset.loc ? '' : b.dataset.loc; render(); $('kereta').scrollIntoView();
 });
+
+/* ---------- Borang tempahan ---------- */
+let bkCar = null;
+['kStartT','kEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); });
+$('kStart').min = today(); $('kEnd').min = today();
+function bkDays(){
+  const st = $('kStart').value, en = $('kEnd').value;
+  if (!st || !en) return { days:0, st, en, bad:false };
+  const hrs = (new Date(en + 'T' + $('kEndT').value) - new Date(st + 'T' + $('kStartT').value)) / 36e5;
+  return { days: hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0, st, en, bad: hrs <= 0 };
+}
+function bkRender(){
+  const c = bkCar; if (!c) return;
+  const { days, st, en, bad } = bkDays(), d = days || 1;
+  const q = quote(c, d, st, cfg.long_tiers);
+  const picked = [...document.querySelectorAll('#bkAddons input:checked')].map(x => addonList(c)[+x.value]).filter(Boolean);
+  const adds = picked.map(a => ({ a, cost: addonCost(a, d) }));
+  const total = r2(q.total + adds.reduce((s, x) => s + x.cost, 0));
+  const line = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
+  $('bkSum').innerHTML = (days ? '' : `<p class="bk-warn">${bad ? 'Masa pulang mesti selepas masa ambil.' : 'Pilih tarikh ambil dan pulang untuk jumlah yang tepat. Anggaran di bawah untuk 1 hari.'}</p>`)
+    + line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub)))
+    + (q.lp ? line(`Diskaun sewa panjang ${q.lp}%`, '-' + esc(rm(q.ld)), 'disc') : '')
+    + adds.map(x => line(esc(x.a.name) + (x.a.per === 'hari' ? ` (${esc(rm(x.a.price))} × ${d} hari)` : ''), esc(rm(x.cost)))).join('')
+    + line('Jumlah', esc(rm(total)), 'tot')
+    + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
+  const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
+  const L = [ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'RAKAS Car Rental'}. Saya nak tempah:` : `Salam ${cfg.name || ''}, saya nak tempah:`,
+    `${c.brand} ${c.name} (${c.plate})`,
+    st ? `Ambil: ${fmtD(st)}, ${t12($('kStartT').value)}` : 'Ambil: (belum ditetapkan)',
+    en ? `Pulang: ${fmtD(en)}, ${t12($('kEndT').value)}` : 'Pulang: (belum ditetapkan)',
+    c.location ? `Cawangan: ${c.location}` : null,
+    '', `Sewa: ${d} hari × ${rm(q.rate)}${q.promo ? ` (promo -${+c.promo_percent}%)` : ''} = ${rm(q.sub)}`,
+    q.lp ? `Diskaun sewa panjang ${q.lp}%: -${rm(q.ld)}` : null,
+    ...adds.map(x => `Add-on ${x.a.name}: ${rm(x.cost)}`),
+    `Jumlah anggaran: ${rm(total)}`, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
+  $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
+  $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'RAKAS Car Rental'}.`;
+}
+function openBooking(id){
+  const c = cars.find(x => x.id === id); if (!c) return; bkCar = c;
+  $('kStart').value = $('bStart').value; $('kStartT').value = $('bStartT').value;
+  $('kEnd').value = $('bEnd').value; $('kEndT').value = $('bEndT').value; $('kEnd').min = $('kStart').value || today();
+  $('bkTitle').textContent = `${c.brand} ${c.name}`;
+  $('bkSub').textContent = [c.category, c.seats && c.seats + ' tempat', c.transmission, c.location].filter(Boolean).join(' · ');
+  $('bkPh').innerHTML = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="">` : carSvg(c.category, c.color);
+  const A = addonList(c);
+  $('bkAddons').innerHTML = A.length ? `<div class="lbl">Add-on (pilihan)</div><div class="bk-adds">${A.map((a, i) => `<label class="bk-add"><input type="checkbox" value="${i}"><span>${esc(a.name)}</span><b>${esc(rm(a.price))}${a.per === 'hari' ? '<em>/hari</em>' : '<em> sekali</em>'}</b></label>`).join('')}</div>` : '';
+  bkRender(); $('bkOv').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  setTimeout(() => $('bkOv').querySelector('.bk').focus?.(), 0);
+}
+function closeBooking(){ $('bkOv').classList.add('hide'); document.body.style.overflow = ''; bkCar = null; }
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-book]'); if (b) openBooking(b.dataset.book); });
+$('bkOv').addEventListener('click', e => { if (e.target === $('bkOv') || e.target.closest('[data-bkclose]')) closeBooking(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && bkCar) closeBooking(); });
+['kStart','kStartT','kEnd','kEndT'].forEach(i => $(i).addEventListener('input', () => { if (i === 'kStart') { $('kEnd').min = $('kStart').value || today(); if ($('kEnd').value && $('kEnd').value < $('kStart').value) $('kEnd').value = ''; } bkRender(); }));
+$('bkAddons').addEventListener('change', bkRender);
 
 async function loadCars(){
   const { data, error } = await sb.from('cars').select('*');

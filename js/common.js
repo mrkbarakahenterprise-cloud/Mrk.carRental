@@ -113,3 +113,10 @@ function waIntl(s){
   else if (/^1\d{8,9}$/.test(d)) d = '60' + d; // 1x... -> 601x...
   return d;
 }
+
+// ---------- Add-on (car seat, Touch 'n Go, dll) ----------
+// Setiap kereta: addons = [{ name, price, per: 'hari' | 'sewa' }]
+const ADDON_PRESETS = ['Car seat (bayi)', 'Child seat / booster', "Kad Touch 'n Go"];
+const addonList = c => (Array.isArray(c?.addons) ? c.addons : []).filter(a => a && a.name && +a.price >= 0);
+const addonCost = (a, days) => r2((+a.price || 0) * (a.per === 'hari' ? Math.max(1, days || 1) : 1));
+const addonLabel = a => `${a.name} (${rm(a.price)}${a.per === 'hari' ? '/hari' : ' sekali'})`;
