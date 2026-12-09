@@ -44,7 +44,8 @@ async function boot(){
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks()]);
+  sb.channel('runner-staff').on('postgres_changes', { event:'*', schema:'public', table:'runner_jobs' }, () => loadRunnerMarks()).subscribe();
   sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan' + (p.new?.self_fill ? ' — sila semak & sahkan' : '')); loadAgreements(); }).subscribe();
   sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
 }
@@ -680,6 +681,7 @@ const li = (main, sub, right = '', href = '') => `<${href ? `a href="${href}"` :
 const none = t => `<p class="empty sm">${t}</p>`;
 function renderUtama(){
   if (!$('pUtama')) return;
+  renderRunner();
   const t = today(), mo = t.slice(0,7), h = new Date().getHours();
   $('hello').textContent = `Selamat ${h < 12 ? 'pagi' : h < 15 ? 'tengah hari' : h < 19 ? 'petang' : 'malam'}${myName ? ', ' + myName.split(' ')[0] : ''}`;
   $('todayTxt').textContent = new Date().toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
@@ -806,6 +808,96 @@ $('egForm').addEventListener('submit', async e => {
   toast(error ? 'Gagal simpan' : 'Diskaun ejen lalai disimpan'); if (!error) loadAgents();
 });
 
+/* ---------- Tugasan runner (hantar / ambil kereta) ---------- */
+let rDay = 1, rMarks = new Map();
+const RTYPE = { hantar:['HANTAR','Hantar kereta ke pelanggan','r-out'], serah:['SERAH','Pelanggan ambil di cawangan','r-out'], ambil:['AMBIL BALIK','Ambil kereta di lokasi pelanggan','r-in'], terima:['TERIMA','Pelanggan pulangkan di cawangan','r-in'], keluar:['KELUAR','Kereta keluar (jadual)','r-out'], pulang:['PULANG','Kereta pulang (jadual)','r-in'] };
+const rDate = () => $('rDate').value || addDays(today(), rDay);
+async function loadRunnerMarks(){
+  const { data, error } = await sb.from('runner_jobs').select('*').gte('job_date', addDays(today(), -1));
+  if (error) { console.warn(error.message); return; }
+  rMarks = new Map((data || []).map(r => [r.job_key + '|' + r.job_date, r])); renderRunner();
+}
+const mapQ = (addr, lat, lng) => lat != null && lng != null ? { g:`https://www.google.com/maps?q=${lat},${lng}`, w:`https://waze.com/ul?ll=${lat},${lng}&navigate=yes` }
+  : addr ? { g:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`, w:`https://waze.com/ul?q=${encodeURIComponent(addr)}&navigate=yes` } : null;
+function runnerJobs(d){
+  const J = [], carOf = id => cars.find(c => c.id === id), lbl = (c, fb) => c ? `${c.brand} ${c.name} (${c.plate})` : fb || '—';
+  const saleIds = new Set(bookings.filter(b => b.sale_id).map(b => b.sale_id)), bkIds = new Set();
+  bookings.filter(b => b.status !== 'batal').forEach(b => {
+    const c = carOf(b.car_id), dv = b.delivery, adds = (Array.isArray(b.addons) ? b.addons : []).map(x => x.name);
+    const sale = b.sale_id && sales.find(s => s.id === b.sale_id), pay = sale ? sale.payment : null;
+    const base = { car: lbl(c, b.car_label), name: b.customer, phone: b.phone, ref: b.ref, unconf: b.status === 'baru', agent: b.agent_name };
+    if (b.start_date === d) { bkIds.add(b.id); J.push({ ...base, key:'bk-out-' + b.id, type: dv ? 'hantar' : 'serah', time: b.start_time,
+      place: dv ? [dv.address, dv.note].filter(Boolean).join(' · ') : c?.location || '', map: dv ? mapQ(dv.address, dv.lat, dv.lng) : mapQ(c?.location),
+      notes: [adds.length && 'Add-on: ' + adds.join(', '), pay && pay !== 'Dibayar' ? `Bayaran: ${pay}` : !sale && `Kutip ${rm(b.est_total)}${b.deposit ? ' + deposit ' + rm(b.deposit) : ''}`, dv?.km && `${Number(dv.km).toFixed(1)} km dari base`].filter(Boolean) }); }
+    if (b.end_date === d) { bkIds.add(b.id); const back = dv && dv.return; J.push({ ...base, key:'bk-in-' + b.id, type: back ? 'ambil' : 'terima', time: b.end_time,
+      place: back ? [dv.address, dv.note].filter(Boolean).join(' · ') : c?.location || '', map: back ? mapQ(dv.address, dv.lat, dv.lng) : mapQ(c?.location),
+      notes: [adds.length && 'Pulangkan: ' + adds.join(', '), b.deposit && `Semak kereta sebelum pulang deposit ${rm(b.deposit)}`].filter(Boolean) }); }
+  });
+  agrs.filter(a => a.status !== 'batal' && !(a.booking_id && bkIds.has(a.booking_id))).forEach(a => {
+    const c = carOf(a.car_id), C = a.customer || {}, base = { car: lbl(c, [a.vehicle?.model, a.vehicle?.plate].filter(Boolean).join(' ')), name: C.name, phone: C.phone, ref: a.ref };
+    if (a.pickup?.date === d) J.push({ ...base, key:'ag-out-' + a.id, type:'serah', time: a.pickup.time, place: a.pickup.location || c?.location || '', map: mapQ(a.pickup.location || c?.location),
+      notes: [a.status === 'draf' && 'Perjanjian belum ditandatangan', a.calc?.deposit && `Deposit ${rm(a.calc.deposit)}`].filter(Boolean) });
+    if (a.ret?.date === d) J.push({ ...base, key:'ag-in-' + a.id, type:'terima', time: a.ret.time, place: a.ret.location || c?.location || '', map: mapQ(a.ret.location || c?.location), notes: ['Isi mileage, minyak & aksesori pulang dalam perjanjian'] });
+  });
+  sales.filter(s => !saleIds.has(s.id)).forEach(s => {
+    const c = carOf(s.car_id), base = { car: lbl(c, s.car_label), name: s.customer, phone: s.phone, ref: 'Jualan' };
+    if (s.start_date === d) J.push({ ...base, key:'sl-out-' + s.id, type:'serah', place: c?.location || '', map: mapQ(c?.location), notes: [s.payment !== 'Dibayar' && `Bayaran: ${s.payment} (jumlah ${rm(s.total)})`, s.notes].filter(Boolean) });
+    if (s.end_date === d) J.push({ ...base, key:'sl-in-' + s.id, type:'terima', place: c?.location || '', map: mapQ(c?.location), notes: [] });
+  });
+  blocks.filter(b => !/^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)).forEach(b => {
+    const c = carOf(b.car_id), base = { car: lbl(c), name: b.label, phone: (b.note || '').match(/(\+?6?0\d[\d\s-]{7,12}\d)/)?.[1] || '', ref: 'Jadual', place: c?.location || '', map: mapQ(c?.location) };
+    if (b.start_date === d && (!b.start_date || b.start_date >= addDays(d, 0))) J.push({ ...base, key:'jd-out-' + b.id, type:'keluar', notes: [b.note].filter(Boolean) });
+    if (b.end_date === d) J.push({ ...base, key:'jd-in-' + b.id, type:'pulang', notes: [b.note].filter(Boolean) });
+  });
+  return J.sort((a, b) => (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : a.type < b.type ? -1 : 1);
+}
+function renderRunner(){
+  if (!$('rList')) return;
+  const d = rDate(), J = runnerJobs(d), mk = j => rMarks.get(j.key + '|' + d) || {};
+  document.querySelectorAll('[data-rday]').forEach(b => b.setAttribute('aria-pressed', !$('rDate').value && +b.dataset.rday === rDay));
+  const done = J.filter(j => mk(j).done_at).length, out = J.filter(j => RTYPE[j.type][2] === 'r-out').length;
+  $('rSum').innerHTML = `<b>${esc(pd(d).toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long' }))}</b> · ${J.length} tugasan${J.length ? ` · ${out} keluar · ${J.length - out} masuk · <span class="${done === J.length ? 'ok' : ''}">${done} siap</span>` : ''}`;
+  $('rRunners').innerHTML = [...new Set([...rMarks.values()].map(r => r.runner).filter(Boolean))].map(r => `<option>${esc(r)}</option>`).join('');
+  $('rList').innerHTML = J.length ? J.map(j => { const m = mk(j), t = RTYPE[j.type], wa = waIntl(j.phone);
+    return `<article class="rjob ${t[2]}${m.done_at ? ' done' : ''}">
+      <div class="rj-time"><b>${esc(j.time || '—:—')}</b><span class="rj-type">${t[0]}</span></div>
+      <div class="rj-body">
+        <div class="rj-car">${esc(j.car)}${j.unconf ? ' <span class="pill p-baru">Belum disahkan</span>' : ''}${j.agent ? ` <span class="pill p-agent">Ejen: ${esc(j.agent)}</span>` : ''}</div>
+        <div class="rj-sub">${esc(t[1])} · <span class="small">${esc(j.ref || '')}</span></div>
+        <div class="rj-who">👤 <b>${esc(j.name || '—')}</b>${j.phone ? ` · <a href="tel:${esc(j.phone.replace(/[^\d+]/g, ''))}">📞 ${esc(j.phone)}</a>` : ''}${wa ? ` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>
+        <div class="rj-place">📍 ${esc(j.place || 'Lokasi belum ditetapkan')}${j.map ? ` · <a href="${esc(j.map.g)}" target="_blank" rel="noopener">Maps</a> · <a href="${esc(j.map.w)}" target="_blank" rel="noopener">Waze</a>` : ''}</div>
+        ${j.notes.length ? `<div class="rj-notes">📝 ${j.notes.map(esc).join(' · ')}</div>` : ''}
+      </div>
+      <div class="rj-side">
+        <input class="rj-runner" list="rRunners" placeholder="Runner" value="${esc(m.runner || '')}" data-rk="${esc(j.key)}" aria-label="Nama runner" maxlength="60">
+        <label class="rj-done"><input type="checkbox" data-rdone="${esc(j.key)}"${m.done_at ? ' checked' : ''}> Siap</label>
+      </div></article>`; }).join('')
+    : `<p class="empty">Tiada kereta perlu dihantar atau diambil pada tarikh ini.</p>`;
+}
+async function markJob(key, patch){
+  const d = rDate(), cur = rMarks.get(key + '|' + d) || {};
+  const row = { job_key: key, job_date: d, runner: cur.runner || null, done_at: cur.done_at || null, done_by: cur.done_by || null, ...patch, updated_at: new Date().toISOString() };
+  rMarks.set(key + '|' + d, row); renderRunner();
+  const { error } = await sb.from('runner_jobs').upsert(row);
+  if (error) toast('Gagal simpan: ' + error.message);
+}
+$('rList').addEventListener('change', e => {
+  const r = e.target.closest('[data-rk]'), c = e.target.closest('[data-rdone]');
+  if (r) markJob(r.dataset.rk, { runner: r.value.trim() || null });
+  if (c) markJob(c.dataset.rdone, c.checked ? { done_at: new Date().toISOString(), done_by: me } : { done_at: null, done_by: null });
+});
+document.querySelectorAll('[data-rday]').forEach(b => b.onclick = () => { rDay = +b.dataset.rday; $('rDate').value = ''; renderRunner(); });
+$('rDate').addEventListener('change', renderRunner);
+function runnerText(){
+  const d = rDate(), J = runnerJobs(d);
+  if (!J.length) return '';
+  return `*TUGASAN RUNNER — ${pd(d).toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}*\n\n` + J.map((j, i) => { const m = rMarks.get(j.key + '|' + d) || {};
+    return [`*${i + 1}) ${j.time || '—'} · ${RTYPE[j.type][0]}* · ${j.car}${m.runner ? ` (Runner: ${m.runner})` : ''}`,
+      `👤 ${j.name || '—'}${j.phone ? ' · ' + j.phone : ''}`, `📍 ${j.place || '—'}${j.map ? '\n' + j.map.g : ''}`, j.notes.length ? '📝 ' + j.notes.join(' · ') : ''].filter(Boolean).join('\n'); }).join('\n\n');
+}
+$('rWa').onclick = () => { const t = runnerText(); if (!t) return toast('Tiada tugasan untuk dihantar'); window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); };
+$('rCopy').onclick = async () => { const t = runnerText(); if (!t) return toast('Tiada tugasan'); try { await navigator.clipboard.writeText(t); toast('Senarai tugasan disalin'); } catch (err) { prompt('Salin:', t); } };
+
 /* ---------- Jadual tempahan (grid kereta × tarikh) ---------- */
 let blocks = [], jdMonth = today().slice(0, 7), jdEdit = null;
 const PALETTE = ['#e8590c','#7b3fe4','#0e8fa3','#c2185b','#2f9e44','#1971c2','#b08900','#d6336c','#5c940d','#862e9c','#0b7285','#a61e4d'];
@@ -814,7 +906,7 @@ const labelColor = l => /^(OFF|SERVIS|BELUM MULA)$/i.test(l) ? '#868e96' : /^LAI
 async function loadBlocks(){
   const { data, error } = await sb.from('car_blocks').select('*').order('start_date');
   if (error) { console.warn(error.message); return; }
-  blocks = data || []; renderJadual();
+  blocks = data || []; renderJadual(); renderRunner();
 }
 // semua tempoh sibuk sesebuah kereta: blok, jualan, tempahan disahkan  → [{s, e(eksklusif), label, kind, ref}]
 function carSpans(carId){
@@ -914,7 +1006,7 @@ $('gAcc').innerHTML = ACCESSORIES.map(([k, l]) => `<tr><td>${esc(l)}</td><td><in
 async function loadAgreements(){
   const { data, error } = await sb.from('agreements').select('id,ref,token,booking_id,car_id,customer,vehicle,pickup,ret,calc,accessories,remarks,docs,status,self_fill,verified_at,signed_name,signed_at,created_at,updated_at').order('created_at', { ascending:false }).limit(500);
   if (error) { console.warn(error.message); return; }
-  agrs = data || []; renderAgreements(); if (bookings.length) renderBookings();
+  agrs = data || []; renderAgreements(); renderRunner(); if (bookings.length) renderBookings();
 }
 function renderAgreements(){
   const cnt = s => s === 'semak' ? agrs.filter(needCheck).length : agrs.filter(a => a.status === s).length, nd = cnt('semak');

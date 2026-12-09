@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100142">
+<link rel="stylesheet" href="css/admin.css?v=202612100216">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -75,6 +75,16 @@
   <div id="pUtama" class="hide">
     <div class="bar"><div><h2 id="hello">Selamat datang</h2><div class="sub" id="todayTxt"></div></div><button class="btn" id="refreshBtn">↻ Muat semula</button></div>
     <div class="stats" id="uStats"></div>
+    <div class="panel run-panel" id="uRun">
+      <div class="run-head">
+        <h3 class="h">🚚 Tugasan runner</h3>
+        <div class="run-days" role="group" aria-label="Pilih hari"><button type="button" class="chipf" data-rday="0">Hari ini</button><button type="button" class="chipf" data-rday="1">Esok</button><input type="date" id="rDate" aria-label="Pilih tarikh lain"></div>
+        <div class="run-acts"><button type="button" class="btn sm" id="rWa">📤 WhatsApp senarai</button><button type="button" class="btn sm" id="rCopy">Salin</button></div>
+      </div>
+      <p class="run-sum" id="rSum"></p>
+      <div id="rList"></div>
+      <datalist id="rRunners"></datalist>
+    </div>
     <div class="dash">
       <div class="panel"><div class="panel-h"><h3 class="h">🚗 Keluar hari ini</h3><span class="small" id="uOutN"></span></div><div id="uOut"></div></div>
       <div class="panel"><div class="panel-h"><h3 class="h">🔁 Pulang hari ini</h3><span class="small" id="uInN"></span></div><div id="uIn"></div></div>
@@ -470,11 +480,11 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100142"></script>
-<script src="js/common.js?v=202612100142"></script>
+<script src="js/config.js?v=202612100216"></script>
+<script src="js/common.js?v=202612100216"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100142"></script>
-<script src="js/idscan.js?v=202612100142"></script>
-<script src="js/admin.js?v=202612100142"></script>
+<script src="js/agreement-pdf.js?v=202612100216"></script>
+<script src="js/idscan.js?v=202612100216"></script>
+<script src="js/admin.js?v=202612100216"></script>
 </body>
 </html>

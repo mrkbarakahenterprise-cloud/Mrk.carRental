@@ -737,3 +737,20 @@ begin
 end $$;
 revoke execute on function public.car_free_from(uuid, date) from public, anon;
 -- agent_portal: busy_until = car_free_from(...) (lihat migrasi car_free_from_chain)
+
+-- ===== Tugasan runner: status siap & nama runner setiap tugasan =====
+create table if not exists public.runner_jobs (
+  job_key text not null check (char_length(job_key) <= 120),
+  job_date date not null,
+  runner text check (char_length(runner) <= 60),
+  done_at timestamptz,
+  done_by uuid,
+  note text check (char_length(note) <= 300),
+  updated_at timestamptz not null default now(),
+  primary key (job_key, job_date)
+);
+alter table public.runner_jobs enable row level security;
+drop policy if exists runner_jobs_staff on public.runner_jobs;
+create policy runner_jobs_staff on public.runner_jobs for all to authenticated using (public.is_staff()) with check (public.is_staff());
+revoke all on public.runner_jobs from anon, authenticated;
+grant select, insert, update, delete on public.runner_jobs to authenticated;
