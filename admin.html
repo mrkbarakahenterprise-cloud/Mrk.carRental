@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092159">
+<link rel="stylesheet" href="css/admin.css?v=202612092207">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -19,6 +19,7 @@
   <symbol id="i-money" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 17a8 8 0 1 1 16 0M12 13l4-4"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M11 12l9-9M17 6l3 3M15 8l2 2"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></symbol>
 </svg>
@@ -43,6 +44,7 @@
   <a href="#kereta"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
   <a href="#mileage"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
+  <a href="#fleet"><svg class="ico"><use href="#i-key"/></svg>Fleet<span class="nbadge hide" id="appBadge"></span></a>
   <a href="#staf" class="ownerOnly hide"><svg class="ico"><use href="#i-users"/></svg>Staf<span class="nbadge hide" id="reqBadge"></span></a>
   <div class="sp"></div><div class="sep"></div>
   <a class="ext" href="index.html" target="_blank"><svg class="ico"><use href="#i-ext"/></svg>Laman pelanggan</a>
@@ -102,6 +104,16 @@
     <div class="panel"><div class="panel-h"><h3 class="h">Staf aktif</h3></div><div id="staffList"></div></div>
   </div>
 
+  <!-- FLEET / RAKAN ARMADA -->
+  <div id="pFleet" class="hide">
+    <div class="bar"><div><h2>Fleet</h2><div class="sub">Rakan armada: pemilik kereta yang menyewakan kereta mereka melalui RAKAS.</div></div>
+      <div class="row"><div class="f"><label for="flMonth">Bulan</label><input type="month" id="flMonth"></div><button class="btn" id="flCsv">CSV bayaran</button><button class="btn pri" id="flAdd">+ Tambah rakan</button></div></div>
+    <div class="stats" id="flStats"></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Permohonan baharu</h3><a class="small" href="fleet.html" target="_blank">Lihat borang awam ↗</a></div><div id="appList"></div></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Rakan armada &amp; bayaran bulan ini</h3></div>
+      <table class="stack"><thead><tr><th>Rakan</th><th>Telefon</th><th class="num">Bahagian</th><th class="num">Kereta</th><th class="num">Hasil (RM)</th><th class="num">Bayaran (RM)</th><th></th></tr></thead><tbody id="flBody"></tbody></table></div>
+  </div>
+
 </main>
 
 <!-- Borang kereta -->
@@ -126,6 +138,7 @@
     <div class="f"><label for="f_next_service_km">Servis seterusnya pada (km)</label><input id="f_next_service_km" type="number" min="0"></div>
     <div class="f"><label for="f_road_tax_expiry">Tamat cukai jalan</label><input id="f_road_tax_expiry" type="date"></div>
     <div class="f"><label for="f_insurance_expiry">Tamat insurans</label><input id="f_insurance_expiry" type="date"></div>
+    <div class="f full"><label for="f_owner_id">Pemilik kereta</label><select id="f_owner_id"><option value="">RAKAS (kereta syarikat)</option></select></div>
     <div class="f full promo-box"><span class="lbl">Promosi (pilihan)</span>
       <div class="fgrid">
         <div class="f"><label for="f_promo_percent">Diskaun promosi (%)</label><input id="f_promo_percent" type="number" min="0" max="99" step="0.5" placeholder="Contoh: 10"></div>
@@ -192,6 +205,21 @@
 </div></div>
 
 <!-- Pengesahan padam -->
+<div class="ov hide" id="oov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="oTitle">
+  <h3 id="oTitle">Rakan armada</h3>
+  <form id="oForm" class="fgrid">
+    <div class="f"><label for="o_name">Nama penuh</label><input id="o_name" required></div>
+    <div class="f"><label for="o_phone">Telefon</label><input id="o_phone" inputmode="tel"></div>
+    <div class="f"><label for="o_email">Emel</label><input id="o_email" type="email"></div>
+    <div class="f"><label for="o_ic_or_ssm">No. IC / SSM</label><input id="o_ic_or_ssm"></div>
+    <div class="f"><label for="o_bank_name">Bank</label><input id="o_bank_name" placeholder="Maybank"></div>
+    <div class="f"><label for="o_bank_account">No. akaun bank</label><input id="o_bank_account" inputmode="numeric"></div>
+    <div class="f"><label for="o_share_percent">Bahagian pemilik (%)</label><input id="o_share_percent" type="number" min="0" max="100" step="0.5" value="70" required></div>
+    <div class="f full"><label for="o_notes">Nota / perjanjian</label><textarea id="o_notes"></textarea></div>
+  </form>
+  <div class="mfoot"><button class="btn" type="button" data-close="oov">Batal</button><button class="btn pri" type="button" id="oSave">Simpan</button></div>
+</div></div>
+
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
   <div class="mfoot"><button class="btn" type="button" data-close="cov">Batal</button><button class="btn pri" type="button" id="cYes">Ya, padam</button></div>
@@ -199,8 +227,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092159"></script>
-<script src="js/common.js?v=202612092159"></script>
-<script src="js/admin.js?v=202612092159"></script>
+<script src="js/config.js?v=202612092207"></script>
+<script src="js/common.js?v=202612092207"></script>
+<script src="js/admin.js?v=202612092207"></script>
 </body>
 </html>

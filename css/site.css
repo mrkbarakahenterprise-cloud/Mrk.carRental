@@ -208,3 +208,8 @@ button{cursor:pointer}
 .offer-bar .ico{color:#ff5a6e}
 .offer-bar b{color:#fff}
 .offer-bar i{width:1px;height:16px;background:#3a3e48}
+.fleet-cta{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;text-decoration:none;color:var(--ink);background:linear-gradient(120deg,#f7f8fa,#eef0f4);border:1px solid var(--line);border-left:5px solid #c9a55a;border-radius:20px;padding:clamp(22px,4vw,34px)}
+.fleet-cta h3{font-size:clamp(20px,2.6vw,26px);font-weight:800;max-width:30ch}
+.fleet-cta p{margin:6px 0 0;color:var(--mute)}
+.fleet-cta:hover{box-shadow:var(--shadow)}
+@media(max-width:1060px){.nav a{padding:10px 10px}}

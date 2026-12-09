@@ -159,3 +159,10 @@ td .pr{color:var(--brand2)}
 .role.own{background:#fff4e0;color:#8a5200}
 .nbadge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#ffcc00;color:#111;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
 @media(max-width:860px){.side a{position:relative}.nbadge{position:absolute;top:2px;right:calc(50% - 22px);margin:0;min-width:18px;height:18px;font-size:11px}}
+.app{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.app:last-child{border-bottom:0}
+.app-ph{display:flex;gap:6px}
+.app-ph img{width:72px;height:54px;object-fit:cover;border-radius:8px;display:block}
+.app-info{display:grid;gap:3px}
+.app-note{background:#f6f7f9;padding:6px 8px;border-radius:8px}
+@media(max-width:760px){.app{grid-template-columns:1fr}.app-ph img{width:30%;max-width:110px;height:auto;aspect-ratio:4/3}}

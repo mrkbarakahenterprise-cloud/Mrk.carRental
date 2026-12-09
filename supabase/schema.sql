@@ -235,3 +235,35 @@ begin if not public.is_owner() then raise exception 'Hanya pemilik boleh membuan
   delete from public.staff where user_id = uid and role <> 'pemilik'; end $$;
 revoke execute on function public.approve_staff(uuid), public.reject_staff(uuid), public.remove_staff(uuid) from public, anon;
 grant execute on function public.approve_staff(uuid), public.reject_staff(uuid), public.remove_staff(uuid) to authenticated;
+
+-- ---------- Rakan Armada (Fleet) ----------
+-- Lihat migrasi "fleet_partners": jadual fleet_owners, fleet_applications, cars.owner_id,
+-- bucket storage fleet-uploads (orang awam boleh muat naik ke folder app/ sahaja).
+-- Orang awam boleh HANTAR permohonan (status 'baru') tetapi tidak boleh membacanya; staf urus semuanya.
+create table if not exists public.fleet_owners (
+  id uuid primary key default gen_random_uuid(), name text not null, phone text, email text, ic_or_ssm text,
+  bank_name text, bank_account text, share_percent numeric(5,2) not null default 70 check (share_percent between 0 and 100),
+  notes text, created_at timestamptz not null default now());
+alter table public.cars add column if not exists owner_id uuid references public.fleet_owners(id) on delete set null;
+create table if not exists public.fleet_applications (
+  id uuid primary key default gen_random_uuid(), owner_name text not null, phone text not null, email text,
+  brand text not null, model text not null, year int, plate text, category text, transmission text, seats int,
+  price_suggest numeric(10,2), location text, notes text, photos text[] not null default '{}',
+  status text not null default 'baru' check (status in ('baru','diterima','ditolak')),
+  car_id uuid references public.cars(id) on delete set null, created_at timestamptz not null default now());
+alter table public.fleet_owners enable row level security;
+alter table public.fleet_applications enable row level security;
+drop policy if exists fleet_owners_staff on public.fleet_owners;
+create policy fleet_owners_staff on public.fleet_owners for all to authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists fleet_app_public_insert on public.fleet_applications;
+create policy fleet_app_public_insert on public.fleet_applications for insert to anon, authenticated with check (status = 'baru' and car_id is null);
+drop policy if exists fleet_app_staff on public.fleet_applications;
+create policy fleet_app_staff on public.fleet_applications for all to authenticated using (public.is_staff()) with check (public.is_staff());
+grant select, insert, update, delete on public.fleet_owners to authenticated;
+grant insert on public.fleet_applications to anon;
+grant select, insert, update, delete on public.fleet_applications to authenticated;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fleet-uploads', 'fleet-uploads', true, 5242880, array['image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+drop policy if exists fleet_uploads_public_insert on storage.objects;
+create policy fleet_uploads_public_insert on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'fleet-uploads' and (storage.foldername(name))[1] = 'app');

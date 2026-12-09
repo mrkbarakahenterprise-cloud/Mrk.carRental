@@ -1,7 +1,7 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
-let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end'];
+let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null;
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id'];
 const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
 
@@ -21,7 +21,7 @@ async function boot(){
   isOwner = mine?.role === 'pemilik';
   document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet()]);
 }
 function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
@@ -65,7 +65,7 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil'}; if (isOwner) P.staf = 'pStaf';
+  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'kereta';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -76,7 +76,7 @@ window.addEventListener('hashchange', route);
 
 /* ---------- Muat data ---------- */
 async function loadCars(){ const { data, error } = await sb.from('cars').select('*'); if (error) return toast('Ralat muat kereta'); cars = data; renderAll(); }
-async function loadSales(){ const { data, error } = await sb.from('sales').select('*').order('start_date', {ascending:false}); if (error) return toast('Ralat muat jualan'); sales = data; renderJualan(); }
+async function loadSales(){ const { data, error } = await sb.from('sales').select('*').order('start_date', {ascending:false}); if (error) return toast('Ralat muat jualan'); sales = data; renderJualan(); renderFleet(); }
 async function loadMiles(){ const { data, error } = await sb.from('mileage').select('*'); if (error) return toast('Ralat muat mileage'); miles = data; renderMil(); }
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
@@ -84,7 +84,7 @@ async function loadSettings(){
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || '';
   renderTiers(cfg.long_tiers);
 }
-function renderAll(){ renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); }
+function renderAll(){ renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
 
 /* ---------- Armada ---------- */
 function renderArmada(){
@@ -92,7 +92,7 @@ function renderArmada(){
   $('stats').innerHTML = `<div class="stat"><b>${cars.length}</b>Jumlah kereta</div><div class="stat g"><b>${cnt('tersedia')}</b>Tersedia</div><div class="stat r"><b>${cnt('disewa')}</b>Disewa</div><div class="stat y"><b>${cnt('servis')}</b>Servis</div>`;
   const q = $('aQ').value.trim().toLowerCase();
   const r = cars.filter(c => !q || (c.brand+' '+c.name+' '+c.plate).toLowerCase().includes(q)).sort(byName);
-  $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b></td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${promoOn(c) ? `<s class="small">${esc(c.price)}</s> <b class="pr">${esc(priceOn(c))}</b><br><span class="pbadge">-${esc(+c.promo_percent)}%</span>` : esc(c.price)}</td>
+  $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b>${c.owner_id ? `<div class="small">Rakan: ${esc(owners.find(w => w.id === c.owner_id)?.name || '—')}</div>` : ''}</td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${promoOn(c) ? `<s class="small">${esc(c.price)}</s> <b class="pr">${esc(priceOn(c))}</b><br><span class="pbadge">-${esc(+c.promo_percent)}%</span>` : esc(c.price)}</td>
     <td><select class="st-${esc(c.status)}" data-st="${esc(c.id)}" aria-label="Status">${Object.keys(ST).map(k => `<option value="${k}"${c.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select></td>
     <td>${c.status === 'tersedia' ? '—' : esc(fmtD(c.available_from)) || '—'}</td>
     <td><div class="acts"><button data-ed="${esc(c.id)}">Sunting</button><button class="del" data-dl="${esc(c.id)}">Padam</button></div></td></tr>`).join('')
@@ -111,6 +111,7 @@ function renderSelects(){
   const o = cars.slice().sort(byName).map(c => `<option value="${esc(c.id)}">${esc(carLbl(c))}</option>`).join('');
   ['jCar','kCar'].forEach(i => { const v = $(i).value; $(i).innerHTML = o; if (v) $(i).value = v; });
   const v = $('mCarF').value; $('mCarF').innerHTML = '<option value="">Semua kereta</option>' + o; $('mCarF').value = v;
+  const ov = $('f_owner_id').value; $('f_owner_id').innerHTML = '<option value="">RAKAS (kereta syarikat)</option>' + owners.slice().sort((a,b) => a.name.localeCompare(b.name)).map(w => `<option value="${esc(w.id)}">${esc(w.name)} (rakan armada)</option>`).join(''); $('f_owner_id').value = ov;
 }
 $('aQ').addEventListener('input', renderArmada);
 
@@ -208,10 +209,11 @@ $('imgAi').addEventListener('change', () => {
 });
 $('imgDel').onclick = () => { imgBlob = null; imgOrig = null; imgAiRes = null; $('f_image_url').value = ''; showImg(''); };
 
-function openCar(c){
-  editId = c ? c.id : null; $('mTitle').textContent = c ? 'Sunting kereta' : 'Tambah kereta';
-  const d = c || {category:'Kompak', transmission:'Auto', seats:5, fuel:'Petrol', status:'tersedia', color:'#c0392b'};
-  CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
+function openCar(c, prefill){
+  editId = c ? c.id : null; pendingApp = prefill ? prefill.app : null; $('mTitle').textContent = c ? 'Sunting kereta' : 'Tambah kereta';
+  const d = c || Object.assign({category:'Kompak', transmission:'Auto', seats:5, fuel:'Petrol', status:'tersedia', color:'#c0392b'}, prefill ? prefill.data : {});
+  if (prefill) $('mTitle').textContent = 'Terima kereta rakan armada';
+  renderSelects(); CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
   imgBlob = null; imgOrig = null; imgAiRes = null; imgOld = d.image_url || ''; showImg(imgOld);
   aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
   $('ov').classList.remove('hide'); $('f_brand').focus();
@@ -225,6 +227,7 @@ $('mSave').onclick = async () => {
   o.plate = o.plate.toUpperCase(); if (o.status === 'tersedia') o.available_from = null;
   if (o.promo_start && o.promo_end && o.promo_end < o.promo_start) return toast('Tarikh akhir promosi mesti selepas tarikh mula');
   if (!o.promo_percent) { o.promo_percent = null; }
+  o.owner_id = o.owner_id || null;
   $('mSave').disabled = true;
   try {
     if (imgBlob) {
@@ -235,8 +238,10 @@ $('mSave').onclick = async () => {
       o.image_url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     }
     o.image_url = o.image_url || null;
-    const { error } = editId ? await sb.from('cars').update(o).eq('id', editId) : await sb.from('cars').insert(o);
+    const res = editId ? await sb.from('cars').update(o).eq('id', editId) : await sb.from('cars').insert(o).select('id').single();
+    const error = res.error;
     if (error) { toast(error.code === '23505' ? 'No. plat sudah wujud' : 'Gagal simpan: ' + error.message); return; }
+    if (!editId && pendingApp) { await sb.from('fleet_applications').update({ status:'diterima', car_id: res.data?.id || null }).eq('id', pendingApp); pendingApp = null; loadFleet(); }
     const oldPath = imgOld !== o.image_url && storagePath(imgOld);
     if (oldPath) sb.storage.from(BUCKET).remove([oldPath]);
     $('ov').classList.add('hide'); toast(editId ? 'Kereta dikemas kini' : 'Kereta ditambah'); loadCars();
@@ -386,6 +391,85 @@ $('mCsv').onclick = () => {
   const f = $('mCarF').value;
   download('mileage.csv', [['Tarikh','Kereta','Jenis','Odometer (km)','Jarak (km)','Minyak','Nota'],
     ...miles.filter(m => !f || m.car_id === f).sort((a,b) => (a.date||'').localeCompare(b.date||'')).map(m => [m.date, m.car_label, m.type, m.odometer, prevDist(m) ?? '', m.fuel, m.notes])]);
+};
+
+/* ---------- Fleet / rakan armada ---------- */
+$('flMonth').value = today().slice(0,7);
+async function loadFleet(){
+  const [ow, ap] = await Promise.all([
+    sb.from('fleet_owners').select('*').order('name'),
+    sb.from('fleet_applications').select('*').eq('status', 'baru').order('created_at', {ascending:true})
+  ]);
+  owners = ow.data || []; apps = ap.data || [];
+  renderSelects(); renderArmada(); renderFleet();
+}
+function payouts(){
+  const mo = $('flMonth').value || today().slice(0,7);
+  const ms = sales.filter(s => (s.start_date || '').startsWith(mo));
+  return owners.map(w => {
+    const ids = new Set(cars.filter(c => c.owner_id === w.id).map(c => c.id));
+    const rev = r2(ms.filter(s => ids.has(s.car_id)).reduce((a,s) => a + (+s.total || 0), 0));
+    return { w, n: ids.size, rev, pay: r2(rev * (+w.share_percent || 0) / 100) };
+  });
+}
+function renderFleet(){
+  const P = payouts(), tRev = r2(P.reduce((a,x) => a + x.rev, 0)), tPay = r2(P.reduce((a,x) => a + x.pay, 0));
+  $('flStats').innerHTML = `<div class="stat"><b>${owners.length}</b>Rakan armada</div><div class="stat"><b>${cars.filter(c => c.owner_id).length}</b>Kereta rakan</div><div class="stat g"><b>${esc(rm(tRev))}</b>Hasil kereta rakan</div><div class="stat r"><b>${esc(rm(tPay))}</b>Bayaran kepada rakan</div>`;
+  $('appBadge').textContent = apps.length; $('appBadge').classList.toggle('hide', !apps.length);
+  $('appList').innerHTML = apps.length ? apps.map(a => `<div class="app">
+      <div class="app-ph">${(a.photos || []).filter(u => /^https:\/\//.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('') || '<span class="small">Tiada gambar</span>'}</div>
+      <div class="app-info">
+        <b>${esc(a.brand)} ${esc(a.model)}${a.year ? ' (' + esc(a.year) + ')' : ''}${a.plate ? ' · ' + esc(a.plate) : ''}</b>
+        <div class="small">${[a.category, a.transmission, a.seats && a.seats + ' tempat', a.location, a.price_suggest && 'cadangan ' + rm(a.price_suggest) + '/hari'].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="small">Pemilik: <b>${esc(a.owner_name)}</b> · <a href="https://wa.me/${esc(waNum(a.phone).replace(/^0/, '60'))}" target="_blank" rel="noopener">${esc(a.phone)}</a>${a.email ? ' · ' + esc(a.email) : ''} · ${esc(fmtD((a.created_at || '').slice(0,10)))}</div>
+        ${a.notes ? `<div class="small app-note">${esc(a.notes)}</div>` : ''}
+      </div>
+      <div class="acts"><button class="ok" data-accept="${esc(a.id)}">Terima</button><button class="del" data-decline="${esc(a.id)}">Tolak</button></div></div>`).join('')
+    : '<p class="empty">Tiada permohonan baharu. Kongsi pautan halaman Rakan Armada (fleet.html) kepada pemilik kereta.</p>';
+  $('flBody').innerHTML = P.length ? P.map(x => `<tr><td><b>${esc(x.w.name)}</b>${x.w.bank_name ? `<div class="small">${esc(x.w.bank_name)} ${esc(x.w.bank_account || '')}</div>` : ''}</td><td>${esc(x.w.phone || '—')}</td><td class="num">${esc(+x.w.share_percent)}%</td><td class="num">${x.n}</td><td class="num">${esc(x.rev.toFixed(2))}</td><td class="num"><b>${esc(x.pay.toFixed(2))}</b></td>
+    <td><div class="acts"><button data-oed="${esc(x.w.id)}">Sunting</button><button class="del" data-odl="${esc(x.w.id)}">Padam</button></div></td></tr>`).join('')
+    : `<tr><td colspan="7" class="empty">Belum ada rakan armada.</td></tr>`;
+}
+$('flMonth').addEventListener('input', renderFleet);
+const O_FIELDS = ['name','phone','email','ic_or_ssm','bank_name','bank_account','share_percent','notes'];
+let ownerEdit = null;
+function openOwner(w){
+  ownerEdit = w ? w.id : null; $('oTitle').textContent = w ? 'Sunting rakan armada' : 'Tambah rakan armada';
+  const d = w || { share_percent:70 }; O_FIELDS.forEach(k => $('o_'+k).value = d[k] ?? '');
+  $('oov').classList.remove('hide'); $('o_name').focus();
+}
+$('flAdd').onclick = () => openOwner(null);
+$('oSave').onclick = async () => {
+  if (!$('oForm').reportValidity()) return;
+  const o = {}; O_FIELDS.forEach(k => o[k] = $('o_'+k).value.trim() || null); o.share_percent = +o.share_percent;
+  const { error } = ownerEdit ? await sb.from('fleet_owners').update(o).eq('id', ownerEdit) : await sb.from('fleet_owners').insert(o);
+  if (error) return toast('Gagal simpan: ' + error.message);
+  $('oov').classList.add('hide'); toast('Rakan armada disimpan'); loadFleet();
+};
+async function ownerFor(a){
+  const ph = waNum(a.phone), hit = owners.find(w => ph && waNum(w.phone) === ph);
+  if (hit) return hit.id;
+  const { data, error } = await sb.from('fleet_owners').insert({ name:a.owner_name, phone:a.phone, email:a.email, share_percent:70 }).select('id').single();
+  if (error) throw error; await loadFleet(); return data.id;
+}
+$('pFleet').addEventListener('click', async e => {
+  const ac = e.target.closest('[data-accept]'), dc = e.target.closest('[data-decline]'), oe = e.target.closest('[data-oed]'), od = e.target.closest('[data-odl]');
+  if (ac) {
+    const a = apps.find(x => x.id === ac.dataset.accept); if (!a) return;
+    try {
+      const owner_id = await ownerFor(a);
+      openCar(null, { app:a.id, data:{ brand:a.brand, name:a.model, plate:a.plate || '', year:a.year, category:a.category || 'Kompak', transmission:a.transmission || 'Auto', seats:a.seats || 5, price:a.price_suggest, location:a.location, owner_id, image_url:(a.photos || [])[0] || '' } });
+      toast('Semak maklumat kereta, kemudian tekan Simpan');
+    } catch (err) { toast('Gagal: ' + err.message); }
+  }
+  if (dc) { const a = apps.find(x => x.id === dc.dataset.decline); if (a) confirmDel(`Tolak permohonan ${a.owner_name} (${a.brand} ${a.model})?`, async () => { const { error } = await sb.from('fleet_applications').update({ status:'ditolak' }).eq('id', a.id); if (error) throw error; loadFleet(); }); }
+  if (oe) openOwner(owners.find(w => w.id === oe.dataset.oed));
+  if (od) { const w = owners.find(x => x.id === od.dataset.odl); if (w) confirmDel(`Padam rakan armada ${w.name}? Kereta mereka akan ditanda sebagai kereta RAKAS.`, async () => { await del('fleet_owners', w.id); loadFleet(); loadCars(); }); }
+});
+$('flCsv').onclick = () => {
+  const mo = $('flMonth').value;
+  download(`bayaran-rakan-${mo}.csv`, [['Bulan','Rakan','Telefon','Bank','No. akaun','Bahagian %','Bil. kereta','Hasil (RM)','Bayaran (RM)'],
+    ...payouts().map(x => [mo, x.w.name, x.w.phone, x.w.bank_name, x.w.bank_account, x.w.share_percent, x.n, x.rev.toFixed(2), x.pay.toFixed(2)])]);
 };
 
 /* ---------- Staf (pemilik sahaja) ---------- */
