@@ -32,14 +32,14 @@ Ejen:
 Nota: `;
 
 const WA_KEYS = {
-  car: /^(kereta|car|kenderaan|model|plat|plate|no\.? ?plat)$/,
+  car: /^(kereta|car|kenderaan|model|plat|plate|no\.? ?plat|jenis kereta|jenis kenderaan|kereta dipilih)$/,
   name: /^(nama|name|pelanggan|customer|cust|penyewa)$/,
   phone: /^(tel|telefon|phone|no\.? ?(tel|telefon|hp|phone)|hp|h\/p|contact|wa|whatsapp)$/,
-  start: /^(ambil|pickup|pick ?up|mula|start|keluar|tarikh ambil|tarikh mula|tarikh keluar|out|dari)$/,
-  stime: /^(masa ambil|masa mula|masa keluar|pickup time|jam ambil|waktu ambil)$/,
-  end: /^(pulang|return|tamat|end|hantar balik|tarikh pulang|tarikh tamat|in|hingga|sampai)$/,
-  etime: /^(masa pulang|masa tamat|return time|jam pulang|waktu pulang)$/,
-  outp: /^(serahan|serah|lokasi serahan|delivery|penghantaran|lokasi ambil|lokasi|tempat ambil|tempat serahan|pickup lokasi|hantar ke)$/,
+  start: /^(ambil|pickup|pick ?up|mula|start|keluar|tarikh ambil|tarikh mula|tarikh keluar|out|dari|tarikh sewa)$/,
+  stime: /^(masa ambil|masa mula|jam mula|masa keluar|pickup time|jam ambil|waktu ambil)$/,
+  end: /^(pulang|return|tamat|end|hantar balik|tarikh pulang|tarikh tamat|tarikh hantar balik|in|hingga|sampai)$/,
+  etime: /^(masa pulang|masa tamat|jam tamat|return time|jam pulang|waktu pulang)$/,
+  outp: /^(serahan|serah|lokasi serahan|delivery|penghantaran|lokasi ambil|lokasi|tempat ambil|tempat serahan|pickup lokasi|hantar ke|lokasi anda skrg|lokasi anda sekarang|lokasi anda|lokasi pelanggan|lokasi pickup)$/,
   inp: /^(pulangan|lokasi pulangan|lokasi pulang|tempat pulang|tempat pulangan|return lokasi|collection|ambil balik)$/,
   total: /^(harga|jumlah|total|price|rm|bayaran|sewa)$/,
   deposit: /^(deposit|dep|cagaran)$/,
@@ -48,6 +48,8 @@ const WA_KEYS = {
   deliv: /^(caj hantar|caj penghantaran|caj delivery|delivery fee|caj hantar ambil)$/,
   label: /^(ejen|agent|label|runner job|staff|staf|pic|oleh)$/,
   note: /^(nota|note|catatan|remark|remarks|add ?on|addon)$/,
+  dest: /^(destinasi|destination|tujuan|ke mana)$/,
+  days: /^(jumlah hari|bil hari|tempoh|hari)$/,
 };
 const MONTHS = { jan:1, feb:2, mac:3, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, julai:7, ogo:8, ogos:8, aug:8, sep:9, sept:9, okt:10, oct:10, nov:11, dis:12, dec:12 };
 
@@ -113,7 +115,8 @@ function waParse(text, cars, refDate){
   return chunks.map(chunk => {
     const f = {}, extra = [];
     chunk.split('\n').forEach(line => {
-      if (/^[\s*•\-–>]*[^:=]{1,28}[:=]\s*\**\s*$/.test(line)) return;   // tajuk tanpa nilai
+      line = line.replace(/^[^\p{L}\p{N}]+/u, '');   // buang ✅ 🚘 🕛 📍 * • - di awal baris
+      if (/^[^:=]{1,28}[:=]\s*\**\s*$/.test(line)) return;   // tajuk tanpa nilai
       const m = line.replace(/^[\s*•\-–>]+/, '').replace(/\*/g, '').match(/^([^:=]{1,28}?)\s*[:=]\s*(.+)$/) || line.replace(/\*/g, '').match(/^\s*([a-zA-Z .\/]{2,20}?)\s+-\s+(.+)$/);
       if (!m) { if (line.trim()) extra.push(line.trim()); return; }
       const k = m[1].trim().toLowerCase().replace(/\s+/g, ' '), v = m[2].trim();
@@ -123,13 +126,16 @@ function waParse(text, cars, refDate){
     const st = waDateTime(f.start, refDate), en = waDateTime(f.end, st.date || refDate);
     if (f.stime) { const t = waDateTime('01/01/2000 ' + f.stime).time || waDateTime(f.stime + ' am').time; if (t) st.time = t; }
     if (f.etime) { const t = waDateTime('01/01/2000 ' + f.etime).time || waDateTime(f.etime + ' am').time; if (t) en.time = t; }
+    // "klia2 pickup return trion residence" / "pickup KLIA return Shah Alam" → pisah lokasi ambil & pulang
+    if (f.outp && !f.inp) { const sp = f.outp.match(/^(?:pick ?up|ambil)?\s*(.+?)\s+(?:pick ?up\s+)?(?:return|pulang|hantar balik)\s+(?:ke\s+|di\s+)?(.+)$/i); if (sp) { f.outp = sp[1].trim(); f.inp = sp[2].trim(); } }
     const out = waPlace(f.outp, false), inn = waPlace(f.inp, true), mc = waMatchCar(f.car || '', cars);
     const r = { raw: chunk, carText: f.car || '', car: mc.car, carSure: mc.sure, carOptions: mc.options,
       customer: f.name || '', phone: (f.phone || '').replace(/[^\d+\s-]/g, '').trim(), start_date: st.date || '', start_time: st.time || '', end_date: en.date || '', end_time: en.time || '',
       out_mode: out.mode || null, out_place: out.place || '', in_mode: inn.mode || (out.mode === 'hantar' && /sama|same/i.test(f.inp || '') ? 'ambil' : null), in_place: inn.place || '',
-      total: waMoney(f.total), deposit: waMoney(f.deposit), runner_fee: waMoney(f.runfee), runner_name: (f.runner || '').trim().slice(0, 60), delivery_fee: waMoney(f.deliv), label: (f.label || f.name || 'TEMPAHAN').toUpperCase().slice(0, 40), note: [f.note, ...extra].filter(Boolean).join(' · ').slice(0, 300) };
+      total: waMoney(f.total), deposit: waMoney(f.deposit), runner_fee: waMoney(f.runfee), runner_name: (f.runner || '').trim().slice(0, 60), delivery_fee: waMoney(f.deliv), label: (f.label || f.name || 'TEMPAHAN').toUpperCase().slice(0, 40), note: [f.note, f.dest && 'Destinasi: ' + f.dest, ...extra].filter(Boolean).join(' · ').slice(0, 300) };
     if (/^(di |ke |lokasi |tempat )?(sama|same)\b/i.test(r.in_place)) r.in_place = r.out_place;
     if (!r.in_mode && r.out_mode === 'base') { r.in_mode = 'base'; r.in_place = r.in_place || r.out_place; }
+    if (!r.in_mode && r.out_mode === 'hantar') { r.in_mode = 'ambil'; r.in_place = r.out_place; }   // lalai: ambil balik di tempat sama
     r.problems = [!r.car && 'Kereta tidak dikenal pasti', r.car && !r.carSure && 'Sila sahkan kereta', !r.start_date && 'Tarikh ambil tidak dibaca', !r.end_date && 'Tarikh pulang tidak dibaca',
       r.start_date && r.end_date && r.end_date < r.start_date && 'Tarikh pulang sebelum tarikh ambil'].filter(Boolean);
     return r;

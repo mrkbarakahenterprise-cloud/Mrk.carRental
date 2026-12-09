@@ -847,33 +847,37 @@ function runnerJobs(d){
     const sale = b.sale_id && sales.find(s => s.id === b.sale_id), pay = sale ? sale.payment : null;
     const base = { car: lbl(c, b.car_label), name: b.customer, phone: b.phone, ref: b.ref, unconf: b.status === 'baru', agent: b.agent_name };
     if (b.start_date === d) { bkIds.add(b.id); J.push({ ...base, key:'bk-out-' + b.id, type: dv ? 'hantar' : 'serah', time: b.start_time,
+      pair: { label: dv && dv.return ? 'Ambil balik' : 'Pulang ke base', date: b.end_date, time: b.end_time, place: dv && dv.return ? dv.address : c?.location || '' },
       place: dv ? [dv.address, dv.note].filter(Boolean).join(' · ') : c?.location || '', map: dv ? mapQ(dv.address, dv.lat, dv.lng) : mapQ(c?.location),
       notes: [adds.length && 'Add-on: ' + adds.join(', '), pay && pay !== 'Dibayar' ? `Bayaran: ${pay}` : !sale && `Kutip ${rm(b.est_total)}${b.deposit ? ' + deposit ' + rm(b.deposit) : ''}`, dv?.km && `${Number(dv.km).toFixed(1)} km dari base`].filter(Boolean) }); }
     if (b.end_date === d) { bkIds.add(b.id); const back = dv && dv.return; J.push({ ...base, key:'bk-in-' + b.id, type: back ? 'ambil' : 'terima', time: b.end_time,
+      pair: { label: 'Disewa sejak', date: b.start_date, time: b.start_time, place: dv ? dv.address : c?.location || '' },
       place: back ? [dv.address, dv.note].filter(Boolean).join(' · ') : c?.location || '', map: back ? mapQ(dv.address, dv.lat, dv.lng) : mapQ(c?.location),
       notes: [adds.length && 'Pulangkan: ' + adds.join(', '), b.deposit && `Semak kereta sebelum pulang deposit ${rm(b.deposit)}`].filter(Boolean) }); }
   });
   agrs.filter(a => a.status !== 'batal' && !(a.booking_id && bkIds.has(a.booking_id))).forEach(a => {
     const c = carOf(a.car_id), C = a.customer || {}, base = { car: lbl(c, [a.vehicle?.model, a.vehicle?.plate].filter(Boolean).join(' ')), name: C.name, phone: C.phone, ref: a.ref };
-    if (a.pickup?.date === d) J.push({ ...base, key:'ag-out-' + a.id, type:'serah', time: a.pickup.time, place: a.pickup.location || c?.location || '', map: mapQ(a.pickup.location || c?.location),
+    if (a.pickup?.date === d) J.push({ ...base, key:'ag-out-' + a.id, type:'serah', time: a.pickup.time, pair: { label:'Pulang', date: a.ret?.date, time: a.ret?.time, place: a.ret?.location }, place: a.pickup.location || c?.location || '', map: mapQ(a.pickup.location || c?.location),
       notes: [a.status === 'draf' && 'Perjanjian belum ditandatangan', a.calc?.deposit && `Deposit ${rm(a.calc.deposit)}`].filter(Boolean) });
-    if (a.ret?.date === d) J.push({ ...base, key:'ag-in-' + a.id, type:'terima', time: a.ret.time, place: a.ret.location || c?.location || '', map: mapQ(a.ret.location || c?.location), notes: ['Isi mileage, minyak & aksesori pulang dalam perjanjian'] });
+    if (a.ret?.date === d) J.push({ ...base, key:'ag-in-' + a.id, type:'terima', time: a.ret.time, pair: { label:'Disewa sejak', date: a.pickup?.date, time: a.pickup?.time, place: a.pickup?.location }, place: a.ret.location || c?.location || '', map: mapQ(a.ret.location || c?.location), notes: ['Isi mileage, minyak & aksesori pulang dalam perjanjian'] });
   });
   sales.filter(s => !saleIds.has(s.id)).forEach(s => {
     const c = carOf(s.car_id), base = { car: lbl(c, s.car_label), name: s.customer, phone: s.phone, ref: 'Jualan' };
-    if (s.start_date === d) J.push({ ...base, key:'sl-out-' + s.id, type:'serah', place: c?.location || '', map: mapQ(c?.location), notes: [s.payment !== 'Dibayar' && `Bayaran: ${s.payment} (jumlah ${rm(s.total)})`, s.notes].filter(Boolean) });
+    if (s.start_date === d) J.push({ ...base, key:'sl-out-' + s.id, type:'serah', pair: { label:'Pulang', date: s.end_date }, place: c?.location || '', map: mapQ(c?.location), notes: [s.payment !== 'Dibayar' && `Bayaran: ${s.payment} (jumlah ${rm(s.total)})`, s.notes].filter(Boolean) });
     if (s.end_date === d) J.push({ ...base, key:'sl-in-' + s.id, type:'terima', place: c?.location || '', map: mapQ(c?.location), notes: [] });
   });
   blocks.filter(b => !/^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)).forEach(b => {
     const c = carOf(b.car_id), ph = b.phone || (b.note || '').match(/(\+?6?0\d[\d\s-]{7,12}\d)/)?.[1] || '';
     const who = b.customer ? b.customer + (b.label && b.label !== b.customer.toUpperCase() ? ` (${b.label})` : '') : b.label;
     const base = { car: lbl(c), name: who, phone: ph, ref: b.source === 'whatsapp' ? 'Job WhatsApp' : 'Jadual', blockId: b.id, recorded: !!b.sale_id };
+    const lastDay = addDays(b.end_date, -1);
     if (b.start_date === d) { const del = b.out_mode === 'hantar', pl = b.out_place || c?.location || '';
       J.push({ ...base, key:'jd-out-' + b.id, type: b.out_mode ? (del ? 'hantar' : 'serah') : 'keluar', time: b.start_time, place: pl, map: mapQ(pl),
+        pair: { label: b.in_mode === 'ambil' ? 'Ambil balik' : 'Pulang ke base', date: b.in_mode || b.end_time ? lastDay : b.end_date, time: b.end_time, place: b.in_place || c?.location || '' },
         notes: [b.note, b.total != null && `Kutip ${rm(b.total)}${b.delivery_fee ? ' + caj hantar ' + rm(b.delivery_fee) : ''}${b.deposit ? ' + deposit ' + rm(b.deposit) : ''}`, b.runner_fee != null && `Upah runner ${rm(b.runner_fee)}`].filter(Boolean), runnerDefault: b.runner_name }); }
-    const lastDay = addDays(b.end_date, -1);
     if ((b.in_mode || b.end_time ? lastDay : b.end_date) === d) { const back = b.in_mode === 'ambil', pl = b.in_place || c?.location || '';
       J.push({ ...base, key:'jd-in-' + b.id, type: b.in_mode ? (back ? 'ambil' : 'terima') : 'pulang', time: b.end_time, place: pl, map: mapQ(pl),
+        pair: { label: 'Disewa sejak', date: b.start_date, time: b.start_time, place: b.out_place || '' },
         notes: [b.deposit && `Semak kereta sebelum pulang deposit ${rm(b.deposit)}`].filter(Boolean) }); }
   });
   return J.sort((a, b) => (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : a.type < b.type ? -1 : 1);
@@ -893,6 +897,7 @@ function renderRunner(){
         <div class="rj-sub">${esc(t[1])} · <span class="small">${esc(j.ref || '')}</span></div>
         <div class="rj-who">👤 <b>${esc(j.name || '—')}</b>${j.phone ? ` · <a href="tel:${esc(j.phone.replace(/[^\d+]/g, ''))}">📞 ${esc(j.phone)}</a>` : ''}${wa ? ` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>
         <div class="rj-place">📍 ${esc(j.place || 'Lokasi belum ditetapkan')}${j.map ? ` · <a href="${esc(j.map.g)}" target="_blank" rel="noopener">Maps</a> · <a href="${esc(j.map.w)}" target="_blank" rel="noopener">Waze</a>` : ''}</div>
+        ${j.pair && j.pair.date ? `<div class="rj-notes">${RTYPE[j.type][2] === 'r-out' ? '↩️' : '📅'} ${esc(j.pair.label)}: ${esc(dayLong(j.pair.date))}${j.pair.time ? ', ' + esc(t12h(j.pair.time)) : ''}${j.pair.place ? ' · ' + esc(j.pair.place) : ''}</div>` : ''}
         ${j.notes.length ? `<div class="rj-notes">📝 ${j.notes.map(esc).join(' · ')}</div>` : ''}
         ${j.blockId ? (j.recorded ? '<div class="rj-sale ok">✓ Jualan sudah direkod</div>' : `<button type="button" class="linkbtn rj-sale" data-rsale="${esc(j.blockId)}">💰 Rekod jualan</button>`) : ''}
       </div>
@@ -920,12 +925,25 @@ $('rList').addEventListener('change', e => {
 $('rList').addEventListener('click', e => { const b = e.target.closest('[data-rsale]'); if (b) { const x = blocks.find(k => k.id === b.dataset.rsale); if (x) saleFromBlock(x); } });
 document.querySelectorAll('[data-rday]').forEach(b => b.onclick = () => { rDay = +b.dataset.rday; $('rDate').value = ''; renderRunner(); });
 $('rDate').addEventListener('change', renderRunner);
+const t12h = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const dayLong = d => d ? pd(d).toLocaleDateString('ms-MY', { weekday:'long' }) + ' ' + fmtD(d) : '';
+const noMoney = n => !/\bRM\s?\d|deposit|kutip|upah|bayaran|payment|harga|jumlah/i.test(n);
 function runnerText(){
   const d = rDate(), J = runnerJobs(d);
   if (!J.length) return '';
-  return `*TUGASAN RUNNER — ${pd(d).toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}*\n\n` + J.map((j, i) => { const m = rMarks.get(j.key + '|' + d) || {};
-    return [`*${i + 1}) ${j.time || '—'} · ${RTYPE[j.type][0]}* · ${j.car}${m.runner ? ` (Runner: ${m.runner})` : ''}`,
-      `👤 ${j.name || '—'}${j.phone ? ' · ' + j.phone : ''}`, `📍 ${j.place || '—'}${j.map ? '\n' + j.map.g : ''}`, j.notes.length ? '📝 ' + j.notes.join(' · ') : ''].filter(Boolean).join('\n'); }).join('\n\n');
+  const ICON = { hantar:'🚗', serah:'🔑', ambil:'🔙', terima:'🏁', keluar:'🚗', pulang:'🏁' };
+  return `*TUGASAN RUNNER*\n*${dayLong(d)}* · ${J.length} job\n` + J.map((j, i) => { const m = rMarks.get(j.key + '|' + d) || {}, out = RTYPE[j.type][2] === 'r-out';
+    const notes = j.notes.filter(noMoney);
+    return ['', `━━━━━━━━━━━━`,
+      `*${i + 1}) ${ICON[j.type] || '•'} ${RTYPE[j.type][0]} — ${j.time ? t12h(j.time) : 'masa belum ditetapkan'}*`,
+      `🚘 ${j.car}`,
+      `📅 ${out ? 'Tarikh hantar' : 'Tarikh ambil balik'}: ${dayLong(d)}${j.time ? ', ' + t12h(j.time) : ''}`,
+      `📍 ${out ? (j.type === 'hantar' ? 'Hantar ke' : 'Serah di') : (j.type === 'ambil' ? 'Ambil di' : 'Terima di')}: ${j.place || 'belum ditetapkan'}`,
+      j.map ? j.map.g : '',
+      `👤 ${j.name || '—'}${j.phone ? ' · ' + j.phone : ''}`,
+      j.pair && j.pair.date ? `${out ? '↩️' : '🗓'} ${j.pair.label}: ${dayLong(j.pair.date)}${j.pair.time ? ', ' + t12h(j.pair.time) : ''}${j.pair.place ? ' · ' + j.pair.place : ''}` : '',
+      notes.length ? '📝 ' + notes.join(' · ') : '',
+      m.runner ? `🏍 Runner: ${m.runner}` : ''].filter(x => x !== '').join('\n'); }).join('\n');
 }
 $('rWa').onclick = () => { const t = runnerText(); if (!t) return toast('Tiada tugasan untuk dihantar'); window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); };
 $('rCopy').onclick = async () => { const t = runnerText(); if (!t) return toast('Tiada tugasan'); try { await navigator.clipboard.writeText(t); toast('Senarai tugasan disalin'); } catch (err) { prompt('Salin:', t); } };
