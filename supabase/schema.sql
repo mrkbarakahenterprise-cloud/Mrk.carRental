@@ -169,3 +169,10 @@ create trigger on_auth_user_created_staff after insert on auth.users
 
 -- Gambar kereta (pautan https)
 alter table public.cars add column if not exists image_url text;
+
+-- ---------- Kebenaran API (projek Supabase baharu tidak beri secara automatik) ----------
+-- RLS di atas masih menentukan baris mana yang boleh dibaca/diubah.
+revoke truncate, references, trigger on public.cars, public.settings, public.sales, public.mileage, public.staff from anon, authenticated;
+grant select on public.cars, public.settings to anon;
+grant select, insert, update, delete on public.cars, public.settings, public.sales, public.mileage to authenticated;
+grant select on public.staff to authenticated;
