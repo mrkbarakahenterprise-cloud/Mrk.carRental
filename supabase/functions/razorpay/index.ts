@@ -84,6 +84,12 @@ async function webhook(req: Request, raw: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "GET" && new URL(req.url).searchParams.has("semak")) {
+    // diagnostik selamat: tiada nilai rahsia didedahkan
+    let api = "tiada kunci";
+    if (KEY_ID && KEY_SECRET) { const r = await fetch("https://api.razorpay.com/v1/payment_links?count=1", { headers: { Authorization: "Basic " + btoa(KEY_ID + ":" + KEY_SECRET) } }); const o = await r.json().catch(() => ({})); api = r.ok ? "OK" : `${r.status} ${o?.error?.description || ""}`; }
+    return json({ api, key_hint: KEY_ID ? KEY_ID.slice(0, 9) + "…" + KEY_ID.slice(-4) : "", key_id_len: KEY_ID.length, secret_len: KEY_SECRET.length, webhook_len: WEBHOOK_SECRET.length });
+  }
   if (req.method !== "POST") return json({ error: "POST sahaja" }, 405);
   const raw = await req.text();
   if (req.headers.get("x-razorpay-signature")) return webhook(req, raw);
