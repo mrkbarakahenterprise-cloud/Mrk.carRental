@@ -6,10 +6,12 @@
 <meta name="robots" content="noindex">
 <title>Panel Staf · RAKAS Car Rental</title>
 <meta name="theme-color" content="#15181e">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092141">
+<link rel="stylesheet" href="css/admin.css?v=202612092149">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -22,7 +24,7 @@
 
 <!-- Log masuk / daftar -->
 <form class="login hide" id="loginForm"><div class="card">
-  <div class="brand"><i class="logo-i">RAKAS</i><span class="bName">RAKAS Car Rental</span></div>
+  <div class="brand"><img class="logo-img" src="assets/logos/rakas-logo.webp" width="256" height="256" alt="RAKAS Car Rental"><span class="bName">RAKAS Car Rental</span></div>
   <h1 id="lTitle">Log masuk staf</h1>
   <div class="f hide" id="lNameWrap"><label for="lName">Nama penuh</label><input id="lName" autocomplete="name"></div>
   <div class="f"><label for="lEmail">Emel</label><input id="lEmail" type="email" autocomplete="username" required></div>
@@ -36,7 +38,7 @@
 
 <!-- Menu sisi (komputer) / menu bawah (telefon) -->
 <nav class="side hide" id="nav">
-  <a class="brand" href="#"><i class="logo-i">RAKAS</i><span><span class="bName">RAKAS Car Rental</span><small>Panel staf</small></span></a>
+  <a class="brand" href="#"><img class="logo-img" src="assets/logos/rakas-logo.webp" width="256" height="256" alt="RAKAS Car Rental"><span><span class="bName">RAKAS Car Rental</span><small>Panel staf</small></span></a>
   <a href="#kereta"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
   <a href="#mileage"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
@@ -174,8 +176,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092141"></script>
-<script src="js/common.js?v=202612092141"></script>
-<script src="js/admin.js?v=202612092141"></script>
+<script src="js/config.js?v=202612092149"></script>
+<script src="js/common.js?v=202612092149"></script>
+<script src="js/admin.js?v=202612092149"></script>
 </body>
 </html>
