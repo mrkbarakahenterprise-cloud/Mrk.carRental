@@ -1,0 +1,103 @@
+// Portal Rakan Armada — jualan & jadual kereta milik rakan sahaja
+const TOKEN = (new URLSearchParams(location.search).get('k') || '').trim();
+const sbO = CONFIG_OK ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { storageKey: 'rakas-rakan-auth' } }) : null;
+let D = null, aaMode = 'login', invite = null;
+const showOnly = id => ['agLoad','agApp','agAuth','agPend'].forEach(x => $(x).classList.toggle('hide', x !== id));
+$('owMonth').value = today().slice(0, 7);
+
+function setAa(m){
+  aaMode = m; const up = m === 'signup';
+  document.querySelectorAll('[data-aa]').forEach(b => b.setAttribute('aria-pressed', b.dataset.aa === m));
+  $('aaTitle').textContent = up ? 'Daftar akaun rakan armada' : 'Log masuk rakan armada';
+  $('aaBtn').textContent = up ? 'Daftar & masuk' : 'Log masuk';
+  $('aaPass2W').classList.toggle('hide', !up); $('aaPass2').required = up; $('aaErr').textContent = '';
+}
+document.querySelectorAll('[data-aa]').forEach(b => b.onclick = () => setAa(b.dataset.aa));
+function showAuth(msg){
+  showOnly('agAuth'); $('agOut').classList.add('hide'); $('agWho').innerHTML = '';
+  const canSignup = invite && !invite.claimed;
+  $('aaTabs').classList.toggle('hide', !canSignup);
+  $('aaSub').textContent = canSignup ? `Jemputan untuk ${invite.name}. Kali pertama: daftar akaun dengan emel & kata laluan anda. Selepas itu, log masuk untuk lihat jualan kereta anda.`
+    : invite && invite.claimed ? 'Pautan ini sudah didaftarkan. Log masuk dengan akaun anda.' : 'Lihat jualan dan jadual kereta anda selepas log masuk.';
+  setAa(canSignup ? 'signup' : 'login'); if (msg) $('aaErr').textContent = msg;
+}
+async function start(){
+  if (!sbO) return showAuth('Sistem belum disambung.');
+  if (/^[a-f0-9]{32}$/i.test(TOKEN)) { const { data } = await sbO.rpc('owner_invite', { p_token: TOKEN }); invite = data || null; }
+  const { data:{ session } } = await sbO.auth.getSession();
+  if (!session) return showAuth();
+  if (invite) { const { error } = await sbO.rpc('owner_claim', { p_token: TOKEN }); if (error) return showAuth(error.message); }
+  history.replaceState(null, '', location.pathname);
+  load();
+}
+$('agAuth').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('aaEmail').value.trim(), password = $('aaPass').value;
+  $('aaBtn').disabled = true; $('aaErr').textContent = '';
+  try {
+    if (aaMode === 'signup') {
+      if (password !== $('aaPass2').value) throw new Error('Kata laluan tidak sama.');
+      const { data, error } = await sbO.auth.signUp({ email, password, options: { data: { kind:'rakan', name: invite?.name || '' } } });
+      if (error) throw new Error(/registered|exists/i.test(error.message) ? 'Emel ini sudah didaftar. Sila log masuk.' : error.message);
+      if (!data.session) throw new Error('Sila sahkan emel anda, kemudian buka semula pautan.');
+    } else {
+      const { error } = await sbO.auth.signInWithPassword({ email, password });
+      if (error) throw new Error('Emel atau kata laluan salah.');
+    }
+    $('aaPass').value = $('aaPass2').value = ''; await start();
+  } catch (err) { $('aaErr').textContent = err.message; }
+  finally { $('aaBtn').disabled = false; }
+});
+$('agOut').onclick = async () => { await sbO.auth.signOut(); invite = null; D = null; showAuth('Anda telah log keluar.'); };
+$('apRetry').onclick = () => load();
+
+async function load(){
+  const { data, error } = await sbO.rpc('owner_portal_me');
+  if (error) { showAuth('Gagal memuatkan data. Cuba lagi.'); return; }
+  if (!data) { await sbO.auth.signOut(); return showAuth('Akaun ini bukan akaun rakan armada. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
+  $('agOut').classList.remove('hide');
+  if (data.pending) { showOnly('agPend'); $('agWho').innerHTML = `<b>${esc(data.owner.name)}</b>Menunggu kelulusan`;
+    $('apTxt').innerHTML = `Akaun <b>${esc(data.owner.email || '')}</b> telah didaftarkan untuk <b>${esc(data.owner.name)}</b>.`; return; }
+  D = data; showOnly('agApp');
+  $('agWho').innerHTML = `<b>${esc(D.owner.name)}</b>Rakan armada`;
+  $('owHi').textContent = 'Selamat datang, ' + D.owner.name;
+  $('owSub').textContent = `${D.cars.length} kereta · bahagian anda ${+D.owner.share_percent}% daripada hasil sewa${D.owner.bank_name ? ` · bayaran ke ${D.owner.bank_name} ${D.owner.bank_account || ''}` : ''}`;
+  render();
+}
+const imgOk = u => /^https:\/\//i.test(u || '');
+const monthName = m => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });
+function render(){
+  if (!D) return;
+  const mo = $('owMonth').value || today().slice(0, 7), share = (+D.owner.share_percent || 0) / 100, td = D.today || today();
+  const ms = D.sales.filter(s => (s.start_date || '').startsWith(mo));
+  const rev = r2(ms.reduce((a, s) => a + (+s.total || 0), 0)), days = ms.reduce((a, s) => a + (+s.days || 0), 0);
+  const dim = new Date(+mo.slice(0, 4), +mo.slice(5, 7), 0).getDate(), util = D.cars.length ? Math.round(days / (D.cars.length * dim) * 100) : 0;
+  $('owMonthTxt').textContent = '· ' + monthName(mo);
+  $('owStats').innerHTML = `<div class="ow-stat g"><small>Hasil sewa kereta anda</small><b>${esc(rm(rev))}</b><span>${esc(monthName(mo))}</span></div>
+    <div class="ow-stat y"><small>Bayaran anda (${esc(+D.owner.share_percent)}%)</small><b>${esc(rm(r2(rev * share)))}</b><span>anggaran</span></div>
+    <div class="ow-stat"><small>Sewaan</small><b>${ms.length}</b><span>${days} hari disewa</span></div>
+    <div class="ow-stat"><small>Kadar guna</small><b>${util}%</b><span>hari disewa ÷ hari kereta</span></div>`;
+  $('owCars').innerHTML = D.cars.length ? D.cars.map(c => {
+    const cs = ms.filter(s => s.car_id === c.id), cr = r2(cs.reduce((a, s) => a + (+s.total || 0), 0)), cd = cs.reduce((a, s) => a + (+s.days || 0), 0);
+    const busy = D.busy.filter(b => b.car_id === c.id), now = busy.find(b => b.start_date <= td && b.end_date > td), next = busy.filter(b => b.start_date > td).slice(0, 3);
+    const exp = [['road_tax_expiry', 'Cukai jalan'], ['insurance_expiry', 'Insurans']].map(([k, l]) => c[k] && c[k] <= addDays(td, 30) ? `<span class="ow-warn">${l} tamat ${esc(fmtD(c[k]))}</span>` : '').join('');
+    return `<article class="ow-car">
+      <div class="ow-ph">${imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="" loading="lazy">` : carSvg(c.category, c.color)}<span class="st ${now ? 'no' : 'ok'}">${now ? `● Disewa hingga ${esc(fmtD(addDays(now.end_date, -1)))}` : '● Tersedia hari ini'}</span></div>
+      <div class="ow-bd">
+        <h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${esc(c.plate)} · ${esc(rm(c.price))}/hari</div>
+        <div class="ow-nums"><div><small>Sewaan</small><b>${cs.length}</b></div><div><small>Hari</small><b>${cd}</b></div><div><small>Hasil</small><b>${esc(rm(cr))}</b></div><div><small>Bayaran anda</small><b class="pay">${esc(rm(r2(cr * share)))}</b></div></div>
+        ${next.length ? `<div class="ow-next"><small>Tempahan akan datang</small>${next.map(b => `<span>${esc(fmtD(b.start_date))} – ${esc(fmtD(addDays(b.end_date, -1)))}</span>`).join('')}</div>` : '<div class="ow-next"><small>Tiada tempahan akan datang lagi</small></div>'}
+        ${exp}
+      </div></article>`; }).join('') : '<p class="empty">Belum ada kereta didaftarkan di bawah nama anda.</p>';
+  // trend 6 bulan
+  const months = [...Array(6)].map((_, i) => { const d = new Date(+mo.slice(0, 4), +mo.slice(5, 7) - 1 - (5 - i), 1); return ymd(d).slice(0, 7); });
+  const tot = months.map(m => r2(D.sales.filter(s => (s.start_date || '').startsWith(m)).reduce((a, s) => a + (+s.total || 0), 0))), mx = Math.max(1, ...tot);
+  $('owTrend').innerHTML = months.map((m, i) => `<div class="ow-bar${m === mo ? ' on' : ''}"><span>${esc(new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('ms-MY', { month:'short' }))}</span><div class="tr"><i style="width:${(tot[i] / mx * 100).toFixed(1)}%"></i></div><b>${esc(rm(tot[i]))}</b><em>${esc(rm(r2(tot[i] * share)))}</em></div>`).join('')
+    + '<div class="ow-legend"><b>Hasil</b> · <em>Bayaran anda</em></div>';
+  const carOf = id => D.cars.find(c => c.id === id);
+  $('owSales').innerHTML = ms.length ? `<table class="ow-tbl"><thead><tr><th>Tarikh</th><th>Kereta</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Bayaran</th></tr></thead><tbody>${ms.map(s => { const c = carOf(s.car_id);
+      return `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(c ? `${c.name} (${c.plate})` : '—')}</td><td class="num">${esc(s.days)}</td><td class="num">${esc(rm(s.total))}</td><td class="num"><b>${esc(rm(r2(s.total * share)))}</b></td></tr>`; }).join('')}</tbody></table>`
+    : `<p class="empty">Tiada sewaan direkod untuk ${esc(monthName(mo))}.</p>`;
+}
+$('owMonth').addEventListener('input', render);
+start();

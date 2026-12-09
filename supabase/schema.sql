@@ -811,3 +811,12 @@ alter table public.agents add column if not exists approved_by uuid;
 -- trigger agents_approve_guard: hanya pemilik boleh set approved_at; tukar akaun (user_id) = perlu lulus semula
 -- agent_portal_me / agent_book_me: pulangkan {pending:true} / tolak jika belum diluluskan
 -- agent_claim / agent_portal_me: akaun staf tidak boleh jadi akaun ejen (migrasi agent_claim_no_staff)
+
+-- ===== Portal Rakan Armada (owner.html): log masuk + kelulusan pemilik =====
+alter table public.fleet_owners add column if not exists token text unique default replace(gen_random_uuid()::text, '-', '');
+alter table public.fleet_owners add column if not exists user_id uuid unique references auth.users(id) on delete set null;
+alter table public.fleet_owners add column if not exists login_email text;
+alter table public.fleet_owners add column if not exists claimed_at timestamptz;
+alter table public.fleet_owners add column if not exists approved_at timestamptz;
+alter table public.fleet_owners add column if not exists approved_by uuid;
+-- owners_approve_guard (trigger), owner_invite(token), owner_claim(token), owner_portal_me() — lihat migrasi owner_portal

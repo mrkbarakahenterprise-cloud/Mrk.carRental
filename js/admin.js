@@ -46,6 +46,7 @@ async function boot(){
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks()]);
   booted = true; renderOverdue();
+  sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
   sb.channel('agents-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agents' }, p => { if (p.new?.user_id && !p.new?.approved_at && !agents.find(x => x.id === p.new.id && x.user_id)) toast(`👤 Ejen ${p.new.name} sudah daftar — ${isOwner ? 'sila luluskan di tab Ejen' : 'menunggu kelulusan pemilik'}`); loadAgents(); }).subscribe();
   sb.channel('runner-staff').on('postgres_changes', { event:'*', schema:'public', table:'runner_jobs' }, () => loadRunnerMarks()).subscribe();
   sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan' + (p.new?.self_fill ? ' — sila semak & sahkan' : '')); loadAgreements(); }).subscribe();
@@ -514,7 +515,8 @@ function payouts(){
 function renderFleet(){
   const P = payouts(), tRev = r2(P.reduce((a,x) => a + x.rev, 0)), tPay = r2(P.reduce((a,x) => a + x.pay, 0));
   $('flStats').innerHTML = `<div class="stat"><b>${owners.length}</b>Rakan armada</div><div class="stat"><b>${cars.filter(c => c.owner_id).length}</b>Kereta rakan</div><div class="stat g"><b>${esc(rm(tRev))}</b>Hasil kereta rakan</div><div class="stat r"><b>${esc(rm(tPay))}</b>Bayaran kepada rakan</div>`;
-  $('appBadge').textContent = apps.length; $('appBadge').classList.toggle('hide', !apps.length); updateMoreBadge();
+  const opend = owners.filter(w => w.user_id && !w.approved_at).length, nb = apps.length + opend;
+  $('appBadge').textContent = nb; $('appBadge').classList.toggle('hide', !nb); updateMoreBadge();
   $('appList').innerHTML = apps.length ? apps.map(a => `<div class="app">
       <div class="app-ph">${(a.photos || []).filter(u => /^https:\/\//.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('') || '<span class="small">Tiada gambar</span>'}</div>
       <div class="app-info">
@@ -526,11 +528,38 @@ function renderFleet(){
       </div>
       <div class="acts"><button class="ok" data-accept="${esc(a.id)}">Terima</button><button class="del" data-decline="${esc(a.id)}">Tolak</button></div></div>`).join('')
     : '<p class="empty">Tiada permohonan baharu. Kongsi pautan halaman Rakan Armada (fleet.html) kepada pemilik kereta.</p>';
-  $('flBody').innerHTML = P.length ? P.map(x => `<tr><td><b>${esc(x.w.name)}</b>${x.w.bank_name ? `<div class="small">${esc(x.w.bank_name)} ${esc(x.w.bank_account || '')}</div>` : ''}</td><td>${esc(x.w.phone || '—')}</td><td class="num">${esc(+x.w.share_percent)}%</td><td class="num">${x.n}</td><td class="num">${esc(x.rev.toFixed(2))}</td><td class="num"><b>${esc(x.pay.toFixed(2))}</b></td>
-    <td><div class="acts"><button data-oed="${esc(x.w.id)}">Sunting</button><button class="del" data-odl="${esc(x.w.id)}">Padam</button></div></td></tr>`).join('')
+  const mo = $('flMonth').value || today().slice(0,7), ms = sales.filter(s => (s.start_date || '').startsWith(mo));
+  const acct = w => !w.user_id ? '<span class="small">⏳ Portal: belum daftar</span>' : w.approved_at ? `<span class="small">🔒 Portal: ${esc(w.login_email || '')}</span>` : `<span class="small eg-pend"><b>⚠ Portal menunggu kelulusan</b> · ${esc(w.login_email || '')}</span>`;
+  $('flBody').innerHTML = P.length ? P.map(x => { const w = x.w, cs = cars.filter(c => c.owner_id === w.id).sort(byName);
+    const rows = cs.map(c => { const L = ms.filter(s => s.car_id === c.id), rv = r2(L.reduce((a, s) => a + (+s.total || 0), 0)), d = L.reduce((a, s) => a + (+s.days || 0), 0);
+      return `<tr><td>${esc(c.brand)} ${esc(c.name)} <span class="small">(${esc(c.plate)})</span></td><td class="num">${L.length}</td><td class="num">${d}</td><td class="num">${esc(rm(rv))}</td><td class="num"><b>${esc(rm(r2(rv * (+w.share_percent || 0) / 100)))}</b></td></tr>`; }).join('');
+    return `<tr><td><b>${esc(w.name)}</b>${w.bank_name ? `<div class="small">${esc(w.bank_name)} ${esc(w.bank_account || '')}</div>` : ''}<div>${acct(w)}</div></td><td>${esc(w.phone || '—')}</td><td class="num">${esc(+w.share_percent)}%</td><td class="num">${x.n}</td><td class="num">${esc(x.rev.toFixed(2))}</td><td class="num"><b>${esc(x.pay.toFixed(2))}</b></td>
+    <td><div class="acts"><button class="pri-s" data-ocars="${esc(w.id)}">Kereta ▾</button>${w.user_id && !w.approved_at && isOwner ? `<button class="ok" data-oapp="${esc(w.id)}">✓ Luluskan portal</button>` : ''}<button data-olink="${esc(w.id)}">Pautan portal</button>${w.user_id ? `<button data-oreset="${esc(w.id)}">Set semula akaun</button>` : ''}<button data-oed="${esc(w.id)}">Sunting</button><button class="del" data-odl="${esc(w.id)}">Padam</button></div></td></tr>
+    <tr class="fl-cars hide" id="flc-${esc(w.id)}"><td colspan="7"><table class="fl-sub"><thead><tr><th>Kereta (${esc(mo)})</th><th class="num">Sewaan</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Bayaran rakan</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">Tiada kereta.</td></tr>'}</tbody></table></td></tr>`; }).join('')
     : `<tr><td colspan="7" class="empty">Belum ada rakan armada.</td></tr>`;
 }
 $('flMonth').addEventListener('input', renderFleet);
+// Fleet: pecahan kereta & akaun portal rakan
+const ownerLink = w => new URL('owner.html?k=' + w.token, location.href).href;
+$('flBody').addEventListener('click', async e => {
+  const t = e.target.closest('[data-ocars],[data-oapp],[data-olink],[data-oreset]'); if (!t) return;
+  const id = t.dataset.ocars || t.dataset.oapp || t.dataset.olink || t.dataset.oreset, w = owners.find(x => x.id === id); if (!w) return;
+  if (t.dataset.ocars) { const r = $('flc-' + id); r.classList.toggle('hide'); t.textContent = r.classList.contains('hide') ? 'Kereta ▾' : 'Kereta ▴'; return; }
+  if (t.dataset.olink) {
+    const url = ownerLink(w), msg = `Salam ${w.name}, ini pautan Portal Rakan Armada ${cfg.name || 'RAKAS Car Rental'}. Anda boleh lihat jualan setiap kereta, jadual tempahan dan bayaran bulanan anda.\n\n${url}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas diluluskan, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`;
+    try { await navigator.clipboard.writeText(url); toast('Pautan portal disalin'); } catch (err) {}
+    if (w.phone) window.open(`https://wa.me/${waIntl(w.phone)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener'); else prompt('Salin pautan portal:', url);
+    return;
+  }
+  if (t.dataset.oapp) confirmDel(`Luluskan ${w.login_email || 'akaun ini'} untuk portal ${w.name}? Pastikan emel ini milik rakan tersebut.`, async () => {
+    const { error } = await sb.from('fleet_owners').update({ approved_at: new Date().toISOString() }).eq('id', w.id); if (error) throw error;
+    await loadFleet(); if (w.phone) window.open(`https://wa.me/${waIntl(w.phone)}?text=${encodeURIComponent(`Salam ${w.name}, akaun Portal Rakan Armada anda telah diluluskan. Log masuk di:\n${new URL('owner.html', location.href).href}`)}`, '_blank', 'noopener');
+    return 'Akaun rakan diluluskan'; });
+  if (t.dataset.oreset) confirmDel(`Set semula akaun portal ${w.name}? Akaun ${w.login_email || ''} tidak lagi boleh log masuk. Hantar pautan baharu supaya rakan daftar semula.`, async () => {
+    const { error } = await sb.from('fleet_owners').update({ user_id: null, login_email: null, claimed_at: null, token: crypto.randomUUID().replace(/-/g, '') }).eq('id', w.id); if (error) throw error;
+    await loadFleet(); return 'Akaun portal diset semula'; });
+});
+
 const O_FIELDS = ['name','phone','email','ic_or_ssm','bank_name','bank_account','share_percent','notes'];
 let ownerEdit = null;
 function openOwner(w){

@@ -415,3 +415,7 @@ a.li:hover b{color:var(--brand)}
 .pk-panel[open] summary .h::after{content:" ▴"}
 .pk-pct{display:block;color:var(--ok);font-weight:700}
 .eg-pend{color:var(--brand)}
+.fl-cars>td{background:var(--bg);padding:8px 12px!important}
+.fl-sub{width:100%;border-collapse:collapse;font-size:13px}
+.fl-sub th,.fl-sub td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.fl-sub .num{text-align:right}
+.fl-sub th{font-size:11.5px;color:var(--mute)}
