@@ -271,3 +271,7 @@ create policy fleet_uploads_public_insert on storage.objects for insert to anon,
 -- ---------- Maklumat syarikat: pemilik sahaja boleh ubah ----------
 drop policy if exists settings_write on public.settings;
 create policy settings_write on public.settings for all to authenticated using (public.is_owner()) with check (public.is_owner());
+
+-- ---------- Ciri-ciri kereta ----------
+alter table public.cars add column if not exists features text[] not null default '{}';
+alter table public.fleet_applications add column if not exists features text[] not null default '{}' check (cardinality(features) <= 30);

@@ -6,6 +6,7 @@ let photos = []; // { blob, url }
 configNotice();
 $('yr').textContent = new Date().getFullYear();
 $('cCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+$('featGrid').innerHTML = FEATURES.map((f, i) => `<label class="feat"><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`).join('');
 
 function shrink(file, max = 1600){
   return new Promise((res, rej) => {
@@ -71,7 +72,8 @@ $('fForm').addEventListener('submit', async e => {
       owner_name: val('oName'), phone: val('oPhone'), email: val('oEmail') || null,
       brand: val('cBrand').toUpperCase(), model: val('cModel').toUpperCase(), year: numOrNull('cYear'), plate: val('cPlate').toUpperCase() || null,
       category: $('cCat').value, transmission: $('cTrans').value, seats: numOrNull('cSeats'),
-      price_suggest: numOrNull('cPrice'), location: val('cLoc') || null, notes: val('cNotes') || null, photos: urls
+      price_suggest: numOrNull('cPrice'), location: val('cLoc') || null, notes: val('cNotes') || null, photos: urls,
+      features: [...document.querySelectorAll('#featGrid input:checked')].map(x => x.value)
     });
     if (error) throw new Error('Pendaftaran gagal dihantar. Sila semak maklumat dan cuba lagi.');
     $('fForm').classList.add('hide'); $('fDone').classList.remove('hide'); $('daftar').scrollIntoView();

@@ -242,3 +242,12 @@ button{cursor:pointer}
 :root[data-theme=dark] .theme-btn .moon{display:block}
 @media(max-width:900px){.theme-btn{margin-left:auto}.theme-btn+.btn-wa-hdr{margin-left:0}}
 @media(max-width:420px){.theme-btn{width:42px;height:42px}}
+/* ciri-ciri kereta */
+.feats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.feats li{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:#eef6ff;color:#1f4f8a;border:1px solid #d6e6fb}
+.feats li::before{content:"✓ ";color:#2a7a4b}
+.feats li.more{background:var(--soft);color:var(--mute);border-color:var(--line);cursor:pointer}
+.feats li.more::before{content:""}
+:root[data-theme=dark] .feats li{background:#132235;color:#9cc6f5;border-color:#1f3550}
+:root[data-theme=dark] .feats li.more{background:var(--soft);color:var(--mute);border-color:var(--line)}
+#sFeat{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);max-width:220px}

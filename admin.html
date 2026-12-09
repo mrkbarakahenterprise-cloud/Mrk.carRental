@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092226">
+<link rel="stylesheet" href="css/admin.css?v=202612092238">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -143,6 +143,10 @@
     <div class="f"><label for="f_next_service_km">Servis seterusnya pada (km)</label><input id="f_next_service_km" type="number" min="0"></div>
     <div class="f"><label for="f_road_tax_expiry">Tamat cukai jalan</label><input id="f_road_tax_expiry" type="date"></div>
     <div class="f"><label for="f_insurance_expiry">Tamat insurans</label><input id="f_insurance_expiry" type="date"></div>
+    <div class="f full feat-box"><span class="lbl">Ciri-ciri kereta</span>
+      <div class="feat-grid" id="featGrid"></div>
+      <div class="f" style="margin-top:10px"><label for="featOther">Ciri lain (asingkan dengan koma)</label><input id="featOther" placeholder="Contoh: Ambient light, Kerusi pengurut"></div>
+    </div>
     <div class="f full"><label for="f_owner_id">Pemilik kereta</label><select id="f_owner_id"><option value="">RAKAS (kereta syarikat)</option></select></div>
     <div class="f full promo-box"><span class="lbl">Promosi (pilihan)</span>
       <div class="fgrid">
@@ -232,8 +236,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092226"></script>
-<script src="js/common.js?v=202612092226"></script>
-<script src="js/admin.js?v=202612092226"></script>
+<script src="js/config.js?v=202612092238"></script>
+<script src="js/common.js?v=202612092238"></script>
+<script src="js/admin.js?v=202612092238"></script>
 </body>
 </html>

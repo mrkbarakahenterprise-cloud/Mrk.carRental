@@ -94,3 +94,13 @@ function quote(c, days, date, tiers){
     });
   } catch (err) {}
 })();
+
+// ---------- Ciri-ciri kereta ----------
+const FEATURES = [
+  'Android Player', 'Apple CarPlay / Android Auto', 'Kamera 360°', 'Kamera undur',
+  'ADAS', 'Lane Keep Assist', 'Blind Spot Monitor', 'Adaptive Cruise Control',
+  'Brek kecemasan automatik (AEB)', 'Sensor parkir', 'Keyless / Push Start', 'Bluetooth',
+  'Pengecas USB / Type-C', 'Dashcam', 'Sunroof / Moonroof', 'Kerusi kulit',
+  'Pintu gelongsor elektrik', 'Penghawa dingin belakang'
+];
+const featList = c => Array.isArray(c?.features) ? c.features.filter(Boolean) : [];

@@ -7,6 +7,7 @@ const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start
 
 configNotice();
 $('f_category').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+$('featGrid').innerHTML = FEATURES.map((f, i) => `<label class="feat"><input type="checkbox" value="${esc(f)}" id="ft${i}"><span>${esc(f)}</span></label>`).join('');
 $('jMonth').value = today().slice(0,7);
 
 /* ---------- Log masuk ---------- */
@@ -222,6 +223,7 @@ function openCar(c, prefill){
   if (prefill) $('mTitle').textContent = 'Terima kereta rakan armada';
   renderSelects(); CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
   imgBlob = null; imgOrig = null; imgAiRes = null; imgOld = d.image_url || ''; showImg(imgOld);
+  const fl = featList(d); document.querySelectorAll('#featGrid input').forEach(x => x.checked = fl.includes(x.value)); $('featOther').value = fl.filter(f => !FEATURES.includes(f)).join(', ');
   aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
   $('ov').classList.remove('hide'); $('f_brand').focus();
 }
@@ -235,6 +237,7 @@ $('mSave').onclick = async () => {
   if (o.promo_start && o.promo_end && o.promo_end < o.promo_start) return toast('Tarikh akhir promosi mesti selepas tarikh mula');
   if (!o.promo_percent) { o.promo_percent = null; }
   o.owner_id = o.owner_id || null;
+  o.features = [...[...document.querySelectorAll('#featGrid input:checked')].map(x => x.value), ...$('featOther').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12)];
   $('mSave').disabled = true;
   try {
     if (imgBlob) {
@@ -435,6 +438,7 @@ function renderFleet(){
         <b>${esc(a.brand)} ${esc(a.model)}${a.year ? ' (' + esc(a.year) + ')' : ''}${a.plate ? ' · ' + esc(a.plate) : ''}</b>
         <div class="small">${[a.category, a.transmission, a.seats && a.seats + ' tempat', a.location, a.price_suggest && 'cadangan ' + rm(a.price_suggest) + '/hari'].filter(Boolean).map(esc).join(' · ')}</div>
         <div class="small">Pemilik: <b>${esc(a.owner_name)}</b> · <a href="https://wa.me/${esc(waNum(a.phone).replace(/^0/, '60'))}" target="_blank" rel="noopener">${esc(a.phone)}</a>${a.email ? ' · ' + esc(a.email) : ''} · ${esc(fmtD((a.created_at || '').slice(0,10)))}</div>
+        ${featList(a).length ? `<div class="small">Ciri: ${featList(a).map(esc).join(', ')}</div>` : ''}
         ${a.notes ? `<div class="small app-note">${esc(a.notes)}</div>` : ''}
       </div>
       <div class="acts"><button class="ok" data-accept="${esc(a.id)}">Terima</button><button class="del" data-decline="${esc(a.id)}">Tolak</button></div></div>`).join('')
@@ -471,7 +475,7 @@ $('pFleet').addEventListener('click', async e => {
     const a = apps.find(x => x.id === ac.dataset.accept); if (!a) return;
     try {
       const owner_id = await ownerFor(a);
-      openCar(null, { app:a.id, data:{ brand:a.brand, name:a.model, plate:a.plate || '', year:a.year, category:a.category || 'Kompak', transmission:a.transmission || 'Auto', seats:a.seats || 5, price:a.price_suggest, location:a.location, owner_id, image_url:(a.photos || [])[0] || '' } });
+      openCar(null, { app:a.id, data:{ brand:a.brand, name:a.model, plate:a.plate || '', year:a.year, category:a.category || 'Kompak', transmission:a.transmission || 'Auto', seats:a.seats || 5, price:a.price_suggest, location:a.location, owner_id, image_url:(a.photos || [])[0] || '', features: featList(a) } });
       toast('Semak maklumat kereta, kemudian tekan Simpan');
     } catch (err) { toast('Gagal: ' + err.message); }
   }

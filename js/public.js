@@ -11,6 +11,7 @@ const TIMES = []; for (let m = 7*60; m <= 23*60; m += 30) TIMES.push(String(Math
 const t12 = t => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2,'0')} ${h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam'}`; };
 ['bStartT','bEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); $(i).value = '10:00'; });
 const hint = document.createElement('p'); hint.className = 'bhint hide'; $('bForm').append(hint);
+$('sFeat').innerHTML += FEATURES.map(f => `<option>${esc(f)}</option>`).join('');
 $('tabs').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="tab" data-c="${c === 'Semua' ? '' : c}" aria-pressed="${c === 'Semua'}">${c}</button>`).join('');
 
 function availOn(car, date){
@@ -57,7 +58,7 @@ function render(){
   if (!loaded) return;
   renderStatic(); renderOffers();
   const loc = $('bLoc').value, st = $('bStart').value, en = $('bEnd').value, seats = +$('bSeats').value,
-        only = $('sOnly').checked, sort = $('sSort').value;
+        only = $('sOnly').checked, sort = $('sSort').value, feat = $('sFeat').value;
   const tS = $('bStartT').value, tE = $('bEndT').value;
   let days = 0;
   if (st && en) {
@@ -68,7 +69,7 @@ function render(){
   } else hint.classList.add('hide');
 
   let r = cars.filter(c => (!loc || c.location === loc) && (!cat || c.category === cat)
-    && (!seats || +c.seats >= seats) && (!only || availOn(c, st)));
+    && (!seats || +c.seats >= seats) && (!only || availOn(c, st)) && (!feat || featList(c).includes(feat)));
   r.sort((a,b) => sort === 'name' ? byName(a,b) : sort === '-price' ? priceOn(b, st) - priceOn(a, st) : priceOn(a, st) - priceOn(b, st));
 
   const n = r.filter(c => availOn(c, st)).length;
@@ -92,6 +93,7 @@ function render(){
       <div class="bd">
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
+        ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 5 ? `<li class="more" title="${esc(featList(c).slice(5).join(', '))}">+${featList(c).length - 5} lagi</li>` : ''}</ul>` : ''}
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
         ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(+c.promo_percent)}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
@@ -103,8 +105,12 @@ function render(){
 }
 
 $('bStart').addEventListener('input', () => { $('bEnd').min = $('bStart').value || today(); if ($('bEnd').value && $('bEnd').value < $('bStart').value) $('bEnd').value = ''; render(); });
-['bEnd','bStartT','bEndT','bLoc','bSeats','sOnly','sSort'].forEach(i => $(i).addEventListener('input', render));
+['bEnd','bStartT','bEndT','bLoc','bSeats','sOnly','sSort','sFeat'].forEach(i => $(i).addEventListener('input', render));
 $('bForm').addEventListener('submit', e => { e.preventDefault(); render(); $('kereta').scrollIntoView(); });
+$('list').addEventListener('click', e => {
+  const m = e.target.closest('.feats .more'); if (!m) return;
+  const ul = m.parentElement; m.remove(); m.title.split(', ').forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.append(li); });
+});
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   cat = b.dataset.c; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
