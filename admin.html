@@ -4,65 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Panel Staf · Sewa Kereta</title>
+<title>Panel Staf · MRK Car Rental</title>
+<meta name="theme-color" content="#15181e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-<header class="top staffTop"><div class="wrap">
-  <a class="logo" href="#armada"><b>STAF</b><span class="bName">Sewa Kereta</span></a>
-  <nav class="tabs hide" id="nav"><a href="#armada">Armada</a><a href="#jualan">Jualan</a><a href="#mileage">Mileage</a><a href="index.html" target="_blank">Laman pelanggan</a><button type="button" id="logout">Log keluar</button></nav>
-</div></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-car" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M5 16H3v-4l2-5h12l3 5h1v4h-2M9 16h6"/><circle cx="7" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 17a8 8 0 1 1 16 0M12 13l4-4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></symbol>
+</svg>
 
-<!-- Log masuk -->
-<form class="login hide" id="loginForm">
+<!-- Log masuk / daftar -->
+<form class="login hide" id="loginForm"><div class="card">
+  <div class="brand"><i class="logo-i">MRK</i><span class="bName">MRK Car Rental</span></div>
   <h1 id="lTitle">Log masuk staf</h1>
   <div class="f hide" id="lNameWrap"><label for="lName">Nama penuh</label><input id="lName" autocomplete="name"></div>
   <div class="f"><label for="lEmail">Emel</label><input id="lEmail" type="email" autocomplete="username" required></div>
   <div class="f"><label for="lPass">Kata laluan</label><input id="lPass" type="password" autocomplete="current-password" minlength="6" required></div>
   <div class="f hide" id="lPass2Wrap"><label for="lPass2">Ulang kata laluan</label><input id="lPass2" type="password" autocomplete="new-password" minlength="6"></div>
   <button class="btn pri" type="submit" id="lBtn">Log masuk</button>
-  <p class="small" id="lMsg"></p>
-  <p class="small"><span id="lSwitchTxt">Belum ada akaun?</span> <a href="#" id="lSwitch">Daftar di sini</a></p>
-</form>
+  <p class="small" id="lMsg" style="margin:0"></p>
+  <p class="small" style="margin:0"><span id="lSwitchTxt">Belum ada akaun?</span> <a href="#" id="lSwitch" style="color:var(--brand);font-weight:700">Daftar di sini</a></p>
+  <p class="small" style="margin:0"><a href="index.html">← Kembali ke laman pelanggan</a></p>
+</div></form>
 
-<main id="app" class="hide"><section class="band"><div class="wrap">
+<!-- Menu sisi (komputer) / menu bawah (telefon) -->
+<nav class="side hide" id="nav">
+  <a class="brand" href="#"><i class="logo-i">MRK</i><span><span class="bName">MRK Car Rental</span><small>Panel staf</small></span></a>
+  <a href="#armada"><svg class="ico"><use href="#i-car"/></svg>Armada</a>
+  <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
+  <a href="#mileage"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
+  <div class="sp"></div><div class="sep"></div>
+  <a class="ext" href="index.html" target="_blank"><svg class="ico"><use href="#i-ext"/></svg>Laman pelanggan</a>
+  <button type="button" id="logout"><svg class="ico"><use href="#i-out"/></svg>Log keluar</button>
+</nav>
+
+<main id="app" class="main hide">
 
   <!-- ARMADA -->
   <div id="pArmada">
-    <div class="bar"><h2>Pengurusan armada</h2><button class="btn pri" id="addBtn">+ Tambah kereta</button></div>
-    <div class="alerts" id="alerts"></div>
+    <div class="bar"><div><h2>Armada</h2><div class="sub">Status kereta dikemas kini terus ke laman pelanggan.</div></div><button class="btn pri" id="addBtn">+ Tambah kereta</button></div>
     <div class="stats" id="stats"></div>
-    <div class="f" style="max-width:360px;margin-bottom:10px"><label for="aQ">Cari dalam armada</label><input id="aQ" type="search" placeholder="Nama atau plat"></div>
-    <table class="stack"><thead><tr><th>Kereta</th><th>Plat</th><th>Kategori</th><th class="num">RM/hari</th><th>Status</th><th>Ada semula</th><th></th></tr></thead><tbody id="aBody"></tbody></table>
-    <form class="settings" id="cfgForm">
-      <div class="f"><label for="cName">Nama syarikat</label><input id="cName"></div>
-      <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
-      <div class="f"><label for="cAddr">Alamat / lokasi ambil</label><input id="cAddr"></div>
-      <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
-      <button class="btn dark" type="submit">Simpan maklumat syarikat</button>
-    </form>
+    <div class="alerts" id="alerts"></div>
+    <div class="panel">
+      <div class="panel-h"><h3 class="h">Senarai kereta</h3><div class="f search"><input id="aQ" type="search" placeholder="Cari nama atau plat" aria-label="Cari dalam armada"></div></div>
+      <table class="stack"><thead><tr><th>Kereta</th><th>Plat</th><th>Kategori</th><th class="num">RM/hari</th><th>Status</th><th>Ada semula</th><th></th></tr></thead><tbody id="aBody"></tbody></table>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3 class="h">Maklumat syarikat</h3><span class="small">Dipaparkan di laman pelanggan</span></div>
+      <form class="settings" id="cfgForm">
+        <div class="f"><label for="cName">Nama syarikat</label><input id="cName"></div>
+        <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
+        <div class="f"><label for="cAddr">Alamat / lokasi ambil</label><input id="cAddr"></div>
+        <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
+        <button class="btn dark" type="submit">Simpan maklumat</button>
+      </form>
+    </div>
   </div>
 
   <!-- JUALAN -->
   <div id="pJualan" class="hide">
-    <div class="bar"><h2>Rekod jualan</h2>
-      <div class="row"><div class="f"><label for="jMonth">Bulan</label><input type="month" id="jMonth"></div><button class="btn" id="jCsv">Muat turun CSV</button><button class="btn pri" id="jAdd">+ Rekod sewaan</button></div></div>
+    <div class="bar"><div><h2>Jualan</h2><div class="sub">Rekod sewaan dan hasil bulanan.</div></div>
+      <div class="row"><div class="f"><label for="jMonth">Bulan</label><input type="month" id="jMonth"></div><button class="btn" id="jCsv">CSV</button><button class="btn pri" id="jAdd">+ Rekod sewaan</button></div></div>
     <div class="stats" id="jStats"></div>
-    <h3 class="h">Hasil ikut kereta</h3><div class="bars" id="jBars"></div>
-    <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Pelanggan</th><th class="num">Hari</th><th class="num">Jumlah (RM)</th><th>Bayaran</th><th></th></tr></thead><tbody id="jBody"></tbody></table>
+    <div class="panel"><div class="panel-h"><h3 class="h">Hasil ikut kereta</h3></div><div class="bars" id="jBars"></div></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Senarai sewaan</h3></div>
+      <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Pelanggan</th><th class="num">Hari</th><th class="num">Jumlah (RM)</th><th>Bayaran</th><th></th></tr></thead><tbody id="jBody"></tbody></table></div>
   </div>
 
   <!-- MILEAGE -->
   <div id="pMil" class="hide">
-    <div class="bar"><h2>Rekod mileage</h2>
-      <div class="row"><div class="f"><label for="mCarF">Tapis kereta</label><select id="mCarF"></select></div><button class="btn" id="mCsv">Muat turun CSV</button><button class="btn pri" id="mAdd">+ Rekod mileage</button></div></div>
+    <div class="bar"><div><h2>Mileage</h2><div class="sub">Bacaan odometer dan jadual servis.</div></div>
+      <div class="row"><div class="f"><label for="mCarF">Tapis kereta</label><select id="mCarF"></select></div><button class="btn" id="mCsv">CSV</button><button class="btn pri" id="mAdd">+ Rekod mileage</button></div></div>
     <div class="odo" id="mCards"></div>
-    <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Jenis</th><th class="num">Odometer</th><th class="num">Jarak</th><th>Nota</th><th></th></tr></thead><tbody id="mBody"></tbody></table>
+    <div class="panel"><div class="panel-h"><h3 class="h">Sejarah bacaan</h3></div>
+      <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Jenis</th><th class="num">Odometer</th><th class="num">Jarak</th><th>Nota</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
   </div>
 
-</div></section></main>
+</main>
 
 <!-- Borang kereta -->
 <div class="ov hide" id="ov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">

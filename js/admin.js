@@ -87,7 +87,7 @@ function renderArmada(){
   const q = $('aQ').value.trim().toLowerCase();
   const r = cars.filter(c => !q || (c.brand+' '+c.name+' '+c.plate).toLowerCase().includes(q)).sort(byName);
   $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b></td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${esc(c.price)}</td>
-    <td><select data-st="${esc(c.id)}" aria-label="Status">${Object.keys(ST).map(k => `<option value="${k}"${c.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select></td>
+    <td><select class="st-${esc(c.status)}" data-st="${esc(c.id)}" aria-label="Status">${Object.keys(ST).map(k => `<option value="${k}"${c.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select></td>
     <td>${c.status === 'tersedia' ? '—' : esc(fmtD(c.available_from)) || '—'}</td>
     <td><div class="acts"><button data-ed="${esc(c.id)}">Sunting</button><button class="del" data-dl="${esc(c.id)}">Padam</button></div></td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">Belum ada kereta. Tekan “Tambah kereta”.</td></tr>`;
