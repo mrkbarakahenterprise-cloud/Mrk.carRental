@@ -874,3 +874,9 @@ do $$ begin
     alter publication supabase_realtime add table public.payments;
   end if;
 end $$;
+
+-- Edge Function `razorpay` guna service_role: beri akses yang diperlukan sahaja
+grant usage on schema public to service_role;
+grant select, insert, update on public.payments to service_role;
+grant select, update on public.bookings, public.car_blocks, public.sales to service_role;
+grant select on public.settings, public.staff to service_role;
