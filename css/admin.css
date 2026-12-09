@@ -152,3 +152,10 @@ td select.st-servis{color:#8a5200;background:var(--warnbg);border-color:transpar
 .pbadge{display:inline-block;background:var(--redbg);color:var(--brand2);font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px}
 td .pr{color:var(--brand2)}
 #jNoteAuto{color:#0b5a3e;font-weight:600}
+.person{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}
+.person:last-child{border-bottom:0}
+.acts .ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.role{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#eef0f3;color:var(--mute);margin-left:6px;vertical-align:middle}
+.role.own{background:#fff4e0;color:#8a5200}
+.nbadge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#ffcc00;color:#111;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+@media(max-width:860px){.side a{position:relative}.nbadge{position:absolute;top:2px;right:calc(50% - 22px);margin:0;min-width:18px;height:18px;font-size:11px}}

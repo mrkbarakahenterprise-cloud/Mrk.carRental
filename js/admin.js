@@ -1,6 +1,6 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
-let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null;
+let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null;
 const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end'];
 const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
@@ -16,8 +16,12 @@ async function boot(){
   if (!session) { showLogin(); return; }
   const { data:isStaff } = await sb.rpc('is_staff');
   if (!isStaff) { await sb.auth.signOut(); setMode('login'); showLogin('Akaun anda sudah didaftar tetapi belum diluluskan sebagai staf. Sila hubungi pemilik.'); return; }
+  me = session.user?.id || null;
+  const { data:mine } = await sb.from('staff').select('role').eq('user_id', me).maybeSingle();
+  isOwner = mine?.role === 'pemilik';
+  document.querySelectorAll('.ownerOnly').forEach(e => e.classList.toggle('hide', !isOwner));
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
-  route(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings()]);
+  route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings()]);
 }
 function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
@@ -61,8 +65,9 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil'};
+  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'kereta';
+  $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
   document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#'+h ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   window.scrollTo(0,0);
@@ -382,6 +387,35 @@ $('mCsv').onclick = () => {
   download('mileage.csv', [['Tarikh','Kereta','Jenis','Odometer (km)','Jarak (km)','Minyak','Nota'],
     ...miles.filter(m => !f || m.car_id === f).sort((a,b) => (a.date||'').localeCompare(b.date||'')).map(m => [m.date, m.car_label, m.type, m.odometer, prevDist(m) ?? '', m.fuel, m.notes])]);
 };
+
+/* ---------- Staf (pemilik sahaja) ---------- */
+async function loadStaff(){
+  const [rq, st] = await Promise.all([
+    sb.from('staff_requests').select('*').order('created_at', {ascending:true}),
+    sb.from('staff').select('*').order('created_at', {ascending:true})
+  ]);
+  const reqs = rq.data || [], staff = st.data || [];
+  $('reqBadge').textContent = reqs.length; $('reqBadge').classList.toggle('hide', !reqs.length);
+  $('reqList').innerHTML = reqs.length ? reqs.map(r => `<div class="person">
+      <div><b>${esc(r.name || r.email)}</b><div class="small">${esc(r.email)} · daftar ${esc(fmtD((r.created_at || '').slice(0,10)))}</div></div>
+      <div class="acts"><button class="ok" data-approve="${esc(r.user_id)}">Luluskan</button><button class="del" data-reject="${esc(r.user_id)}">Tolak</button></div></div>`).join('')
+    : '<p class="empty">Tiada permohonan baharu.</p>';
+  $('staffList').innerHTML = staff.map(s => `<div class="person">
+      <div><b>${esc(s.name || s.email)}</b> <span class="role ${s.role === 'pemilik' ? 'own' : ''}">${s.role === 'pemilik' ? 'Pemilik' : 'Staf'}</span><div class="small">${esc(s.email || '')}</div></div>
+      ${s.role === 'pemilik' ? '' : `<div class="acts"><button class="del" data-remove="${esc(s.user_id)}">Buang akses</button></div>`}</div>`).join('');
+  $('pStaf').dataset.reqs = JSON.stringify(reqs.map(r => [r.user_id, r.name || r.email])); $('pStaf').dataset.staff = JSON.stringify(staff.map(s => [s.user_id, s.name || s.email]));
+}
+async function staffAction(fn, uid, msg){
+  const { error } = await sb.rpc(fn, { uid });
+  toast(error ? 'Gagal: ' + error.message : msg); loadStaff();
+}
+$('pStaf').addEventListener('click', e => {
+  const a = e.target.closest('[data-approve]'), r = e.target.closest('[data-reject]'), x = e.target.closest('[data-remove]');
+  const nm = (list, id) => (new Map(JSON.parse($('pStaf').dataset[list] || '[]'))).get(id) || 'pengguna ini';
+  if (a) staffAction('approve_staff', a.dataset.approve, nm('reqs', a.dataset.approve) + ' kini staf');
+  if (r) confirmDel(`Tolak permohonan ${nm('reqs', r.dataset.reject)}? Mereka tidak akan dapat akses panel staf.`, () => staffAction('reject_staff', r.dataset.reject, 'Permohonan ditolak'));
+  if (x) confirmDel(`Buang akses staf ${nm('staff', x.dataset.remove)}? Mereka tidak lagi boleh log masuk ke panel ini.`, () => staffAction('remove_staff', x.dataset.remove, 'Akses staf dibuang'));
+});
 
 /* ---------- Umum ---------- */
 async function del(table, id){ const { error } = await sb.from(table).delete().eq('id', id); if (error) throw error; }

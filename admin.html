@@ -11,13 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092156">
+<link rel="stylesheet" href="css/admin.css?v=202612092159">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-car" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M5 16H3v-4l2-5h12l3 5h1v4h-2M9 16h6"/><circle cx="7" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-money" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 17a8 8 0 1 1 16 0M12 13l4-4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></symbol>
 </svg>
@@ -42,6 +43,7 @@
   <a href="#kereta"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan</a>
   <a href="#mileage"><svg class="ico"><use href="#i-gauge"/></svg>Mileage</a>
+  <a href="#staf" class="ownerOnly hide"><svg class="ico"><use href="#i-users"/></svg>Staf<span class="nbadge hide" id="reqBadge"></span></a>
   <div class="sp"></div><div class="sep"></div>
   <a class="ext" href="index.html" target="_blank"><svg class="ico"><use href="#i-ext"/></svg>Laman pelanggan</a>
   <button type="button" id="logout"><svg class="ico"><use href="#i-out"/></svg>Log keluar</button>
@@ -91,6 +93,13 @@
     <div class="odo" id="mCards"></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Sejarah bacaan</h3></div>
       <table class="stack"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Jenis</th><th class="num">Odometer</th><th class="num">Jarak</th><th>Nota</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
+  </div>
+
+  <!-- STAF (pemilik sahaja) -->
+  <div id="pStaf" class="hide">
+    <div class="bar"><div><h2>Staf</h2><div class="sub">Luluskan staf baharu yang mendaftar di halaman log masuk.</div></div></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Menunggu kelulusan</h3></div><div id="reqList"></div></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Staf aktif</h3></div><div id="staffList"></div></div>
   </div>
 
 </main>
@@ -190,8 +199,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092156"></script>
-<script src="js/common.js?v=202612092156"></script>
-<script src="js/admin.js?v=202612092156"></script>
+<script src="js/config.js?v=202612092159"></script>
+<script src="js/common.js?v=202612092159"></script>
+<script src="js/admin.js?v=202612092159"></script>
 </body>
 </html>

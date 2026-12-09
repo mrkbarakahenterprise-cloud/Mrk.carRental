@@ -200,3 +200,38 @@ alter table public.cars
 -- [{"min_days":3,"percent":3}] = sewa LEBIH daripada 3 hari dapat 3%
 alter table public.settings
   add column if not exists long_tiers jsonb not null default '[{"min_days":3,"percent":3}]'::jsonb;
+
+-- ---------- Kelulusan staf (lihat migrasi staff_approval) ----------
+-- staff.email, jadual staff_requests, fungsi is_owner(), approve_staff(), reject_staff(), remove_staff()
+-- Pendaftar pertama = pemilik; pendaftar seterusnya masuk staff_requests sehingga diluluskan pemilik.
+alter table public.staff add column if not exists email text;
+create table if not exists public.staff_requests (
+  user_id uuid primary key references auth.users(id) on delete cascade, email text, name text, created_at timestamptz not null default now());
+alter table public.staff_requests enable row level security;
+create or replace function public.is_owner() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.staff where user_id = auth.uid() and role = 'pemilik'); $$;
+revoke execute on function public.is_owner() from public, anon; grant execute on function public.is_owner() to authenticated;
+drop policy if exists staff_owner_read on public.staff;
+create policy staff_owner_read on public.staff for select to authenticated using (public.is_owner());
+drop policy if exists requests_owner_read on public.staff_requests;
+create policy requests_owner_read on public.staff_requests for select to authenticated using (public.is_owner());
+grant select on public.staff_requests to authenticated;
+create or replace function public.bootstrap_first_staff() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.staff) then
+    insert into public.staff (user_id, name, role, email) values (new.id, coalesce(nullif(new.raw_user_meta_data->>'name',''), new.email), 'pemilik', new.email);
+  else
+    insert into public.staff_requests (user_id, email, name) values (new.id, new.email, nullif(new.raw_user_meta_data->>'name','')) on conflict (user_id) do nothing;
+  end if; return new; end $$;
+create or replace function public.approve_staff(uid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin if not public.is_owner() then raise exception 'Hanya pemilik boleh meluluskan staf'; end if;
+  insert into public.staff (user_id, name, role, email) select r.user_id, coalesce(r.name, r.email), 'staf', r.email from public.staff_requests r where r.user_id = uid on conflict (user_id) do nothing;
+  delete from public.staff_requests where user_id = uid; end $$;
+create or replace function public.reject_staff(uid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin if not public.is_owner() then raise exception 'Hanya pemilik boleh menolak permohonan'; end if;
+  delete from public.staff_requests where user_id = uid; end $$;
+create or replace function public.remove_staff(uid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin if not public.is_owner() then raise exception 'Hanya pemilik boleh membuang staf'; end if;
+  delete from public.staff where user_id = uid and role <> 'pemilik'; end $$;
+revoke execute on function public.approve_staff(uuid), public.reject_staff(uuid), public.remove_staff(uuid) from public, anon;
+grant execute on function public.approve_staff(uuid), public.reject_staff(uuid), public.remove_staff(uuid) to authenticated;
