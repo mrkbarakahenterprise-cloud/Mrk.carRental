@@ -122,8 +122,37 @@ async function loadSettings(){
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || '';
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
+  $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url);
   renderTiers(cfg.long_tiers); lockSettings();
 }
+/* ---------- Logo syarikat ---------- */
+function logoBlob(file, max = 512){
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(new Error('Tidak dapat proses gambar')), 'image/png'); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Fail bukan gambar yang sah')); };
+    img.src = u;
+  });
+}
+async function saveLogo(url){
+  const { error } = await sb.from('settings').update({ logo_url: url }).eq('id', 1);
+  if (error) throw error;
+  cfg.logo_url = url; $('cLogoPrev').src = url || LOGO_DEFAULT; setLogo(url);
+}
+$('cLogoFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !isOwner) return;
+  $('cLogoMsg').textContent = 'Memuat naik logo…';
+  try {
+    const blob = await logoBlob(f), path = `logo/logo-${Date.now()}.png`;
+    const up = await sb.storage.from('site-assets').upload(path, blob, { contentType:'image/png', cacheControl:'31536000' });
+    if (up.error) throw up.error;
+    await saveLogo(sb.storage.from('site-assets').getPublicUrl(path).data.publicUrl);
+    $('cLogoMsg').textContent = '✅ Logo baru disimpan. Laman pelanggan dikemas kini serta-merta.'; toast('Logo dikemas kini');
+  } catch (err) { $('cLogoMsg').textContent = 'Gagal: ' + (err.message || err); }
+});
+$('cLogoReset').onclick = async () => { if (!isOwner) return; try { await saveLogo(null); $('cLogoMsg').textContent = 'Logo asal digunakan semula.'; toast('Logo asal digunakan'); } catch (err) { toast('Gagal: ' + err.message); } };
 function renderAll(){ renderPackages(); renderJadual(); renderAgentPrices(); renderUtama(); renderArmada(); renderAlerts(); renderSelects(); renderJualan(); renderMil(); renderFleet(); }
 
 /* ---------- Armada ---------- */

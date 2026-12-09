@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100708">
+<link rel="stylesheet" href="css/admin.css?v=202612100727">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -146,6 +146,11 @@
         <div class="f"><label for="cWa">No. WhatsApp (cth 60123456789)</label><input id="cWa" inputmode="numeric"></div>
         <div class="f"><label for="cAddr">Alamat / lokasi ambil</label><input id="cAddr"></div>
         <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
+        <div class="f full"><span class="lbl">Logo syarikat</span>
+          <div class="logo-up"><img id="cLogoPrev" src="assets/logos/rakas-logo.webp" width="96" height="96" alt="Logo semasa">
+            <div><div class="row"><label class="btn sm" for="cLogoFile" id="cLogoPick">📷 Tukar logo</label><button type="button" class="btn sm" id="cLogoReset">Guna logo asal</button></div>
+              <input type="file" id="cLogoFile" accept="image/png,image/jpeg,image/webp" class="vh">
+              <p class="small" id="cLogoMsg">PNG/JPG, sebaiknya segi empat sama (cth 512×512). Dikemas kini terus di semua halaman.</p></div></div></div>
         <div class="f full deliv"><span class="lbl">Penghantaran ke lokasi pelanggan</span>
           <div class="deliv-grid">
             <div class="f"><label for="cBaseName">Nama lokasi base</label><input id="cBaseName" placeholder="Contoh: Taman Sri Watan, Ampang"></div>
@@ -569,12 +574,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100708"></script>
-<script src="js/common.js?v=202612100708"></script>
+<script src="js/config.js?v=202612100727"></script>
+<script src="js/common.js?v=202612100727"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100708"></script>
-<script src="js/idscan.js?v=202612100708"></script>
-<script src="js/waparse.js?v=202612100708"></script>
-<script src="js/admin.js?v=202612100708"></script>
+<script src="js/agreement-pdf.js?v=202612100727"></script>
+<script src="js/idscan.js?v=202612100727"></script>
+<script src="js/waparse.js?v=202612100727"></script>
+<script src="js/admin.js?v=202612100727"></script>
 </body>
 </html>

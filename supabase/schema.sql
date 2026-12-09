@@ -951,3 +951,15 @@ grant execute on function public.kyc_submit(text) to anon, authenticated;
 drop policy if exists kyc_docs_insert on storage.objects;
 create policy kyc_docs_insert on storage.objects for insert to anon, authenticated
   with check (bucket_id = 'agreement-docs' and (storage.foldername(name))[1] = 'kyc' and public.kyc_ok((storage.foldername(name))[2]));
+
+-- ===== Logo syarikat (boleh ditukar pemilik di panel admin) =====
+alter table public.settings add column if not exists logo_url text check (logo_url is null or logo_url ~ '^https://');
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('site-assets', 'site-assets', true, 2097152, array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 2097152, allowed_mime_types = array['image/png','image/jpeg','image/webp'];
+drop policy if exists site_assets_owner_insert on storage.objects;
+create policy site_assets_owner_insert on storage.objects for insert to authenticated with check (bucket_id = 'site-assets' and public.is_owner());
+drop policy if exists site_assets_owner_update on storage.objects;
+create policy site_assets_owner_update on storage.objects for update to authenticated using (bucket_id = 'site-assets' and public.is_owner());
+drop policy if exists site_assets_owner_delete on storage.objects;
+create policy site_assets_owner_delete on storage.objects for delete to authenticated using (bucket_id = 'site-assets' and public.is_owner());

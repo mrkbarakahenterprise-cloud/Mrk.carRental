@@ -215,3 +215,17 @@ async function payApi(body, token){
 }
 let payOn = null;
 async function payEnabled(){ if (payOn !== null) return payOn; try { payOn = !!(await payApi({ action:'config' })).enabled; } catch (e) { payOn = false; } return payOn; }
+
+/* ---------- Logo syarikat (boleh ditukar di panel admin → Kereta → Maklumat syarikat) ---------- */
+const LOGO_DEFAULT = 'assets/logos/rakas-logo.webp';
+function setLogo(url){
+  const u = url || LOGO_DEFAULT;
+  try { url ? localStorage.setItem('rakas-logo', url) : localStorage.removeItem('rakas-logo'); } catch (e) {}
+  document.querySelectorAll('img.brand-logo, img.logo-img, img.f-logo').forEach(i => { if (i.getAttribute('src') !== u) i.src = u; });
+  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => { if (url) { l.dataset.orig = l.dataset.orig || l.getAttribute('href'); l.href = url; } else if (l.dataset.orig) l.href = l.dataset.orig; });
+}
+(function(){
+  let c = null; try { c = localStorage.getItem('rakas-logo'); } catch (e) {}
+  const go = () => { if (c) setLogo(c); if (typeof sb !== 'undefined' && sb) sb.from('settings').select('logo_url').eq('id', 1).maybeSingle().then(({ data }) => { if (data && (data.logo_url || null) !== c) setLogo(data.logo_url); }, () => {}); };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
+})();
