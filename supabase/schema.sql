@@ -984,3 +984,7 @@ create policy partners_owner on public.partners for all to authenticated using (
 revoke all on public.partners from anon, authenticated;
 grant select on public.partners to anon, authenticated;
 grant insert, update, delete on public.partners to authenticated;
+
+-- nama jenama di header (boleh ditukar pemilik)
+alter table public.settings add column if not exists brand_title text check (brand_title is null or char_length(brand_title) <= 40),
+  add column if not exists brand_sub text check (brand_sub is null or char_length(brand_sub) <= 40);

@@ -216,7 +216,7 @@ async function payApi(body, token){
 let payOn = null;
 async function payEnabled(){ if (payOn !== null) return payOn; try { payOn = !!(await payApi({ action:'config' })).enabled; } catch (e) { payOn = false; } return payOn; }
 
-/* ---------- Logo syarikat (boleh ditukar di panel admin → Kereta → Maklumat syarikat) ---------- */
+/* ---------- Logo & nama jenama (boleh ditukar di panel admin → Kereta → Maklumat syarikat) ---------- */
 const LOGO_DEFAULT = 'assets/logos/rakas-logo.webp';
 function setLogo(url){
   const u = url || LOGO_DEFAULT;
@@ -224,8 +224,23 @@ function setLogo(url){
   document.querySelectorAll('img.brand-logo, img.logo-img, img.f-logo').forEach(i => { if (i.getAttribute('src') !== u) i.src = u; });
   document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => { if (url) { l.dataset.orig = l.dataset.orig || l.getAttribute('href'); l.href = url; } else if (l.dataset.orig) l.href = l.dataset.orig; });
 }
+// brand: { t: tajuk atau null (guna asal), s: baris "BY" ('' = sembunyi, null = asal) }
+function setBrand(b){
+  try { localStorage.setItem('rakas-brand', JSON.stringify(b)); } catch (e) {}
+  document.querySelectorAll('.brand-txt').forEach(el => {
+    const bt = el.querySelector('b'), sm = el.querySelector('small');
+    if (bt) { bt.dataset.orig = bt.dataset.orig ?? bt.textContent; bt.textContent = b.t || bt.dataset.orig; }
+    if (sm) { sm.dataset.orig = sm.dataset.orig ?? sm.innerHTML;
+      if (b.s == null) { sm.innerHTML = sm.dataset.orig; sm.hidden = false; }
+      else if (b.s === '') sm.hidden = true;
+      else { sm.hidden = false; sm.innerHTML = 'BY <em>' + esc(b.s) + '</em>'; } }
+  });
+}
 (function(){
-  let c = null; try { c = localStorage.getItem('rakas-logo'); } catch (e) {}
-  const go = () => { if (c) setLogo(c); if (typeof sb !== 'undefined' && sb) sb.from('settings').select('logo_url').eq('id', 1).maybeSingle().then(({ data }) => { if (data && (data.logo_url || null) !== c) setLogo(data.logo_url); }, () => {}); };
+  let c = null, cb = null; try { c = localStorage.getItem('rakas-logo'); cb = JSON.parse(localStorage.getItem('rakas-brand') || 'null'); } catch (e) {}
+  const go = () => { if (c) setLogo(c); if (cb) setBrand(cb);
+    if (typeof sb !== 'undefined' && sb) sb.from('settings').select('logo_url,brand_title,brand_sub').eq('id', 1).maybeSingle().then(({ data }) => {
+      if (!data) return; if ((data.logo_url || null) !== c) setLogo(data.logo_url); setBrand({ t: data.brand_title || null, s: data.brand_sub ?? null });
+    }, () => {}); };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
 })();
