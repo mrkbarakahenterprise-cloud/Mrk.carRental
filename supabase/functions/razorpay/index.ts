@@ -3,9 +3,9 @@
 // POST (dari Razorpay, ada header x-razorpay-signature) → webhook: sahkan tandatangan & kemas kini status bayaran
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const KEY_ID = Deno.env.get("RAZORPAY_KEY_ID") ?? "";
-const KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET") ?? "";
-const WEBHOOK_SECRET = Deno.env.get("RAZORPAY_WEBHOOK_SECRET") ?? "";
+const KEY_ID = (Deno.env.get("RAZORPAY_KEY_ID") ?? "").trim();
+const KEY_SECRET = (Deno.env.get("RAZORPAY_KEY_SECRET") ?? "").trim();
+const WEBHOOK_SECRET = (Deno.env.get("RAZORPAY_WEBHOOK_SECRET") ?? "").trim();
 const SITE_URL = (Deno.env.get("SITE_URL") ?? "https://mrkbarakahenterprise-cloud.github.io/Mrk.carRental/").replace(/\/?$/, "/");
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   const raw = await req.text();
   if (req.headers.get("x-razorpay-signature")) return webhook(req, raw);
   let b: Record<string, any> = {}; try { b = JSON.parse(raw || "{}"); } catch { return json({ error: "JSON tidak sah" }, 400); }
-  if (b.action === "config") return json({ enabled: !!(KEY_ID && KEY_SECRET) });
+  if (b.action === "config") return json({ enabled: !!(KEY_ID && KEY_SECRET), mode: KEY_ID.startsWith("rzp_live_") ? "live" : KEY_ID.startsWith("rzp_test_") ? "test" : "?", key_hint: KEY_ID ? KEY_ID.slice(0, 9) + "…" + KEY_ID.slice(-4) + " (" + KEY_ID.length + ")" : "", secret_len: KEY_SECRET.length, webhook_len: WEBHOOK_SECRET.length });
   if (b.action !== "create") return json({ error: "tindakan tidak dikenali" }, 400);
   if (!KEY_ID || !KEY_SECRET) return json({ error: "Pembayaran online belum diaktifkan" }, 503);
   try {
