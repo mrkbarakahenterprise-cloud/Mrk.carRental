@@ -61,8 +61,8 @@ $('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda tel
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {armada:'pArmada', jualan:'pJualan', mileage:'pMil'};
-  let h = location.hash.slice(1); if (!P[h]) h = 'armada';
+  const P = {kereta:'pArmada', jualan:'pJualan', mileage:'pMil'};
+  let h = location.hash.slice(1); if (!P[h]) h = 'kereta';
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
   document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#'+h ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   window.scrollTo(0,0);
@@ -150,7 +150,7 @@ function renderJualan(){
   const tot = r.reduce((a,s) => a + (+s.total||0), 0), dys = r.reduce((a,s) => a + (+s.days||0), 0), un = r.filter(s => s.payment !== 'Dibayar');
   const dim = new Date(+mo.slice(0,4), +mo.slice(5,7), 0).getDate();
   const util = cars.length ? Math.round(dys / (cars.length * dim) * 100) : 0;
-  $('jStats').innerHTML = `<div class="stat g"><b>${esc(rm(tot))}</b>Hasil bulan ini</div><div class="stat"><b>${r.length}</b>Sewaan · ${dys} hari</div><div class="stat"><b>${util}%</b>Kadar penggunaan armada</div><div class="stat r"><b>${un.length}</b>Belum selesai bayar (${esc(rm(un.reduce((a,s) => a + (+s.total||0), 0)))})</div>`;
+  $('jStats').innerHTML = `<div class="stat g"><b>${esc(rm(tot))}</b>Hasil bulan ini</div><div class="stat"><b>${r.length}</b>Sewaan · ${dys} hari</div><div class="stat"><b>${util}%</b>Kadar kereta disewa</div><div class="stat r"><b>${un.length}</b>Belum selesai bayar (${esc(rm(un.reduce((a,s) => a + (+s.total||0), 0)))})</div>`;
   const by = {}; r.forEach(s => { const x = by[s.car_id||s.car_label] = by[s.car_id||s.car_label] || {l:s.car_label, v:0, n:0}; x.v += +s.total||0; x.n++; });
   const arr = Object.values(by).sort((a,b) => b.v - a.v), mx = arr[0]?.v || 1;
   $('jBars').innerHTML = arr.length ? arr.map(x => `<div class="brow"><span>${esc(x.l)}</span><div class="btrack"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><b>${esc(rm(x.v))} · ${x.n}×</b></div>`).join('') : '<p class="small">Tiada sewaan bulan ini.</p>';
