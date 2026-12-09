@@ -69,7 +69,7 @@ $('fForm').addEventListener('submit', async e => {
     btn.textContent = 'Menghantar…';
     const { error } = await sb.from('fleet_applications').insert({
       owner_name: val('oName'), phone: val('oPhone'), email: val('oEmail') || null,
-      brand: val('cBrand'), model: val('cModel'), year: numOrNull('cYear'), plate: val('cPlate').toUpperCase() || null,
+      brand: val('cBrand').toUpperCase(), model: val('cModel').toUpperCase(), year: numOrNull('cYear'), plate: val('cPlate').toUpperCase() || null,
       category: $('cCat').value, transmission: $('cTrans').value, seats: numOrNull('cSeats'),
       price_suggest: numOrNull('cPrice'), location: val('cLoc') || null, notes: val('cNotes') || null, photos: urls
     });

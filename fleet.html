@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612092218">
-<link rel="stylesheet" href="css/fleet.css?v=202612092218">
+<link rel="stylesheet" href="css/site.css?v=202612092223">
+<link rel="stylesheet" href="css/fleet.css?v=202612092223">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -83,10 +83,10 @@
     </fieldset>
     <fieldset><legend>Maklumat kereta</legend>
       <div class="g2">
-        <div class="fld"><label for="cBrand">Jenama *</label><input id="cBrand" required maxlength="60" placeholder="Perodua"></div>
-        <div class="fld"><label for="cModel">Model *</label><input id="cModel" required maxlength="80" placeholder="Myvi 1.5 AV"></div>
+        <div class="fld"><label for="cBrand">Jenama *</label><input id="cBrand" class="caps" autocapitalize="characters" required maxlength="60" placeholder="Perodua"></div>
+        <div class="fld"><label for="cModel">Model *</label><input id="cModel" class="caps" autocapitalize="characters" required maxlength="80" placeholder="Myvi 1.5 AV"></div>
         <div class="fld"><label for="cYear">Tahun</label><input id="cYear" type="number" min="1990" max="2035" placeholder="2022"></div>
-        <div class="fld"><label for="cPlate">No. plat</label><input id="cPlate" maxlength="20" placeholder="VKA 1234"></div>
+        <div class="fld"><label for="cPlate">No. plat</label><input id="cPlate" class="caps" autocapitalize="characters" maxlength="20" placeholder="VKA 1234"></div>
         <div class="fld"><label for="cCat">Kategori</label><select id="cCat"></select></div>
         <div class="fld"><label for="cTrans">Transmisi</label><select id="cTrans"><option>Auto</option><option>Manual</option></select></div>
         <div class="fld"><label for="cSeats">Tempat duduk</label><input id="cSeats" type="number" min="2" max="15" value="5"></div>
@@ -120,8 +120,8 @@
 </div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092218"></script>
-<script src="js/common.js?v=202612092218"></script>
-<script src="js/fleet.js?v=202612092218"></script>
+<script src="js/config.js?v=202612092223"></script>
+<script src="js/common.js?v=202612092223"></script>
+<script src="js/fleet.js?v=202612092223"></script>
 </body>
 </html>

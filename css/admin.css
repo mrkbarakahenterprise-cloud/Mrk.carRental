@@ -206,3 +206,6 @@ td .pr{color:var(--brand2)}
 .theme-fab .moon{display:none}
 :root[data-theme=dark] .theme-fab .sun{display:none}
 :root[data-theme=dark] .theme-fab .moon{display:block}
+
+.caps{text-transform:uppercase}
+.caps::placeholder{text-transform:none}

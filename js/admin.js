@@ -230,7 +230,7 @@ $('mSave').onclick = async () => {
   const o = {}; CAR_FIELDS.forEach(k => o[k] = $('f_'+k).value.trim());
   NUM.forEach(k => o[k] = o[k] === '' ? null : Number(o[k]));
   DATE.forEach(k => o[k] = o[k] || null);
-  o.plate = o.plate.toUpperCase(); if (o.status === 'tersedia') o.available_from = null;
+  o.plate = o.plate.toUpperCase(); o.brand = o.brand.toUpperCase(); o.name = o.name.toUpperCase(); if (o.status === 'tersedia') o.available_from = null;
   if (o.promo_start && o.promo_end && o.promo_end < o.promo_start) return toast('Tarikh akhir promosi mesti selepas tarikh mula');
   if (!o.promo_percent) { o.promo_percent = null; }
   o.owner_id = o.owner_id || null;

@@ -46,3 +46,6 @@
 
 :root[data-theme=dark] .btn-up{background:#1b1f26;border-color:#3a3f4a}
 :root[data-theme=dark] .fl-form textarea{background:var(--soft)}
+
+.caps{text-transform:uppercase}
+.caps::placeholder{text-transform:none}

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612092218">
+<link rel="stylesheet" href="css/admin.css?v=202612092223">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -124,9 +124,9 @@
 <div class="ov hide" id="ov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <h3 id="mTitle">Tambah kereta</h3>
   <form id="mForm" class="fgrid">
-    <div class="f"><label for="f_brand">Jenama</label><input id="f_brand" required placeholder="Perodua"></div>
-    <div class="f"><label for="f_name">Model</label><input id="f_name" required placeholder="Myvi 1.5 AV"></div>
-    <div class="f"><label for="f_plate">No. plat</label><input id="f_plate" required placeholder="VKA 1234"></div>
+    <div class="f"><label for="f_brand">Jenama</label><input id="f_brand" class="caps" autocapitalize="characters" required placeholder="PERODUA"></div>
+    <div class="f"><label for="f_name">Model</label><input id="f_name" class="caps" autocapitalize="characters" required placeholder="MYVI 1.5 AV"></div>
+    <div class="f"><label for="f_plate">No. plat</label><input id="f_plate" class="caps" autocapitalize="characters" required placeholder="VKA 1234"></div>
     <div class="f"><label for="f_year">Tahun</label><input id="f_year" type="number" min="2000" max="2035"></div>
     <div class="f"><label for="f_category">Kategori</label><select id="f_category"></select></div>
     <div class="f"><label for="f_transmission">Transmisi</label><select id="f_transmission"><option>Auto</option><option>Manual</option></select></div>
@@ -231,8 +231,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612092218"></script>
-<script src="js/common.js?v=202612092218"></script>
-<script src="js/admin.js?v=202612092218"></script>
+<script src="js/config.js?v=202612092223"></script>
+<script src="js/common.js?v=202612092223"></script>
+<script src="js/admin.js?v=202612092223"></script>
 </body>
 </html>
