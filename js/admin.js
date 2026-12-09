@@ -48,9 +48,15 @@ $('loginForm').addEventListener('submit', async e => {
     $('lBtn').disabled = true; $('lMsg').textContent = 'Sedang mendaftar…';
     const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ name:$('lName').value.trim() }, emailRedirectTo: location.origin + location.pathname } });
     $('lBtn').disabled = false;
-    if (error) { $('lMsg').textContent = /registered|exists/i.test(error.message) ? 'Emel ini sudah didaftar. Sila log masuk.' : 'Gagal daftar: ' + error.message; return; }
+    if (error) { $('lMsg').textContent = /registered|exists/i.test(error.message) ? 'Emel ini sudah didaftar. Sila log masuk.' : /rate limit/i.test(error.message) ? 'Terlalu banyak pendaftaran dalam masa singkat. Sila cuba lagi selepas 1 jam.' : 'Gagal daftar: ' + error.message; return; }
     $('lPass').value = $('lPass2').value = '';
-    if (data.session) { boot(); return; }
+    if (data.session) {
+      const { data:ok } = await sb.rpc('is_staff');
+      if (ok) { boot(); return; }
+      await sb.auth.signOut(); setMode('login'); $('lEmail').value = email;
+      $('lMsg').textContent = 'Pendaftaran berjaya! Akaun anda menunggu kelulusan pemilik. Anda boleh log masuk selepas diluluskan.';
+      return;
+    }
     setMode('login'); $('lEmail').value = email;
     $('lMsg').textContent = 'Pendaftaran berjaya. Sila semak emel anda dan tekan pautan pengesahan, kemudian log masuk di sini.';
     return;
