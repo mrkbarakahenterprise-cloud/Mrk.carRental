@@ -129,19 +129,85 @@ function shrink(file, max = 1280){
   });
 }
 const storagePath = url => { const m = (url || '').match(/\/object\/public\/car-images\/(.+)$/); return m ? decodeURIComponent(m[1]) : null; };
+/* ---- AI: buang latar, susun kereta di tengah, baca warna ---- */
+const BG_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
+let bgLib = null, imgOrig = null, imgAiRes = null, aiBusy = false;
+const aiMsg = t => $('aiMsg').textContent = t;
+const blobToImg = b => new Promise((res, rej) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = rej; i.src = u; });
+const canvasBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Gagal menjana gambar')), type, q));
+async function removeBg(blob){
+  if (!bgLib) { aiMsg('Memuatkan AI…'); bgLib = await import(BG_LIB); }
+  const rb = bgLib.removeBackground || bgLib.default; let last;
+  for (const model of ['isnet_quint8', 'isnet_fp16']) {
+    try {
+      return await rb(blob, { model, output:{ format:'image/png' },
+        progress: (key, cur, tot) => { if (tot && /fetch/i.test(key)) aiMsg(`Memuat turun model AI (sekali sahaja)… ${Math.round(cur / tot * 100)}%`); else aiMsg('AI sedang membuang latar belakang…'); } });
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+async function compose(cutBlob){
+  const img = await blobToImg(cutBlob);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(img, 0, 0);
+  const W0 = c.width, H0 = c.height, d = x.getImageData(0, 0, W0, H0).data;
+  let x0 = W0, y0 = H0, x1 = -1, y1 = -1;
+  for (let y = 0; y < H0; y++) for (let k = 0; k < W0; k++) if (d[(y * W0 + k) * 4 + 3] > 24) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) throw new Error('AI tidak dapat mengesan kereta dalam gambar');
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  // baca warna badan kereta (jalur tengah, abaikan tayar/cermin gelap)
+  const hist = {};
+  for (let y = Math.round(y0 + bh * .3); y < y0 + bh * .62; y += 2) for (let k = Math.round(x0 + bw * .12); k < x1 - bw * .12; k += 2) {
+    const i = (y * W0 + k) * 4; if (d[i + 3] < 220) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2], lum = .3 * r + .59 * g + .11 * b; if (lum < 28) continue;
+    const key = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5), h = hist[key] || (hist[key] = { n:0, r:0, g:0, b:0 });
+    h.n++; h.r += r; h.g += g; h.b += b;
+  }
+  const top = Object.values(hist).sort((a, b) => b.n - a.n)[0];
+  const hex = top ? '#' + [top.r, top.g, top.b].map(v => Math.round(v / top.n).toString(16).padStart(2, '0')).join('') : null;
+  // kanvas seragam 16:10 dengan latar studio
+  const W = 1600, H = 1000, o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+  let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f8f9fb'); gr.addColorStop(.7, '#eceef2'); gr.addColorStop(1, '#dfe2e8');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const s = Math.min(W * .84 / bw, H * .62 / bh), dw = bw * s, dh = bh * s, dx = (W - dw) / 2, base = H * .86, dy = base - dh;
+  g.save(); g.translate(W / 2, base - dh * .01); g.scale(dw * .55, Math.max(18, dh * .08));
+  const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, 'rgba(0,0,0,.38)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
+  g.imageSmoothingQuality = 'high'; g.drawImage(c, x0, y0, bw, bh, dx, dy, dw, dh);
+  return { blob: await canvasBlob(o, 'image/jpeg', .88), color: hex };
+}
+async function runAi(){
+  if (!imgOrig || aiBusy) return;
+  aiBusy = true; $('mSave').disabled = true;
+  try {
+    const r = await compose(await removeBg(imgOrig));
+    imgAiRes = r; if ($('imgAi').checked) { imgBlob = r.blob; showImg(URL.createObjectURL(r.blob)); }
+    if (r.color) $('f_color').value = r.color;
+    aiMsg('Siap ✓ Latar dibuang, kereta disusun di tengah' + (r.color ? ', warna kereta dikesan.' : '.'));
+  } catch (err) {
+    console.error(err); imgAiRes = null; imgBlob = imgOrig; showImg(URL.createObjectURL(imgOrig));
+    aiMsg('AI tidak dapat memproses gambar ini (' + (err.message || 'ralat') + '). Gambar asal akan digunakan.');
+  } finally { aiBusy = false; $('mSave').disabled = false; }
+}
 $('imgFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { imgBlob = await shrink(f); showImg(URL.createObjectURL(imgBlob)); }
-  catch (err) { toast(err.message); }
-  e.target.value = '';
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { imgOrig = await shrink(f); } catch (err) { toast(err.message); return; }
+  imgAiRes = null; imgBlob = imgOrig; showImg(URL.createObjectURL(imgOrig));
+  if ($('imgAi').checked) runAi(); else aiMsg('Gambar asal akan digunakan.');
 });
-$('imgDel').onclick = () => { imgBlob = null; $('f_image_url').value = ''; showImg(''); };
+$('imgAi').addEventListener('change', () => {
+  if (!imgOrig) return;
+  if ($('imgAi').checked) { if (imgAiRes) { imgBlob = imgAiRes.blob; showImg(URL.createObjectURL(imgAiRes.blob)); aiMsg('Versi AI digunakan.'); } else runAi(); }
+  else { imgBlob = imgOrig; showImg(URL.createObjectURL(imgOrig)); aiMsg('Gambar asal akan digunakan.'); }
+});
+$('imgDel').onclick = () => { imgBlob = null; imgOrig = null; imgAiRes = null; $('f_image_url').value = ''; showImg(''); };
 
 function openCar(c){
   editId = c ? c.id : null; $('mTitle').textContent = c ? 'Sunting kereta' : 'Tambah kereta';
   const d = c || {category:'Kompak', transmission:'Auto', seats:5, fuel:'Petrol', status:'tersedia', color:'#c0392b'};
   CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
-  imgBlob = null; imgOld = d.image_url || ''; showImg(imgOld);
+  imgBlob = null; imgOrig = null; imgAiRes = null; imgOld = d.image_url || ''; showImg(imgOld);
+  aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
   $('ov').classList.remove('hide'); $('f_brand').focus();
 }
 $('addBtn').onclick = () => openCar(null);
