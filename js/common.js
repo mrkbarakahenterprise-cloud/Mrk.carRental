@@ -77,3 +77,20 @@ function quote(c, days, date, tiers){
   const rate = priceOn(c, date), sub = r2(rate * days), lp = longPct(days, tiers), ld = r2(sub * lp / 100);
   return { rate, sub, lp, ld, total: r2(sub - ld), promo: promoOn(c, date) };
 }
+
+// ---------- Mod gelap / terang ----------
+(function(){
+  const root = document.documentElement;
+  const set = t => { root.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0d0f13' : '#15181e'; };
+  document.addEventListener('click', e => {
+    if (!e.target.closest('[data-theme-toggle]')) return;
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; set(t);
+    try { localStorage.setItem('rakas-theme', t); } catch (err) {}
+  });
+  try {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ev => {
+      let saved = null; try { saved = localStorage.getItem('rakas-theme'); } catch (err) {}
+      if (!saved) set(ev.matches ? 'dark' : 'light');
+    });
+  } catch (err) {}
+})();

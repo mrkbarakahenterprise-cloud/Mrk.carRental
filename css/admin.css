@@ -16,13 +16,13 @@ button{cursor:pointer}
 .notice{background:#fff3cd;color:#5c4200;padding:12px 16px;font-size:14px}
 
 /* butang */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;text-decoration:none;color:inherit;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;color:inherit;white-space:nowrap}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.pri:hover{background:var(--brand2)}
 .btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
 
 /* log masuk */
 .login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 85% 10%,#3a1018 0%,#1b1d24 45%,#111318 100%)}
-.login .card{width:min(420px,100%);background:#fff;border-radius:22px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.login .card{width:min(420px,100%);background:var(--card);border-radius:22px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 60px rgba(0,0,0,.35)}
 .login .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;margin-bottom:6px}
 .login h1{font-size:26px;font-weight:800}
 .login .btn{min-height:50px}
@@ -70,7 +70,7 @@ button{cursor:pointer}
 
 /* borang */
 .f label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
-.f input,.f select,.f textarea{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.f input,.f select,.f textarea{width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .f textarea{min-height:76px;padding:10px 12px}
 .f input[type=color]{padding:4px}
 .search{max-width:340px}
@@ -81,9 +81,9 @@ th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vert
 th{font-size:12px;color:var(--mute);font-weight:700;text-transform:none;background:#fafbfc}
 tbody tr:hover{background:#fafbfc}
 td.num,th.num{text-align:right;white-space:nowrap}
-td select{min-height:38px;border-radius:999px;border:1px solid var(--line);background:#fff;padding:0 10px;font-size:14px;font-weight:700}
+td select{min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:14px;font-weight:700}
 .acts{display:flex;gap:6px;justify-content:flex-end}
-.acts button{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px}
+.acts button{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
 .acts .del{color:var(--brand)}
 .empty{padding:36px 16px;text-align:center;color:var(--mute)}
 @media(max-width:700px){
@@ -113,7 +113,7 @@ td select{min-height:38px;border-radius:999px;border:1px solid var(--line);backg
 
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(15,17,22,.55);display:grid;place-items:center;padding:16px;z-index:50}
-.modal{background:#fff;border-radius:22px;padding:22px;width:min(660px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 60px rgba(0,0,0,.3)}
+.modal{background:var(--card);border-radius:22px;padding:22px;width:min(660px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 60px rgba(0,0,0,.3)}
 .modal h3{font-size:22px;font-weight:800;margin-bottom:16px}
 .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fgrid .full{grid-column:1/-1}
 @media(max-width:520px){.fgrid{grid-template-columns:1fr}.ov{place-items:end center;padding:0}.modal{border-radius:22px 22px 0 0;max-height:90vh}}
@@ -166,3 +166,43 @@ td .pr{color:var(--brand2)}
 .app-info{display:grid;gap:3px}
 .app-note{background:#f6f7f9;padding:6px 8px;border-radius:8px}
 @media(max-width:760px){.app{grid-template-columns:1fr}.app-ph img{width:30%;max-width:110px;height:auto;aspect-ratio:4/3}}
+
+/* ---------- Mod gelap ---------- */
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d0f13;--card:#15181e;--ink:#eceef2;--mute:#a3a9b4;--line:#2a2e37;--ok:#45d08e;--okbg:#10301f;--warn:#f0a63a;--warnbg:#33260c;--redbg:#3a1218;--shadow:0 6px 20px rgba(0,0,0,.4)}
+:root[data-theme=dark] th{background:#1a1d24}
+:root[data-theme=dark] tbody tr:hover{background:#1a1d24}
+:root[data-theme=dark] .alert{color:#ffd28a}
+:root[data-theme=dark] .alert.bad{color:#ff9aa6}
+:root[data-theme=dark] .warnbox{color:#ff9aa6}
+:root[data-theme=dark] .total{color:#7ee2b0}
+:root[data-theme=dark] #jNoteAuto{color:#7ee2b0}
+:root[data-theme=dark] .btrack{background:#232730}
+:root[data-theme=dark] .upl-prev{background:#1b1f26;border-color:#3a3f4a}
+:root[data-theme=dark] .promo-box{background:#22141a;border-color:#5a2a33}
+:root[data-theme=dark] .role{background:#232730}
+:root[data-theme=dark] .role.own{background:#33260c;color:#f0c070}
+:root[data-theme=dark] .app-note{background:#1b1f26}
+:root[data-theme=dark] .stat{color:var(--mute)}
+:root[data-theme=dark] td select.st-tersedia{color:#45d08e}
+:root[data-theme=dark] td select.st-disewa{color:#ff8a96}
+:root[data-theme=dark] td select.st-servis{color:#f0a63a}
+:root[data-theme=dark] .notice{background:#3a2e08;color:#ffe08a}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{color:var(--ink)}
+:root[data-theme=dark] .modal{border:1px solid #2a2e37}
+:root[data-theme=dark] .acts .ok{color:#06140c}
+/* butang tema dalam menu */
+.theme-btn .moon{display:none}
+:root[data-theme=dark] .theme-btn .sun{display:none}
+:root[data-theme=dark] .theme-btn .moon{display:inline}
+.theme-fab{display:none}
+@media(max-width:860px){
+  .side .theme-btn{display:none}
+  .theme-fab{display:grid;place-items:center;position:fixed;top:12px;right:12px;z-index:35;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+  .theme-fab svg{width:20px;height:20px}
+  .bar{padding-right:52px}
+}
+:root[data-theme=dark] .btn.dark{background:#2b303a;border-color:#2b303a;color:#fff}
+:root[data-theme=dark] .toast{background:#eceef2;color:#111}
+.theme-fab .moon{display:none}
+:root[data-theme=dark] .theme-fab .sun{display:none}
+:root[data-theme=dark] .theme-fab .moon{display:block}
