@@ -19,7 +19,7 @@ const fmtRange = s => `${fmtD(s.st)} ${$('aStartT').value} → ${fmtD(s.en)} ${$
 
 /* ---- Log masuk ejen: pautan jemputan diikat pada akaun sekali sahaja ---- */
 let aaMode = 'login', invite = null;
-const showOnly = id => ['agLoad','agBad','agApp','agAuth'].forEach(x => $(x).classList.toggle('hide', x !== id));
+const showOnly = id => ['agLoad','agBad','agApp','agAuth','agPend'].forEach(x => $(x).classList.toggle('hide', x !== id));
 function setAa(m){
   aaMode = m; const up = m === 'signup';
   document.querySelectorAll('[data-aa]').forEach(b => b.setAttribute('aria-pressed', b.dataset.aa === m));
@@ -78,6 +78,8 @@ async function load(){
   if (my !== seq) return;
   if (error) { showOnly('agApp'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
   if (!d) { await sb.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
+  if (d.pending) { showOnly('agPend'); $('agOut').classList.remove('hide'); $('agWho').innerHTML = `<b>${esc(d.agent.name)}</b>Menunggu kelulusan`;
+    $('apTxt').innerHTML = `Akaun <b>${esc(d.agent.email || '')}</b> telah didaftarkan untuk ejen <b>${esc(d.agent.name)}</b>.`; return; }
   data = d; cars = d.cars || [];
   showOnly('agApp'); $('agOut').classList.remove('hide');
   $('agHi').textContent = 'Selamat datang, ' + d.agent.name;
@@ -188,4 +190,5 @@ $('aStart').addEventListener('input', () => { $('aEnd').min = $('aStart').value 
 ['aEnd','aStartT','aEndT'].forEach(i => $(i).addEventListener('change', load));
 ['aCat','aSeats','aOnly','aQ'].forEach(i => $(i).addEventListener('input', () => data && render()));
 $('agForm').addEventListener('submit', e => { e.preventDefault(); load(); });
+$('apRetry').onclick = () => { $('apRetry').disabled = true; load().finally(() => { $('apRetry').disabled = false; if (!$('agPend').classList.contains('hide')) toast('Masih menunggu kelulusan'); }); };
 start();

@@ -414,3 +414,4 @@ a.li:hover b{color:var(--brand)}
 .pk-panel summary .h{margin:0}.pk-panel summary .h::after{content:" ▾";color:var(--mute)}
 .pk-panel[open] summary .h::after{content:" ▴"}
 .pk-pct{display:block;color:var(--ok);font-weight:700}
+.eg-pend{color:var(--brand)}

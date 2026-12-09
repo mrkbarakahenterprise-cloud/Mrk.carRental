@@ -46,6 +46,7 @@ async function boot(){
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks()]);
   booted = true; renderOverdue();
+  sb.channel('agents-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agents' }, p => { if (p.new?.user_id && !p.new?.approved_at && !agents.find(x => x.id === p.new.id && x.user_id)) toast(`👤 Ejen ${p.new.name} sudah daftar — ${isOwner ? 'sila luluskan di tab Ejen' : 'menunggu kelulusan pemilik'}`); loadAgents(); }).subscribe();
   sb.channel('runner-staff').on('postgres_changes', { event:'*', schema:'public', table:'runner_jobs' }, () => loadRunnerMarks()).subscribe();
   sb.channel('agreements-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agreements' }, p => { if (p.new?.status === 'ditandatangan' && !agrs.find(x => x.id === p.new.id && x.status === 'ditandatangan')) toast('✍️ Perjanjian ' + (p.new?.ref || '') + ' sudah ditandatangan' + (p.new?.self_fill ? ' — sila semak & sahkan' : '')); loadAgreements(); }).subscribe();
   sb.channel('bookings-staff').on('postgres_changes', { event:'INSERT', schema:'public', table:'bookings' }, p => { toast('📥 Tempahan baru: ' + (p.new?.ref || '')); loadBookings(); }).subscribe();
@@ -733,7 +734,7 @@ function buildMore(){
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
 }
 function updateMoreBadge(){
-  const n = ['appBadge','reqBadge','agBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
+  const n = ['appBadge','reqBadge','agBadge','egBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
   $('moreBadge').textContent = n; $('moreBadge').classList.toggle('hide', !n);
 }
 $('moreBtn').onclick = () => { buildMore(); const open = $('moreSheet').classList.toggle('hide') === false; $('moreBtn').setAttribute('aria-expanded', open); };
@@ -752,6 +753,8 @@ async function loadAgents(){
   const [a, p, d] = await Promise.all([sb.from('agents').select('*').order('created_at', {ascending:true}), sb.from('car_agent_prices').select('*'), sb.from('agent_settings').select('*').eq('id', 1).maybeSingle()]);
   if (a.error) { console.warn(a.error.message); return; }
   agents = a.data || []; agPrices = p.data || []; agDefault = d.data ? +d.data.default_pct : 10;
+  const pend = agents.filter(x => x.user_id && !x.approved_at && x.active).length;
+  $('egBadge').textContent = pend; $('egBadge').classList.toggle('hide', !pend); updateMoreBadge();
   renderAgents(); renderAgentPrices();
 }
 function lastBook(id){ const b = bookings.find(x => x.agent_id === id); return b ? ago(b.created_at) : '—'; }
@@ -760,9 +763,9 @@ function renderAgents(){
   $('egBody').innerHTML = agents.length ? agents.map(a => `<tr><td><b>${esc(a.name)}</b>${a.notes ? `<div class="small">${esc(a.notes)}</div>` : ''}</td>
     <td>${a.phone ? `<a href="https://wa.me/${esc(waIntl(a.phone))}" target="_blank" rel="noopener">${esc(a.phone)}</a>` : '—'}</td>
     <td class="num">${a.pct != null ? esc(+a.pct) + '%' : `${esc(agDefault)}% <span class="small">(lalai)</span>`}</td>
-    <td><span class="pill ${a.active ? 'p-disahkan' : 'p-batal'}">${a.active ? 'Aktif' : 'Dinyahaktif'}</span><div class="small">${a.user_id ? '🔒 Akaun: ' + esc(a.email || 'didaftar') : '⏳ Belum daftar akaun'}</div></td>
+    <td><span class="pill ${a.active ? 'p-disahkan' : 'p-batal'}">${a.active ? 'Aktif' : 'Dinyahaktif'}</span><div class="small">${!a.user_id ? '⏳ Belum daftar akaun' : a.approved_at ? '🔒 Akaun: ' + esc(a.email || 'didaftar') : `<b class="eg-pend">⚠ Menunggu kelulusan</b><br>${esc(a.email || '')}`}</div></td>
     <td>${esc(lastBook(a.id))}</td>
-    <td><div class="acts">${a.active ? `<button class="ok" data-eg="copy" data-id="${esc(a.id)}">Salin pautan</button>${a.phone ? `<button data-eg="wa" data-id="${esc(a.id)}">Hantar WhatsApp</button>` : ''}` : ''}
+    <td><div class="acts">${a.user_id && !a.approved_at ? (isOwner ? `<button class="ok" data-eg="approve" data-id="${esc(a.id)}">✓ Luluskan</button>` : '<span class="small">Pemilik perlu luluskan</span>') : ''}${a.active ? `<button class="ok" data-eg="copy" data-id="${esc(a.id)}">Salin pautan</button>${a.phone ? `<button data-eg="wa" data-id="${esc(a.id)}">Hantar WhatsApp</button>` : ''}` : ''}
       <button data-eg="edit" data-id="${esc(a.id)}">Sunting</button>
       <button data-eg="toggle" data-id="${esc(a.id)}">${a.active ? 'Nyahaktif' : 'Aktifkan'}</button>
       <button data-eg="reset" data-id="${esc(a.id)}">${a.user_id ? 'Set semula akaun' : 'Tukar pautan'}</button>
@@ -812,6 +815,10 @@ $('egBody').addEventListener('click', async e => {
   const a = agents.find(x => x.id === b.dataset.id); if (!a) return;
   const k = b.dataset.eg;
   if (k === 'copy') copyAgent(a);
+  if (k === 'approve') confirmDel(`Luluskan ${a.email || 'akaun ini'} sebagai ejen ${a.name}? Pastikan emel ini memang milik ejen tersebut. Selepas diluluskan, mereka boleh melihat harga ejen.`, async () => {
+    const { error } = await sb.from('agents').update({ approved_at: new Date().toISOString() }).eq('id', a.id); if (error) throw error;
+    await loadAgents(); if (a.phone) window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, akaun Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda telah diluluskan. Sila log masuk untuk lihat harga ejen:\n${new URL('agent.html', location.href).href}`)}`, '_blank', 'noopener');
+    return 'Ejen diluluskan'; });
   if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas itu, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`)}`, '_blank', 'noopener');
   if (k === 'edit') openAgent(a);
   if (k === 'toggle') { const { error } = await sb.from('agents').update({ active: !a.active }).eq('id', a.id); toast(error ? 'Gagal' : a.active ? 'Pautan ejen dinyahaktif' : 'Ejen diaktifkan'); loadAgents(); }

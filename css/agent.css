@@ -50,3 +50,4 @@
 .ag-auth .fld input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--soft);color:var(--ink);font:inherit}
 .ag-go2{min-height:52px;width:100%}
 .ag-auth .bk-err{color:var(--brand);font-weight:700;margin:0;font-size:14px}
+.ag-pend-ico{font-size:44px;line-height:1}
