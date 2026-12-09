@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100216">
+<link rel="stylesheet" href="css/admin.css?v=202612100237">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -107,7 +107,7 @@
   <!-- JADUAL -->
   <div id="pJadual" class="hide">
     <div class="bar"><div><h2>Jadual tempahan</h2><div class="sub">Semua tempahan setiap kereta mengikut tarikh. Tekan petak kosong untuk tambah, tekan tempahan untuk ubah. Laman pelanggan &amp; portal ejen ikut jadual ini.</div></div>
-      <div class="row"><button class="btn pri" type="button" id="jdAdd">+ Tambah tempahan / blok</button></div></div>
+      <div class="row"><button class="btn" type="button" id="jdWa">📋 Tampal mesej WhatsApp</button><button class="btn pri" type="button" id="jdAdd">+ Tambah tempahan</button></div></div>
     <div class="jd-tools">
       <div class="jd-nav"><button class="btn sm" type="button" id="jdPrev" aria-label="Bulan sebelum">‹</button><b id="jdMonth"></b><button class="btn sm" type="button" id="jdNext" aria-label="Bulan seterusnya">›</button><button class="btn sm" type="button" id="jdToday">Hari ini</button></div>
       <div class="f search"><input id="jdQ" type="search" placeholder="Cari kereta / plat / nama" aria-label="Cari dalam jadual"></div>
@@ -387,15 +387,37 @@
   <h3 id="jTitle">Tambah tempahan</h3>
   <form id="jForm" class="fgrid">
     <div class="f full"><label for="j_car">Kereta</label><select id="j_car" required></select></div>
-    <div class="f"><label for="j_start">Dari (hari pertama)</label><input id="j_start" type="date" required></div>
-    <div class="f"><label for="j_end">Hingga (hari terakhir)</label><input id="j_end" type="date" required></div>
-    <div class="f full"><label for="j_label">Nama / label</label><input id="j_label" class="caps" required maxlength="40" list="jLabels" placeholder="Cth: AZRUL, MUNIE, SERVIS, OFF"></div>
-    <div class="f full"><label for="j_note">Nota (pilihan)</label><input id="j_note" maxlength="300" placeholder="Cth: nama pelanggan, no. telefon"></div>
+    <div class="f"><label for="j_start">Tarikh ambil</label><input id="j_start" type="date" required></div>
+    <div class="f"><label for="j_stime">Masa ambil</label><input id="j_stime" type="time"></div>
+    <div class="f"><label for="j_end">Tarikh pulang (hari terakhir)</label><input id="j_end" type="date" required></div>
+    <div class="f"><label for="j_etime">Masa pulang</label><input id="j_etime" type="time"></div>
+    <div class="f"><label for="j_customer">Nama pelanggan</label><input id="j_customer" maxlength="100"></div>
+    <div class="f"><label for="j_phone">No. telefon pelanggan</label><input id="j_phone" inputmode="tel" maxlength="30"></div>
+    <div class="f"><label for="j_omode">Serahan kereta</label><select id="j_omode"><option value="base">Pelanggan ambil di base</option><option value="hantar">Hantar ke lokasi pelanggan</option></select></div>
+    <div class="f"><label for="j_oplace" id="j_oplaceL">Base</label><input id="j_oplace" maxlength="200" list="jBases"></div>
+    <div class="f"><label for="j_imode">Pulangan kereta</label><select id="j_imode"><option value="base">Pelanggan pulang ke base</option><option value="ambil">Ambil di lokasi pelanggan</option></select></div>
+    <div class="f"><label for="j_iplace" id="j_iplaceL">Base</label><input id="j_iplace" maxlength="200" list="jBases"></div>
+    <div class="f"><label for="j_total">Jumlah sewa (RM)</label><input id="j_total" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="j_deposit">Deposit (RM)</label><input id="j_deposit" type="number" min="0" step="0.01"></div>
+    <div class="f full"><label for="j_label">Label dalam jadual (ejen / staf / nama)</label><input id="j_label" class="caps" maxlength="40" list="jLabels" placeholder="Kosong = guna nama pelanggan"></div>
+    <div class="f full"><label for="j_note">Nota untuk runner</label><input id="j_note" maxlength="300" placeholder="Cth: child seat, kutip baki RM200"></div>
     <p class="small full" id="jInfo" style="margin:0;color:var(--mute)"></p>
   </form>
-  <datalist id="jLabels"></datalist>
+  <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
   <p class="bk-err" id="jErr" role="alert"></p>
   <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+</div></div>
+
+<!-- Tampal mesej WhatsApp -->
+<div class="ov hide" id="wov"><div class="modal agr-modal" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="agr-head"><h3 id="wTitle">Tampal mesej job WhatsApp</h3><button type="button" class="agr-x" data-close="wov" aria-label="Tutup">×</button></div>
+  <p class="small" style="color:var(--mute);margin:0 0 10px">Salin mesej job dari WhatsApp dan tampal di sini. Boleh tampal beberapa job sekali — asingkan dengan <b>#TEMPAHAN</b> atau <b>---</b>. Sistem akan cipta tempahan dalam Jadual dan tugasan runner.</p>
+  <div class="wa-tpl"><pre id="wTpl"></pre><button type="button" class="btn sm" id="wTplCopy">Salin format</button></div>
+  <textarea id="wText" rows="9" placeholder="Tampal mesej di sini…"></textarea>
+  <div class="mfoot" style="margin-top:10px"><button type="button" class="btn" id="wPasteBtn">📋 Tampal dari clipboard</button><button type="button" class="btn pri" id="wRead">Baca mesej</button></div>
+  <div id="wOut"></div>
+  <p class="bk-err" id="wErr" role="alert"></p>
+  <div class="mfoot hide" id="wFoot"><button class="btn" type="button" data-close="wov">Batal</button><button class="btn pri" type="button" id="wSave">Simpan ke jadual</button></div>
 </div></div>
 
 <!-- Borang perjanjian -->
@@ -480,11 +502,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100216"></script>
-<script src="js/common.js?v=202612100216"></script>
+<script src="js/config.js?v=202612100237"></script>
+<script src="js/common.js?v=202612100237"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100216"></script>
-<script src="js/idscan.js?v=202612100216"></script>
-<script src="js/admin.js?v=202612100216"></script>
+<script src="js/agreement-pdf.js?v=202612100237"></script>
+<script src="js/idscan.js?v=202612100237"></script>
+<script src="js/waparse.js?v=202612100237"></script>
+<script src="js/admin.js?v=202612100237"></script>
 </body>
 </html>

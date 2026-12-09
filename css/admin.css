@@ -381,3 +381,15 @@ a.li:hover b{color:var(--brand)}
 .rj-done{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px;cursor:pointer}
 .rj-done input{width:22px;height:22px;accent-color:var(--ok)}
 @media(max-width:720px){.rjob{grid-template-columns:64px 1fr}.rj-side{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center}.rj-time b{font-size:17px}.run-acts{margin-left:0;width:100%}.run-acts .btn{flex:1}}
+/* Borang & tampal WhatsApp */
+.fgrid>.f{min-width:0}
+.modal input[type=date],.modal input[type=time]{min-width:0;max-width:100%;width:100%;-webkit-appearance:none;appearance:none;display:block}
+.wa-tpl{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.wa-tpl pre{margin:0;flex:1;font-size:12px;line-height:1.5;white-space:pre-wrap;color:var(--mute)}
+#wText{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.wa-card{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:14px;padding:12px;margin-top:12px}
+.wa-card.warn{border-left-color:var(--warn)}
+.wa-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.wa-dt{display:grid;grid-template-columns:1fr 110px;gap:6px}
+.wa-sum{font-size:13.5px;margin-top:8px;line-height:1.6}
+@media(max-width:520px){.wa-tpl{flex-direction:column}.wa-dt{grid-template-columns:1fr 1fr}}

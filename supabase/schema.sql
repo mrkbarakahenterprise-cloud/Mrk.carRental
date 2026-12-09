@@ -754,3 +754,18 @@ drop policy if exists runner_jobs_staff on public.runner_jobs;
 create policy runner_jobs_staff on public.runner_jobs for all to authenticated using (public.is_staff()) with check (public.is_staff());
 revoke all on public.runner_jobs from anon, authenticated;
 grant select, insert, update, delete on public.runner_jobs to authenticated;
+
+-- ===== Jadual: butiran job (masa, pelanggan, lokasi serahan/pulangan, bayaran) =====
+alter table public.car_blocks add column if not exists customer text check (char_length(customer) <= 100);
+alter table public.car_blocks add column if not exists phone text check (char_length(phone) <= 30);
+alter table public.car_blocks add column if not exists start_time text check (char_length(start_time) <= 10);
+alter table public.car_blocks add column if not exists end_time text check (char_length(end_time) <= 10);
+alter table public.car_blocks add column if not exists out_mode text check (out_mode in ('base','hantar'));
+alter table public.car_blocks add column if not exists out_place text check (char_length(out_place) <= 200);
+alter table public.car_blocks add column if not exists in_mode text check (in_mode in ('base','ambil'));
+alter table public.car_blocks add column if not exists in_place text check (char_length(in_place) <= 200);
+alter table public.car_blocks add column if not exists total numeric(10,2);
+alter table public.car_blocks add column if not exists deposit numeric(10,2);
+alter table public.car_blocks add column if not exists raw_text text check (char_length(raw_text) <= 3000);
+alter table public.car_blocks drop constraint if exists car_blocks_source_check;
+alter table public.car_blocks add constraint car_blocks_source_check check (source in ('staf','sheet','whatsapp'));
