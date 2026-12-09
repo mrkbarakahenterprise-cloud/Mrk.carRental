@@ -104,3 +104,12 @@ const FEATURES = [
   'Pintu gelongsor elektrik', 'Penghawa dingin belakang'
 ];
 const featList = c => Array.isArray(c?.features) ? c.features.filter(Boolean) : [];
+
+// Nombor WhatsApp format antarabangsa Malaysia: 012-345 6789 -> 60123456789
+function waIntl(s){
+  let d = String(s || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('0')) d = '6' + d;          // 01x... -> 601x...
+  else if (/^1\d{8,9}$/.test(d)) d = '60' + d; // 1x... -> 601x...
+  return d;
+}

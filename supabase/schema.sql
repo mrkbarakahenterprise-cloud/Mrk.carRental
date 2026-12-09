@@ -275,3 +275,28 @@ create policy settings_write on public.settings for all to authenticated using (
 -- ---------- Ciri-ciri kereta ----------
 alter table public.cars add column if not exists features text[] not null default '{}';
 alter table public.fleet_applications add column if not exists features text[] not null default '{}' check (cardinality(features) <= 30);
+
+-- ---------- WhatsApp tempahan setiap kereta & huruf besar ----------
+alter table public.cars add column if not exists booking_wa text check (booking_wa is null or char_length(booking_wa) <= 20);
+create or replace function public.cars_fill_booking_wa() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.owner_id is not null and (new.booking_wa is null or new.booking_wa = '') then
+    select phone into new.booking_wa from public.fleet_owners where id = new.owner_id;
+  end if;
+  if new.owner_id is null and tg_op = 'UPDATE' and old.owner_id is not null and new.booking_wa is not distinct from old.booking_wa then
+    new.booking_wa := null;
+  end if;
+  return new; end $$;
+drop trigger if exists cars_booking_wa on public.cars;
+create trigger cars_booking_wa before insert or update on public.cars for each row execute function public.cars_fill_booking_wa();
+create or replace function public.owner_phone_sync() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.phone is distinct from old.phone then
+    update public.cars set booking_wa = new.phone where owner_id = new.id and (booking_wa is null or booking_wa = old.phone);
+  end if; return new; end $$;
+drop trigger if exists fleet_owner_phone_sync on public.fleet_owners;
+create trigger fleet_owner_phone_sync after update on public.fleet_owners for each row execute function public.owner_phone_sync();
+create or replace function public.cars_upper() returns trigger language plpgsql set search_path = public as $$
+begin new.brand := upper(new.brand); new.name := upper(new.name); new.plate := upper(new.plate); return new; end $$;
+drop trigger if exists cars_upper on public.cars;
+create trigger cars_upper before insert or update on public.cars for each row execute function public.cars_upper();

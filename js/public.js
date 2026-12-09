@@ -28,7 +28,7 @@ function renderOffers(){
   $('offers').innerHTML = items.length ? `<div class="offer-bar">${icon('i-tag')}${items.join('<i></i>')}</div>` : '';
 }
 function renderSettings(){
-  const name = cfg.name || 'RAKAS Car Rental', wa = waNum(cfg.whatsapp);
+  const name = cfg.name || 'RAKAS Car Rental', wa = waIntl(cfg.whatsapp);
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
   if (cfg.tagline) $('hTag').textContent = cfg.tagline;
   document.querySelectorAll('.waLink').forEach(a => { a.classList.toggle('hide', !wa); if (wa) a.href = 'https://wa.me/' + wa; });
@@ -76,13 +76,14 @@ function render(){
   $('count').textContent = r.length ? `${n} kereta tersedia${st ? ' pada ' + fmtD(st) : ' sekarang'}` : 'Tiada padanan';
   $('filterTxt').textContent = [loc && 'Cawangan ' + loc, st && 'Ambil ' + fmtD(st) + ', ' + t12(tS), en && 'Pulang ' + fmtD(en) + ', ' + t12(tE), days && days + ' hari'].filter(Boolean).join(' · ');
 
-  const wa = waNum(cfg.whatsapp);
+  const coWa = waIntl(cfg.whatsapp);
   $('list').innerHTML = r.length ? r.map(c => {
     const ok = availOn(c, st);
     const badge = ok ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${esc(ST[c.status] || c.status)}${c.available_from ? ' · ada ' + esc(fmtD(c.available_from)) : ''}</span>`;
     const q = quote(c, days || 1, st, cfg.long_tiers);
-    const msg = encodeURIComponent(`Salam ${cfg.name || ''}, saya nak tempah ${c.brand} ${c.name} (${c.plate})`
+    const ownWa = waIntl(c.booking_wa), wa = ownWa || coWa;
+    const msg = encodeURIComponent((ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'RAKAS Car Rental'}. Saya nak tempah ${c.brand} ${c.name} (${c.plate})` : `Salam ${cfg.name || ''}, saya nak tempah ${c.brand} ${c.name} (${c.plate})`)
       + (st ? `\nAmbil: ${fmtD(st)}, ${t12(tS)}` : '') + (en ? `\nPulang: ${fmtD(en)}, ${t12(tE)}` : '')
       + (q.promo ? `\nHarga promosi${c.promo_label ? ' ' + c.promo_label : ''} (-${+c.promo_percent}%): ${rm(q.rate)}/hari` : '')
       + (days ? `\nAnggaran: ${days} hari × ${rm(q.rate)} = ${rm(q.sub)}` + (q.lp ? `\nDiskaun sewa panjang ${q.lp}%: -${rm(q.ld)}\nJumlah: ${rm(q.total)}` : '') : '')
