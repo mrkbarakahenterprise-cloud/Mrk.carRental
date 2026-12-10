@@ -2,7 +2,7 @@
 const TOKEN = (new URLSearchParams(location.search).get('k') || '').trim();
 const sbO = CONFIG_OK ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { storageKey: 'rakas-rakan-auth' } }) : null;
 let D = null, aaMode = 'login', invite = null;
-const showOnly = id => ['agLoad','agApp','agAuth','agPend'].forEach(x => $(x).classList.toggle('hide', x !== id));
+const showOnly = id => ['agLoad','agApp','agAuth','agPend','agPw'].forEach(x => $(x).classList.toggle('hide', x !== id));
 $('owMonth').value = today().slice(0, 7);
 
 function setAa(m){
@@ -26,6 +26,7 @@ async function start(){
   if (/^[a-f0-9]{32}$/i.test(TOKEN)) { const { data } = await sbO.rpc('owner_invite', { p_token: TOKEN }); invite = data || null; }
   const { data:{ session } } = await sbO.auth.getSession();
   if (!session) return showAuth();
+  if (needPwChange(session)) return showPwChange(session);
   if (invite) { const { error } = await sbO.rpc('owner_claim', { p_token: TOKEN }); if (error) return showAuth(error.message); }
   history.replaceState(null, '', location.pathname);
   load();
@@ -47,6 +48,24 @@ $('agAuth').addEventListener('submit', async e => {
     $('aaPass').value = $('aaPass2').value = ''; await start();
   } catch (err) { $('aaErr').textContent = err.message; }
   finally { $('aaBtn').disabled = false; }
+});
+
+/* kata laluan sementara (set semula oleh RAKAS) → wajib tukar selepas log masuk */
+function needPwChange(session){ return !!session?.user?.user_metadata?.must_change_pw; }
+function showPwChange(session){
+  ['agLoad','agBad','agApp','agAuth','agPend'].forEach(x => $(x)?.classList.add('hide')); $('agPw').classList.remove('hide');
+  $('agOut').classList.remove('hide'); $('pwUser').value = session.user.email || ''; $('pwErr').textContent = ''; $('pwNew').focus();
+}
+$('agPw').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1 = $('pwNew').value, p2 = $('pwNew2').value; $('pwErr').textContent = '';
+  if (p1.length < 8) return $('pwErr').textContent = 'Kata laluan mesti sekurang-kurangnya 8 aksara.';
+  if (p1 !== p2) return $('pwErr').textContent = 'Kata laluan tidak sama.';
+  $('pwBtn').disabled = true;
+  const { error } = await sbO.auth.updateUser({ password: p1, data: { must_change_pw: false } });
+  $('pwBtn').disabled = false;
+  if (error) return $('pwErr').textContent = /different|same/i.test(error.message) ? 'Kata laluan baru mesti berbeza daripada kata laluan sementara.' : 'Gagal: ' + error.message;
+  $('pwNew').value = $('pwNew2').value = ''; $('agPw').classList.add('hide'); toast('Kata laluan baru disimpan'); start();
 });
 $('agOut').onclick = async () => { await sbO.auth.signOut(); invite = null; D = null; showAuth('Anda telah log keluar.'); };
 $('apRetry').onclick = () => load();

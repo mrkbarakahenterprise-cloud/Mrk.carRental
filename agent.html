@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612101101">
-<link rel="stylesheet" href="css/agent.css?v=202612101101">
+<link rel="stylesheet" href="css/site.css?v=202612101109">
+<link rel="stylesheet" href="css/agent.css?v=202612101109">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,6 +47,19 @@
     <p>Pautan ejen ini tidak sah atau sudah dinyahaktifkan. Sila hubungi RAKAS Car Rental untuk pautan baharu.</p>
   </div>
   <div class="ag-load" id="agLoad">Memuatkan…</div>
+
+
+  <form class="ag-auth hide" id="agPw" autocomplete="on">
+    <div class="eyebrow">Keselamatan akaun</div>
+    <h1>Tukar kata laluan</h1>
+    <p class="ag-sub2">Anda log masuk dengan kata laluan sementara. Sila tetapkan kata laluan baru anda sendiri sebelum meneruskan.</p>
+    <input type="email" id="pwUser" autocomplete="username" class="hide" readonly>
+    <div class="fld"><label for="pwNew">Kata laluan baru</label><input id="pwNew" type="password" required minlength="8" autocomplete="new-password"></div>
+    <div class="fld"><label for="pwNew2">Ulang kata laluan baru</label><input id="pwNew2" type="password" required minlength="8" autocomplete="new-password"></div>
+    <p class="small ag-sub2">Sekurang-kurangnya 8 aksara. Jangan guna kata laluan sementara tadi.</p>
+    <p class="bk-err" id="pwErr" role="alert"></p>
+    <button class="btn btn-pri ag-go2" type="submit" id="pwBtn">Simpan kata laluan baru</button>
+  </form>
 
   <div class="ag-auth hide" id="agPend">
     <div class="ag-pend-ico">⏳</div>
@@ -111,8 +124,8 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101101"></script>
-<script src="js/common.js?v=202612101101"></script>
-<script src="js/agent.js?v=202612101101"></script>
+<script src="js/config.js?v=202612101109"></script>
+<script src="js/common.js?v=202612101109"></script>
+<script src="js/agent.js?v=202612101109"></script>
 </body>
 </html>
