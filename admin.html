@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101308">
+<link rel="stylesheet" href="css/admin.css?v=202612101321">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -62,6 +62,7 @@
   <a href="#serah" class="m-more"><svg class="ico"><use href="#i-cam"/></svg>Serah &amp; pulang</a>
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
+  <a href="#dokumen" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Invois &amp; resit<span class="nbadge hide" id="dcBadge"></span></a>
   <a href="#kos" class="m-more"><svg class="ico"><use href="#i-tool"/></svg>Kos kereta</a>
   <a href="#laporan" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Laporan</a>
   <div class="ngrp m-more">Pelanggan</div>
@@ -270,6 +271,15 @@
     <div class="panel"><div id="icList"></div></div>
   </div>
 
+  <!-- DOKUMEN: sebut harga, invois, resit -->
+  <div id="pDokumen" class="hide">
+    <div class="bar"><div><h2>Sebut harga, invois &amp; resit</h2><div class="sub">Hantar kepada pelanggan melalui pautan WhatsApp — mereka boleh simpan PDF atau terus bayar.</div></div>
+      <div class="row"><button class="btn" id="dcNewQ">+ Sebut harga</button><button class="btn pri" id="dcNewI">+ Invois</button><button class="btn" id="dcNewR">+ Resit</button></div></div>
+    <div class="stats" id="dcStats"></div>
+    <div class="panel"><div class="panel-h"><div class="chipbar" id="dcTabs"></div><div class="f search"><input id="dcQ" type="search" placeholder="Cari no. / pelanggan / telefon" aria-label="Cari dokumen"></div></div>
+      <div id="dcList"></div></div>
+  </div>
+
   <!-- TETAPAN -->
   <div id="pTetapan" class="hide">
     <div class="bar"><div><h2>Tetapan syarikat</h2><div class="sub">Maklumat, logo, caj &amp; rakan niaga.</div></div></div>
@@ -309,6 +319,23 @@
           <span class="small">Contoh: "lebih 3 hari → 3%" bermaksud sewa 4 hari ke atas dapat diskaun 3% daripada jumlah sewa. Kosongkan baris untuk buang.</span>
         </div>
         <button class="btn dark" type="submit">Simpan maklumat</button>
+      </form>
+    </div>
+    <div class="panel" id="dsPanel">
+      <div class="panel-h"><h3 class="h">🧾 Sebut harga, invois &amp; resit</h3><span class="small">Dipaparkan pada setiap dokumen</span></div>
+      <form class="settings" id="dsForm">
+        <div class="f"><label for="dsSsm">No. SSM syarikat</label><input id="dsSsm" maxlength="40" placeholder="cth 202301012345 (1501234-X)"></div>
+        <div class="f"><label for="dsSigner">Nama penandatangan</label><input id="dsSigner" maxlength="80" placeholder="cth Pengurus, RAKAS Car Rental"></div>
+        <div class="f"><label for="dsBank">Bank</label><input id="dsBank" maxlength="60" placeholder="cth Maybank"></div>
+        <div class="f"><label for="dsAcc">No. akaun</label><input id="dsAcc" maxlength="40" inputmode="numeric"></div>
+        <div class="f full"><label for="dsHolder">Nama pemegang akaun</label><input id="dsHolder" maxlength="100"></div>
+        <div class="f full"><label for="dsTerms">Terma &amp; syarat ringkas</label><textarea id="dsTerms" rows="5" maxlength="1500" placeholder="1. Deposit dipulangkan dalam 14 hari bekerja selepas kereta dipulangkan dalam keadaan baik.&#10;2. Saman & kerosakan sepanjang tempoh sewa ditanggung penyewa.&#10;3. Pulang lewat dikenakan caj lebih masa."></textarea></div>
+        <div class="f full"><span class="lbl">Cop &amp; tandatangan digital</span>
+          <div class="logo-up"><img id="dsStampPrev" alt="" width="140" height="80" class="stamp-prev">
+            <div><div class="row"><label class="btn sm" for="dsStampFile">📷 Muat naik cop / tandatangan</label><button type="button" class="btn sm" id="dsStampDel">Buang</button></div>
+              <input type="file" id="dsStampFile" accept="image/png,image/jpeg,image/webp" class="vh">
+              <p class="small" id="dsStampMsg">Ambil gambar cop + tandatangan atas kertas putih. Latar putih akan dibuang automatik.</p></div></div></div>
+        <div class="f full"><button class="btn pri" type="submit">Simpan maklumat dokumen</button></div>
       </form>
     </div>
     <div class="panel" id="ptPanel">
@@ -500,7 +527,7 @@
   </form>
   <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
   <p class="bk-err" id="jErr" role="alert"></p>
-  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><button class="btn hide" type="button" id="jDoc">🧾 Invois</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
 </div></div>
 
 <!-- Tampal mesej WhatsApp -->
@@ -733,6 +760,34 @@
   <h3 id="cuTitle">Sejarah pelanggan</h3><div id="cuHist" class="cu-hist"></div>
   <div class="mfoot"><button class="btn" type="button" data-close="cuov">Tutup</button></div>
 </div></div>
+<!-- Editor dokumen -->
+<div class="ov hide" id="dcov"><div class="modal dc-modal" role="dialog" aria-modal="true" aria-labelledby="dcTitle">
+  <h3 id="dcTitle">Dokumen</h3>
+  <form id="dcForm" class="fgrid">
+    <div class="f"><label for="dc_kind">Jenis</label><select id="dc_kind"><option value="sebutharga">Sebut harga</option><option value="invois">Invois</option><option value="resit">Resit</option></select></div>
+    <div class="f"><label for="dc_issue">Tarikh</label><input id="dc_issue" type="date" required></div>
+    <div class="f"><label for="dc_cust">Nama pelanggan</label><input id="dc_cust" maxlength="120" required></div>
+    <div class="f"><label for="dc_phone">Telefon</label><input id="dc_phone" maxlength="30" inputmode="tel"></div>
+    <div class="f"><label for="dc_co">Syarikat (jika ada)</label><input id="dc_co" maxlength="120"></div>
+    <div class="f"><label for="dc_email">E-mel</label><input id="dc_email" type="email" maxlength="120"></div>
+    <div class="f full"><label for="dc_addr">Alamat</label><input id="dc_addr" maxlength="300"></div>
+    <div class="f full"><span class="lbl">Perkara</span>
+      <div class="dc-row dc-rh" aria-hidden="true"><span>Perkara</span><span>Kuantiti</span><span>Harga (RM)</span><span>Jumlah</span><span></span></div>
+      <div class="dc-rows" id="dcRows"></div>
+      <button type="button" class="linkbtn" id="dcAddRow">+ Tambah baris</button></div>
+    <div class="f"><label for="dc_disc">Diskaun (RM)</label><input id="dc_disc" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f"><label for="dc_dep">Deposit keselamatan (RM)</label><input id="dc_dep" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f" id="dcDueF"><label for="dc_due" id="dcDueL">Tarikh akhir bayar</label><input id="dc_due" type="date"></div>
+    <div class="f dc-ronly"><label for="dc_paid">Jumlah diterima (RM)</label><input id="dc_paid" type="number" min="0" step="0.01"></div>
+    <div class="f dc-ronly"><label for="dc_pm">Kaedah bayaran</label><select id="dc_pm"><option value="tunai">Tunai</option><option value="bank">Pindahan bank</option><option value="online">Bayaran online (FPX / kad)</option><option value="duitnow">DuitNow QR</option><option value="lain">Lain-lain</option></select></div>
+    <div class="f dc-ronly"><label for="dc_pref">No. rujukan bayaran</label><input id="dc_pref" maxlength="60"></div>
+    <div class="f full"><label for="dc_notes">Catatan (pelanggan nampak)</label><textarea id="dc_notes" rows="2" maxlength="1000"></textarea></div>
+  </form>
+  <div class="dc-tot" id="dcTot"></div>
+  <p class="bk-err" id="dcErr" role="alert"></p>
+  <div class="mfoot"><button class="btn del hide" type="button" id="dcCancel">Batalkan dokumen</button><span style="flex:1"></span><button class="btn" type="button" data-close="dcov">Tutup</button><button class="btn pri" type="button" id="dcSave">Simpan</button></div>
+</div></div>
+
 <div id="printArea" class="print-area"></div>
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
@@ -741,12 +796,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101308"></script>
-<script src="js/common.js?v=202612101308"></script>
+<script src="js/config.js?v=202612101321"></script>
+<script src="js/common.js?v=202612101321"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101308"></script>
-<script src="js/idscan.js?v=202612101308"></script>
-<script src="js/waparse.js?v=202612101308"></script>
-<script src="js/admin.js?v=202612101308"></script>
+<script src="js/agreement-pdf.js?v=202612101321"></script>
+<script src="js/idscan.js?v=202612101321"></script>
+<script src="js/waparse.js?v=202612101321"></script>
+<script src="js/admin.js?v=202612101321"></script>
 </body>
 </html>

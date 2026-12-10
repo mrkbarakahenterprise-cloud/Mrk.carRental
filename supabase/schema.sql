@@ -1092,3 +1092,94 @@ do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='inspections') then
     alter publication supabase_realtime add table public.inspections; end if;
 end $$;
+-- =====================================================================
+-- Sebut harga, invois & resit
+-- =====================================================================
+alter table public.settings
+  add column if not exists ssm_no text,
+  add column if not exists bank_name text,
+  add column if not exists bank_account text,
+  add column if not exists bank_holder text,
+  add column if not exists doc_terms text,
+  add column if not exists stamp_url text,
+  add column if not exists signer_name text;
+
+create table if not exists public.doc_counters (kind text not null, yr int not null, n int not null default 0, primary key (kind, yr));
+alter table public.doc_counters enable row level security;
+revoke all on public.doc_counters from anon, authenticated;
+
+create table if not exists public.documents (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('sebutharga','invois','resit')),
+  number text unique,
+  token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  status text not null default 'aktif' check (status in ('aktif','diterima','dibayar','batal')),
+  customer text not null check (char_length(customer) between 1 and 120),
+  phone text, email text, address text, company text,
+  issue_date date not null default (now() at time zone 'Asia/Kuala_Lumpur')::date,
+  due_date date,
+  items jsonb not null default '[]'::jsonb,
+  discount numeric(10,2) not null default 0 check (discount >= 0),
+  deposit numeric(10,2) not null default 0 check (deposit >= 0),
+  subtotal numeric(10,2) not null default 0,
+  total numeric(10,2) not null default 0,
+  paid numeric(10,2) not null default 0 check (paid >= 0),
+  pay_method text, pay_ref text,
+  notes text check (char_length(notes) <= 1000),
+  source_kind text check (source_kind in ('tempahan','jadual','jualan','manual')),
+  source_id uuid,
+  parent_id uuid references public.documents(id) on delete set null,
+  car_id uuid references public.cars(id) on delete set null,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists documents_src_idx on public.documents(source_kind, source_id);
+create index if not exists documents_parent_idx on public.documents(parent_id);
+
+create or replace function public.doc_number() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare y int := extract(year from coalesce(new.issue_date, current_date)); p text; k int;
+begin
+  if new.number is not null then return new; end if;
+  insert into doc_counters(kind, yr, n) values (new.kind, y, 1)
+    on conflict (kind, yr) do update set n = doc_counters.n + 1 returning n into k;
+  p := case new.kind when 'sebutharga' then 'QT' when 'invois' then 'INV' else 'RS' end;
+  new.number := p || '-' || y || '-' || lpad(k::text, 4, '0');
+  return new;
+end $$;
+drop trigger if exists documents_number on public.documents;
+create trigger documents_number before insert on public.documents for each row execute function public.doc_number();
+drop trigger if exists documents_touch on public.documents;
+create trigger documents_touch before update on public.documents for each row execute function public.touch_updated_at();
+
+alter table public.documents enable row level security;
+drop policy if exists documents_staff on public.documents;
+create policy documents_staff on public.documents for all to authenticated using (public.is_staff()) with check (public.is_staff());
+revoke all on public.documents from anon, authenticated;
+grant select, insert, update, delete on public.documents to authenticated;
+grant select, insert, update, delete on public.documents to service_role;
+
+-- paparan awam melalui token (tanpa log masuk)
+create or replace function public.doc_view(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare d documents; s settings; pay jsonb; par text;
+begin
+  if p_token is null or length(p_token) < 32 then return null; end if;
+  select * into d from documents where token = p_token and status <> 'batal';
+  if not found then return null; end if;
+  select * into s from settings where id = 1;
+  select jsonb_build_object('url', short_url, 'status', status, 'amount', amount, 'paid', amount_paid)
+    into pay from payments where kind = 'manual' and target_id = d.id and status in ('menunggu','dibayar','separa') order by created_at desc limit 1;
+  select number into par from documents where id = d.parent_id;
+  return jsonb_build_object(
+    'kind', d.kind, 'number', d.number, 'status', d.status, 'customer', d.customer, 'phone', d.phone, 'email', d.email,
+    'address', d.address, 'company', d.company, 'issue_date', d.issue_date, 'due_date', d.due_date, 'items', d.items,
+    'discount', d.discount, 'deposit', d.deposit, 'subtotal', d.subtotal, 'total', d.total, 'paid', d.paid,
+    'pay_method', d.pay_method, 'pay_ref', d.pay_ref, 'notes', d.notes, 'parent', par, 'payment', pay,
+    'co', jsonb_build_object('name', s.name, 'brand', s.brand_title, 'address', s.address, 'whatsapp', s.whatsapp, 'logo', s.logo_url,
+      'ssm', s.ssm_no, 'bank_name', s.bank_name, 'bank_account', s.bank_account, 'bank_holder', s.bank_holder,
+      'terms', s.doc_terms, 'stamp', s.stamp_url, 'signer', s.signer_name));
+end $$;
+revoke all on function public.doc_view(text) from public;
+grant execute on function public.doc_view(text) to anon, authenticated;

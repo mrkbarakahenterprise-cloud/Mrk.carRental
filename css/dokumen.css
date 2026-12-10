@@ -1,0 +1,57 @@
+/* Sebut harga / invois / resit — sentiasa latar putih seperti kertas */
+.dc-main{padding:18px 16px 48px;max-width:880px}
+.dc-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.btn-ok{background:var(--ok);color:#fff}
+.dc-paper{position:relative;background:#fff;color:#15181e;border:1px solid #e4e7ec;border-radius:14px;box-shadow:0 10px 30px rgba(21,24,30,.08);padding:34px 36px;font-size:14px;line-height:1.5;overflow:hidden}
+.dc-load,.dc-err{text-align:center;padding:40px 0;color:#5d6470}
+.dc-head{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:3px solid #d7263d;padding-bottom:16px}
+.dc-co{display:flex;gap:12px;max-width:52%}
+.dc-co img{width:72px;height:72px;object-fit:contain;flex:none}
+.dc-co b{font-size:17px;display:block;color:#15181e}
+.dc-co div{color:#5d6470;font-size:13px}
+.dc-title{text-align:right}
+.dc-title h1{margin:0 0 6px;font-size:26px;letter-spacing:.06em;color:#d7263d}
+.dc-meta{margin-left:auto;border-collapse:collapse;font-size:13px}
+.dc-meta th{text-align:left;color:#5d6470;font-weight:600;padding:1px 12px 1px 0}
+.dc-meta td{text-align:right}
+.dc-to{margin:18px 0;display:grid;gap:1px}
+.dc-to span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5d6470;font-weight:700}
+.dc-to b{font-size:16px}
+.dc-items{width:100%;border-collapse:collapse}
+.dc-items th{background:#15181e;color:#fff;font-size:12px;text-align:left;padding:8px 10px}
+.dc-items td{padding:9px 10px;border-bottom:1px solid #e4e7ec;vertical-align:top}
+.dc-items .n{text-align:right;white-space:nowrap}.dc-items .c{text-align:center;width:28px}
+.dc-sum{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:10px}
+.dc-sum table{border-collapse:collapse;min-width:300px}
+.dc-sum th{text-align:left;font-weight:500;color:#5d6470;padding:5px 14px 5px 0}
+.dc-sum td{text-align:right;padding:5px 0;white-space:nowrap}
+.dc-sum small{font-size:11px}
+.dc-grand th,.dc-grand td{font-weight:800;color:#15181e;font-size:16px;border-top:2px solid #15181e;padding-top:8px}
+.dc-paid th,.dc-paid td{font-weight:800;color:#11875d;font-size:16px}
+.dc-pm{margin:14px 0 0}
+.dc-bank,.dc-notes,.dc-terms{margin-top:16px;padding:12px 14px;border-radius:10px;background:#f5f6f8;display:grid;gap:3px}
+.dc-terms div{font-size:12px;color:#5d6470}
+.dc-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:30px;flex-wrap:wrap}
+.dc-foot .small{color:#5d6470;font-size:12px;max-width:50%}
+.dc-sign{text-align:center;min-width:180px;font-weight:700}
+.dc-sign img{max-width:170px;max-height:90px;object-fit:contain;display:block;margin:0 auto 2px}
+.dc-sline{height:60px;border-bottom:1px solid #15181e;margin-bottom:4px}
+.dc-sign small{display:block;color:#5d6470;font-weight:500}
+.dc-stamp{margin-right:auto;margin-left:10px;transform:rotate(-12deg);border:4px solid #b86e00;color:#b86e00;font-weight:900;font-size:26px;letter-spacing:.12em;padding:4px 14px;border-radius:8px;opacity:.55;pointer-events:none}
+.dc-stamp.ok{border-color:#11875d;color:#11875d}
+@media(max-width:600px){
+  .dc-paper{padding:20px 16px;font-size:13px}
+  .dc-co{max-width:100%}.dc-title{text-align:left;width:100%}.dc-meta{margin-left:0}
+  .dc-items th:nth-child(4),.dc-items td:nth-child(4){display:none}
+  .dc-sum table{min-width:0;width:100%}
+  .dc-sum{flex-direction:column;align-items:stretch}.dc-stamp{align-self:flex-start;font-size:20px;margin:6px 0 0 10px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  .hdr,.no-print,.dc-bar{display:none!important}
+  body{background:#fff}
+  .dc-main{padding:0;max-width:none}
+  .dc-paper{border:0;box-shadow:none;padding:0;border-radius:0}
+  .dc-items th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dc-bank,.dc-notes,.dc-terms{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

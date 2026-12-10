@@ -63,7 +63,19 @@ async function applyToTarget(pay: Record<string, any>, delta: number, fullyPaid:
   };
   if (pay.kind === "tempahan") { const b = await add("bookings"); if (b && b.status === "baru" && fullyPaid) await db.from("bookings").update({ status: "disahkan" }).eq("id", b.id); }
   if (pay.kind === "jadual") await add("car_blocks");
+  if (pay.kind === "manual") await applyToDoc(pay, delta);
   if (pay.kind === "jualan") { const s = await add("sales"); if (s && s.paid_amount >= (+s.total || 0) + (+s.delivery_fee || 0)) await db.from("sales").update({ payment: "Dibayar", method: "Razorpay" }).eq("id", s.id); }
+}
+
+// Bayaran online untuk invois → kemas kini invois & jana resit automatik
+async function applyToDoc(pay: Record<string, any>, delta: number) {
+  const { data: inv } = await db.from("documents").select("*").eq("id", pay.target_id).eq("kind", "invois").maybeSingle();
+  if (!inv || delta <= 0) return;
+  const paid = r2((+inv.paid || 0) + delta), done = paid >= r2(+inv.total || 0);
+  await db.from("documents").update({ paid, status: done ? "dibayar" : inv.status }).eq("id", inv.id);
+  await db.from("documents").insert({ kind: "resit", customer: inv.customer, phone: inv.phone, email: inv.email, address: inv.address, company: inv.company,
+    items: inv.items, discount: inv.discount, deposit: inv.deposit, subtotal: inv.subtotal, total: inv.total, paid: delta, status: "dibayar",
+    pay_method: "online", pay_ref: pay.payment_id || pay.ref, parent_id: inv.id, source_kind: inv.source_kind, source_id: inv.source_id, car_id: inv.car_id, created_by: null });
 }
 
 async function webhook(req: Request, raw: string) {
@@ -78,7 +90,7 @@ async function webhook(req: Request, raw: string) {
   const status = map[ev.event] || pay.status, paidNow = r2((+link.amount_paid || 0) / 100), delta = r2(paidNow - (+pay.amount_paid || 0));
   await db.from("payments").update({ status, amount_paid: Math.max(paidNow, +pay.amount_paid || 0), payment_id: pmt?.id ?? pay.payment_id, method: pmt?.method ?? pay.method,
     paid_at: status === "dibayar" ? new Date().toISOString() : pay.paid_at, raw: ev }).eq("id", pay.id);
-  if (delta > 0) await applyToTarget(pay, delta, status === "dibayar");
+  if (delta > 0) await applyToTarget({ ...pay, payment_id: pmt?.id ?? pay.payment_id }, delta, status === "dibayar");
   return json({ ok: true });
 }
 
