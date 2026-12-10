@@ -1,6 +1,6 @@
 /* RAKAS Car Rental — panel staf
    Sepadan dengan laman pelanggan: Plus Jakarta Sans, arang gelap, merah RAKAS, kad bulat */
-:root{--bg:#f4f5f8;--card:#fff;--ink:#15181e;--mute:#646b78;--line:#e4e7ec;--brand:#d7263d;--brand2:#a8162b;--dark:#15181e;--ok:#11875d;--okbg:#e6f6ef;--warn:#b86e00;--warnbg:#fff4e0;--redbg:#fdecee;--shadow:0 6px 20px rgba(21,24,30,.06);--side:240px}
+:root{--bg:#f4f5f8;--card:#fff;--ink:#15181e;--mute:#646b78;--line:#e4e7ec;--brand:#d7263d;--brand2:#a8162b;--dark:#15181e;--ok:#11875d;--okbg:#e6f6ef;--warn:#b86e00;--warnbg:#fff4e0;--redbg:#fdecee;--shadow:0 6px 20px rgba(21,24,30,.06);--side:240px;--soft:#f1f3f6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.02em}
@@ -168,7 +168,7 @@ td .pr{color:var(--brand2)}
 @media(max-width:760px){.app{grid-template-columns:1fr}.app-ph img{width:30%;max-width:110px;height:auto;aspect-ratio:4/3}}
 
 /* ---------- Mod gelap ---------- */
-:root[data-theme=dark]{color-scheme:dark;--bg:#0d0f13;--card:#15181e;--ink:#eceef2;--mute:#a3a9b4;--line:#2a2e37;--ok:#45d08e;--okbg:#10301f;--warn:#f0a63a;--warnbg:#33260c;--redbg:#3a1218;--shadow:0 6px 20px rgba(0,0,0,.4)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d0f13;--card:#15181e;--ink:#eceef2;--mute:#a3a9b4;--line:#2a2e37;--ok:#45d08e;--okbg:#10301f;--warn:#f0a63a;--warnbg:#33260c;--redbg:#3a1218;--shadow:0 6px 20px rgba(0,0,0,.4);--soft:#1d2129}
 :root[data-theme=dark] th{background:#1a1d24}
 :root[data-theme=dark] tbody tr:hover{background:#1a1d24}
 :root[data-theme=dark] .alert{color:#ffd28a}
@@ -591,3 +591,6 @@ a.li:hover b{color:var(--brand)}
 .mk-ad-h span{display:flex;gap:6px}
 .mk-ad pre{white-space:pre-wrap;font:13px/1.45 inherit;font-family:inherit;margin:0;max-height:220px;overflow-y:auto}
 #idov .modal{width:min(720px,100%)}
+.mk-ad pre{color:var(--ink);font-size:14px}
+.mk-ad-h b{color:var(--ink)}
+.mk-tips{color:var(--ink)}
