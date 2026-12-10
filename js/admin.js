@@ -1922,7 +1922,7 @@ function download(name, rows){
    kos kereta, laporan bulanan, penyata rakan armada, pelanggan (CRM)
    (disuntik ke dalam blok admin.js — kongsi pembolehubah yang sama)
    ===================================================================== */
-let insps = [], incs = [], blist = [], exps = [], inEdit = null, icEdit = null, ksEdit = null, inShots = {};
+let insps = [], incs = [], blist = [], exps = [], inEdit = null, icEdit = null, ksEdit = null, inShots = {}, ksRc = null;
 const IN_SLOTS = [['depan','Depan'],['belakang','Belakang'],['kiri','Kiri'],['kanan','Kanan'],['dash','Dashboard (minyak & mileage)'],['dalam','Dalam kereta']];
 const IN_KEEP_DAYS = 180, STORE_CAP = 1024 * 1024 * 1024;
 const IC_ST = { baru:['Baru','p-baru'], dimaklumkan:['Dimaklumkan','p-baru'], dibayar:['Dibayar','p-disahkan'], tolak_deposit:['Tolak deposit','p-disahkan'], selesai:['Selesai','p-disahkan'], batal:['Batal','p-batal'] };
@@ -2232,24 +2232,50 @@ function renderKos(){
   const tr = r2(M.reduce((a, x) => a + x.rev, 0)), tc = r2(M.reduce((a, x) => a + x.cost, 0));
   $('ksStats').innerHTML = `<div class="stat g"><b>${esc(rm(tr))}</b>Hasil sewa</div><div class="stat r"><b>${esc(rm(tc))}</b>Kos</div><div class="stat"><b>${esc(rm(r2(tr - tc)))}</b>Untung bersih</div><div class="stat y"><b>${M.length ? Math.round(M.reduce((a, x) => a + x.util, 0) / M.length) : 0}%</b>Purata penggunaan</div>`;
   $('ksCars').innerHTML = M.sort((a, b) => b.net - a.net).map(x => `<tr><td data-l="Kereta">${esc(carLbl(x.c))}</td><td class="num" data-l="Hasil">${esc(rm(x.rev))}</td><td class="num" data-l="Kos">${esc(rm(x.cost))}</td><td class="num" data-l="Untung"><b class="${x.net < 0 ? 'neg' : ''}">${esc(rm(x.net))}</b></td><td class="num" data-l="Hari">${x.days} <span class="small">(${x.util}%)</span></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Tiada kereta.</td></tr>';
-  $('ksList').innerHTML = E.length ? E.map(x => li(`${esc(KS_CAT[x.category] || x.category)} · ${esc(rm(x.amount))}`, `${esc(carLbl(carById(x.car_id)) || '—')} · ${esc(fmtD(x.spent_on))}${x.note ? ' · ' + esc(x.note) : ''}${x.charge_owner ? ' · <span class="pill">caj pemilik</span>' : ''}`, `<button class="linkbtn" data-ksed="${esc(x.id)}">Sunting</button>`)).join('') : none('Tiada kos direkod bulan ini.');
+  $('ksList').innerHTML = E.length ? E.map(x => li(`${esc(KS_CAT[x.category] || x.category)} · ${esc(rm(x.amount))}`, `${esc(carLbl(carById(x.car_id)) || '—')} · ${esc(fmtD(x.spent_on))}${x.note ? ' · ' + esc(x.note) : ''}${x.charge_owner ? ' · <span class="pill">caj pemilik</span>' : ''}`, `${x.receipt ? `<button class="linkbtn" data-ksrc="${esc(x.id)}">🧾 Resit</button> ` : ''}<button class="linkbtn" data-ksed="${esc(x.id)}">Sunting</button>`)).join('') : none('Tiada kos direkod bulan ini.');
 }
 function openExp(x){
   ksEdit = x || null; $('ks_car').innerHTML = carOpts();
   $('ks_car').value = x?.car_id || ''; $('ks_date').value = x?.spent_on || today(); $('ks_cat').value = x?.category || 'servis';
   $('ks_amt').value = x?.amount ?? ''; $('ks_note').value = x?.note || ''; $('ks_owner').checked = !!x?.charge_owner;
+  ksRc = x?.receipt ? { path: x.receipt } : null; rcUi();
   $('ksDel').classList.toggle('hide', !x); $('ksErr').textContent = ''; $('ksov').classList.remove('hide');
 }
 $('ksNew').onclick = () => openExp(null);
-$('ksList').addEventListener('click', e => { const b = e.target.closest('[data-ksed]'); if (b) openExp(exps.find(x => x.id === b.dataset.ksed)); });
+$('ksList').addEventListener('click', e => { const b = e.target.closest('[data-ksed]'), r = e.target.closest('[data-ksrc]'); if (b) openExp(exps.find(x => x.id === b.dataset.ksed)); if (r) rcOpen(exps.find(x => x.id === r.dataset.ksrc)?.receipt); });
+async function rcOpen(path){ if (!path) return; const w = window.open('', '_blank'); const { data } = await sb.storage.from('inspections').createSignedUrl(path, 600); if (data?.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { w?.close(); toast('Resit tidak dapat dibuka'); } }
+function rcUi(){
+  const has = ksRc && (ksRc.blob || ksRc.path);
+  $('ksRcTxt').textContent = !has ? 'Tiada resit' : ksRc.blob ? `✅ ${ksRc.name} (${Math.round(ksRc.blob.size / 1024)} KB) — disimpan bila tekan Simpan` : '✅ Resit dilampirkan';
+  $('ksRcView').classList.toggle('hide', !(ksRc && ksRc.path && !ksRc.blob)); $('ksRcDel').classList.toggle('hide', !has);
+  $('ksRcPrev').innerHTML = ksRc?.blob && ksRc.blob.type.startsWith('image/') ? `<img src="${esc(ksRc.url)}" alt="Resit">` : ksRc?.blob ? '<span class="small">📄 PDF</span>' : '';
+}
+$('ks_file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const blob = f.type === 'application/pdf' ? f : await shrink(f, 1600);
+    if (blob.size > 5 * 1048576) return toast('Fail terlalu besar (maksimum 5MB)');
+    ksRc = { ...(ksRc || {}), blob, name: f.name || 'resit', url: URL.createObjectURL(blob) }; rcUi();
+  } catch (err) { toast(err.message); }
+});
+$('ksRcView').onclick = () => rcOpen(ksRc?.path);
+$('ksRcDel').onclick = () => { ksRc = ksRc?.path ? { path: ksRc.path, remove: true } : null; if (ksRc?.remove) { $('ksRcTxt').textContent = 'Resit akan dibuang bila tekan Simpan'; $('ksRcView').classList.add('hide'); $('ksRcDel').classList.add('hide'); $('ksRcPrev').innerHTML = ''; } else rcUi(); };
 $('ksSave').onclick = async () => {
   if (!$('ksForm').reportValidity()) return;
   const o = { car_id: $('ks_car').value, spent_on: $('ks_date').value, category: $('ks_cat').value, amount: +$('ks_amt').value, note: $('ks_note').value.trim() || null, charge_owner: $('ks_owner').checked };
+  $('ksSave').disabled = true;
+  try {
+    if (ksRc?.blob) { const ext = ksRc.blob.type === 'application/pdf' ? 'pdf' : 'jpg', path = `resit/${o.car_id}/${o.spent_on}-${Date.now()}.${ext}`;
+      const up = await sb.storage.from('inspections').upload(path, ksRc.blob, { contentType: ksRc.blob.type || 'image/jpeg' }); if (up.error) throw up.error;
+      if (ksRc.path) sb.storage.from('inspections').remove([ksRc.path]); o.receipt = path; }
+    else if (ksRc?.remove) { await sb.storage.from('inspections').remove([ksRc.path]); o.receipt = null; }
+  } catch (err) { $('ksSave').disabled = false; $('ksErr').textContent = 'Gagal muat naik resit: ' + (err.message || err); return; }
+  $('ksSave').disabled = false;
   const { error } = ksEdit ? await sb.from('car_expenses').update(o).eq('id', ksEdit.id) : await sb.from('car_expenses').insert(o);
   if (error) { $('ksErr').textContent = 'Gagal: ' + error.message; return; }
   $('ksov').classList.add('hide'); toast('Kos disimpan'); reloadExps();
 };
-$('ksDel').onclick = () => { const x = ksEdit; if (x) confirmDel('Padam kos ini?', async () => { await del('car_expenses', x.id); $('ksov').classList.add('hide'); reloadExps(); return 'Dipadam'; }); };
+$('ksDel').onclick = () => { const x = ksEdit; if (x) confirmDel('Padam kos ini?', async () => { await del('car_expenses', x.id); if (x.receipt) sb.storage.from('inspections').remove([x.receipt]); $('ksov').classList.add('hide'); reloadExps(); return 'Dipadam'; }); };
 
 /* ---------- Cetak (laporan & penyata) ---------- */
 function printHtml(title, body){

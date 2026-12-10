@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101543">
+<link rel="stylesheet" href="css/admin.css?v=202612101625">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -774,6 +774,10 @@
     <div class="f"><label for="ks_cat">Kategori</label><select id="ks_cat"><option value="servis">Servis</option><option value="tayar">Tayar</option><option value="baiki">Baiki</option><option value="cuci">Cuci</option><option value="minyak">Minyak</option><option value="insurans">Insurans</option><option value="cukai">Cukai jalan</option><option value="saman">Saman</option><option value="lain">Lain-lain</option></select></div>
     <div class="f"><label for="ks_amt">Jumlah (RM)</label><input id="ks_amt" type="number" min="0" step="0.01" required></div>
     <div class="f full"><label for="ks_note">Nota</label><input id="ks_note" maxlength="300" placeholder="cth: Tukar minyak hitam + filter"></div>
+    <div class="f full"><span class="lbl">Resit (gambar atau PDF)</span>
+      <div class="ks-rc"><label class="btn sm" for="ks_file">📷 Ambil gambar / pilih fail</label><input type="file" id="ks_file" accept="image/*,application/pdf" class="vh">
+        <span class="small" id="ksRcTxt">Tiada resit</span><button type="button" class="linkbtn hide" id="ksRcView">Lihat</button><button type="button" class="linkbtn hide" id="ksRcDel">Buang</button></div>
+      <div id="ksRcPrev" class="ks-rc-prev"></div></div>
     <label class="f full chk"><input type="checkbox" id="ks_owner"> Caj kepada pemilik kereta (tolak dalam penyata rakan armada)</label>
   </form>
   <p class="bk-err" id="ksErr" role="alert"></p>
@@ -863,13 +867,13 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101543"></script>
-<script src="js/common.js?v=202612101543"></script>
+<script src="js/config.js?v=202612101625"></script>
+<script src="js/common.js?v=202612101625"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101543"></script>
-<script src="js/idscan.js?v=202612101543"></script>
-<script src="js/waparse.js?v=202612101543"></script>
-<script src="js/admin.js?v=202612101543"></script>
-<script src="js/staf-app.js?v=202612101543"></script>
+<script src="js/agreement-pdf.js?v=202612101625"></script>
+<script src="js/idscan.js?v=202612101625"></script>
+<script src="js/waparse.js?v=202612101625"></script>
+<script src="js/admin.js?v=202612101625"></script>
+<script src="js/staf-app.js?v=202612101625"></script>
 </body>
 </html>

@@ -1306,3 +1306,6 @@ begin
         from car_busy() k join cars c on c.id = k.car_id where c.owner_id = w.id and k.end_date > my_today()), '[]'::json));
 end $function$;
 alter table public.cars alter column promo_percent type numeric(8,5);  -- harga promosi tepat (cth RM130 → RM70)
+
+alter table public.car_expenses add column if not exists receipt text;  -- resit (bucket peribadi 'inspections', folder resit/)
+update storage.buckets set allowed_mime_types = array['image/jpeg','image/png','image/webp','application/pdf'], file_size_limit = 5242880 where id = 'inspections';

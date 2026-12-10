@@ -610,3 +610,5 @@ a.li:hover b{color:var(--brand)}
 .av-form{grid-template-columns:1fr 1fr!important;gap:8px}
 .av-form .f input{min-height:42px}
 #avText{min-height:70px}
+.ks-rc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ks-rc-prev img{max-width:160px;max-height:160px;border-radius:10px;border:1px solid var(--line);margin-top:8px;object-fit:contain}
