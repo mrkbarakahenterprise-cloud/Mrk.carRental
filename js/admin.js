@@ -2611,9 +2611,82 @@ function idleDaily(n = 0){
   if ([...document.querySelectorAll('.ov')].some(o => !o.classList.contains('hide'))) { if (n < 60) setTimeout(() => idleDaily(n + 1), 3000); return; }
   const R = idleCars(); if (!R.cars.length) return;
   $('idoSub').textContent = `${fmtD(R.a)} – ${fmtD(addDays(R.z, -1))} · ${R.cars.length} kereta masih kosong. Sasaran jualan dalam bahaya — kongsi dengan team sekarang.`;
-  $('idoList').innerHTML = idleHtml(); $('idov').classList.remove('hide');
+  $('idoList').innerHTML = idleHtml(); mkRender(); $('idov').classList.remove('hide');
   try { localStorage.setItem(key, td); } catch (e) {}
 }
+
+
+/* ---------- Cadangan marketing untuk kereta kosong (templat + AI) ---------- */
+const MK_CAT = { MPV:'keluarga besar, kenduri & balik kampung', SUV:'percutian keluarga & jalan jauh', Sedan:'urusan kerja & tetamu korporat', Kompak:'pelajar, harian & jimat minyak', Van:'rombongan & pindah barang', Pikap:'angkut barang & kerja lapangan' };
+const mkWa = () => waIntl(cfg.whatsapp || '') || '';
+const mkSite = () => siteBase() + 'index.html';
+function mkPick(R, n = 6){
+  // utamakan kereta paling lama kosong, kemudian variasi kategori
+  const seen = new Set(), out = [];
+  R.cars.forEach(x => { if (out.length < n && !seen.has(x.c.category)) { out.push(x); seen.add(x.c.category); } });
+  R.cars.forEach(x => { if (out.length < n && !out.includes(x)) out.push(x); });
+  return out;
+}
+const mkPrice = (x, d) => priceOn(x.c, d || today());
+function mkTemplates(){
+  const R = idleCars(); if (!R.cars.length) return { tips: [], ads: [] };
+  const co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental', wa = mkWa(), P = mkPick(R), end = addDays(R.z, -1);
+  const wkCars = R.cars.filter(x => x.wkFree.length), full = R.cars.filter(x => x.all);
+  const cats = [...new Set(R.cars.map(x => x.c.category).filter(Boolean))];
+  const line = (x, disc) => { const p = mkPrice(x), np = disc ? Math.floor(p * (1 - disc / 100)) : p; return `🚗 ${x.c.brand} ${x.c.name} — ${disc ? `~RM${p}~ *RM${np}*` : `*RM${p}*`}/hari`; };
+  const cta = `📲 WhatsApp: ${wa ? 'wa.me/' + wa : '(nombor syarikat)'}\n🌐 Semak & tempah: ${mkSite()}`;
+  const ads = [];
+  ads.push({ t: '🔥 Promo hujung minggu', x: `🔥 *KERETA READY HUJUNG MINGGU NI!* 🔥\n\nNak jalan-jalan, balik kampung atau ada majlis? ${co} masih ada kereta kosong:\n\n${(wkCars.length ? mkPick({ cars: wkCars }) : P).map(x => line(x)).join('\n')}\n\n✅ Kereta bersih & diservis\n✅ Boleh hantar ke rumah / hotel\n✅ Deposit dipulangkan\n\n${cta}\n\n⏳ Slot terhad — siapa cepat dia dapat!` });
+  ads.push({ t: '⚡ Flash deal (diskaun)', x: `⚡ *FLASH DEAL — ${full.length || P.length} KERETA SAHAJA* ⚡\n\nTempah sebelum ${dShort(end)} ${fmtD(end).slice(0, 5)} & jimat sehingga *15%*:\n\n${(full.length ? mkPick({ cars: full }) : P).map(x => line(x, x.all ? 15 : 10)).join('\n')}\n\n🎁 Sewa 3 hari ke atas? Tanya harga istimewa!\n\n${cta}\n\n#SewaKereta #KlangValley #KeretaSewa` });
+  ads.push({ t: '🤝 Soft sell (group kawan)', x: `Assalamualaikum & hai semua 👋\n\nKalau ada kawan / family yang cari *kereta sewa sekitar Klang Valley* minggu ni, boleh rujuk saya ya 🙏\n\nAda ${cats.slice(0, 3).join(', ') || 'pelbagai jenis'} — harga dari *RM${Math.min(...R.cars.map(x => mkPrice(x)))}/hari*. Kereta bersih, boleh hantar ke lokasi.\n\n${cta}\n\nTerima kasih yang share! 😊` });
+  const tips = [];
+  if (wkCars.length) tips.push(`<b>${wkCars.length} kereta kosong hujung minggu</b> — post ayat "Promo hujung minggu" pada Khamis malam / Jumaat pagi (waktu orang rancang cuti).`);
+  if (full.length) tips.push(`<b>${full.length} kereta kosong sepanjang tempoh</b> — beri diskaun 10–15% atau percuma hantar; lebih baik untung sikit daripada kereta duduk.`);
+  cats.slice(0, 3).forEach(c => MK_CAT[c] && tips.push(`<b>${esc(c)}</b> sesuai untuk ${MK_CAT[c]} — kongsi dalam group komuniti / taman / pejabat yang berkaitan.`));
+  tips.push('Letak ayat di <b>Status WhatsApp</b> semua staf & ejen, <b>Facebook Marketplace</b> dan group <b>"Sewa Kereta Klang Valley"</b>.');
+  tips.push('Hubungi semula <b>pelanggan setia</b> (tab Pelanggan) — tawarkan harga lama / mata ganjaran.');
+  return { tips, ads };
+}
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function mkRemix(){
+  const R = idleCars(), co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental', wa = mkWa();
+  const cta = `📲 WhatsApp: ${wa ? 'wa.me/' + wa : '(nombor syarikat)'}\n🌐 ${mkSite()}`;
+  const hooks = ['🚨 *SLOT TERAKHIR MINGGU NI!*', '🎉 *CUTI DAH DEKAT — KERETA DAH SEDIA?*', '💥 *JANGAN TERLEPAS!*', '🛣️ *JALAN-JALAN TANPA RISAU*', '👨‍👩‍👧‍👦 *BAWA FAMILY BERCUTI?*', '💼 *URUSAN KERJA? KAMI ADA KERETA*', '🔑 *AMBIL KUNCI, TERUS GERAK!*'];
+  const bens = ['✅ Kereta bersih, wangi & diservis', '✅ Hantar & ambil di lokasi anda', '✅ Proses mudah — IC & lesen sahaja', '✅ Bayar online FPX / kad', '✅ Harga jelas, tiada caj tersembunyi', '✅ Deposit dipulangkan', '✅ Sokongan WhatsApp 7 hari'];
+  const closes = ['⏳ Siapa cepat dia dapat!', '🙏 Share kepada kawan yang perlukan!', '🔥 Tempah hari ini, harga dikunci!', '💬 Mesej sekarang untuk semak tarikh!'];
+  const mk = (cars, disc) => cars.map(x => { const p = mkPrice(x), np = disc ? Math.floor(p * (1 - disc / 100)) : p; return `• ${x.c.brand} ${x.c.name} — ${disc ? `~RM${p}~ ` : ''}*RM${np}*/hari`; }).join('\n');
+  const pick = (a, n) => [...a].sort(() => Math.random() - .5).slice(0, n);
+  return [0, 1, 2].map(i => { const P = pick(R.cars, 5), disc = rnd([0, 0, 10, 15]);
+    return { t: `✨ Ayat baru ${i + 1}`, x: `${rnd(hooks)}\n\n${co} ada kereta kosong ${fmtD(R.a).slice(0, 5)} – ${fmtD(addDays(R.z, -1)).slice(0, 5)}:\n${mk(P, disc)}\n\n${pick(bens, 3).join('\n')}\n\n${cta}\n\n${rnd(closes)}` }; });
+}
+let mkCur = null;
+function mkRender(data){
+  mkCur = data || mkTemplates();
+  $('mkTips').innerHTML = mkCur.tips.map(t => `<li>${t}</li>`).join('');
+  $('mkAds').innerHTML = mkCur.ads.map((a, i) => `<article class="mk-ad"><div class="mk-ad-h"><b>${esc(a.t)}</b><span><button type="button" class="btn sm" data-mkc="${i}">Salin</button><button type="button" class="btn sm ok" data-mkw="${i}">📤 Kongsi</button></span></div><pre>${esc(a.x)}</pre></article>`).join('');
+}
+$('mkAds').addEventListener('click', e => {
+  const c = e.target.closest('[data-mkc]'), w = e.target.closest('[data-mkw]'); const a = mkCur?.ads[+(c || w)?.dataset[c ? 'mkc' : 'mkw']]; if (!a) return;
+  if (c) navigator.clipboard.writeText(a.x).then(() => toast('Ayat disalin — tampal di group / status'), () => toast('Gagal salin'));
+  if (w) window.open('https://wa.me/?text=' + encodeURIComponent(a.x), '_blank', 'noopener');
+});
+$('mkAi').onclick = async () => {
+  const R = idleCars(); if (!R.cars.length) return toast('Tiada kereta kosong');
+  const btn = $('mkAi'); btn.disabled = true; btn.textContent = '✨ AI sedang menulis…';
+  const co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental', P = mkPick(R, 8);
+  const list = P.map(x => `- ${x.c.brand} ${x.c.name} (${x.c.category || ''}), RM${mkPrice(x)}/hari, kosong: ${x.all ? 'sepanjang minggu' : runs(x.free)}`).join('\n');
+  const prompt = `Anda pakar copywriting pemasaran syarikat sewa kereta di Malaysia. Tulis 3 ayat iklan WhatsApp yang berbeza gaya (1: semangat & mendesak, 2: mesra keluarga / balik kampung, 3: profesional untuk korporat) dalam Bahasa Melayu santai Malaysia dengan emoji, maksimum 90 patah perkataan setiap satu, guna *tebal* gaya WhatsApp. Syarikat: ${co}, kawasan Klang Valley. Kereta yang masih kosong ${fmtD(R.a)} hingga ${fmtD(addDays(R.z, -1))}:\n${list}\nAkhiri setiap iklan dengan: "📲 wa.me/${mkWa()}" dan "🌐 ${mkSite()}". Jangan reka harga atau diskaun lain. Pisahkan setiap iklan dengan baris "===" sahaja, tanpa tajuk atau penjelasan lain.`;
+  const ask = async (url, opt) => { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000); try { const r = await fetch(url, { ...opt, signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; } finally { clearTimeout(tm); } };
+  const split = txt => String(txt || '').split(/\n?\s*={3,}\s*\n?/).map(x => x.trim()).filter(x => x.length > 40).slice(0, 3);
+  let parts = [];
+  try { const r = await ask('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: prompt }], seed: Date.now() % 100000 }) });
+    const j = await r.json(); parts = split(j?.choices?.[0]?.message?.content); } catch (err) {}
+  if (!parts.length) { try { const r = await ask('https://text.pollinations.ai/' + encodeURIComponent(prompt) + '?model=openai&seed=' + (Date.now() % 100000)); parts = split(await r.text()); } catch (err) {} }
+  if (parts.length) { mkRender({ tips: (mkCur || mkTemplates()).tips, ads: parts.map((x, i) => ({ t: ['✨ AI: Semangat', '✨ AI: Keluarga', '✨ AI: Korporat'][i] || '✨ AI', x })) }); toast('Ayat AI baru sedia ✨'); }
+  else { mkRender({ tips: (mkCur || mkTemplates()).tips, ads: mkRemix() }); toast('Ayat baru dijana ✨'); }
+  btn.disabled = false; btn.textContent = '✨ Jana ayat baru (AI)';
+};
+$('idMk').onclick = () => { const R = idleCars(); $('idoSub').textContent = `${fmtD(R.a)} – ${fmtD(addDays(R.z, -1))} · ${R.cars.length} kereta masih kosong.`; $('idoList').innerHTML = idleHtml(); mkRender(); $('idov').classList.remove('hide'); $('mkH').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
 
 boot();
 }

@@ -579,4 +579,15 @@ a.li:hover b{color:var(--brand)}
 .id-sum{margin:0 0 8px}
 .id-li{border-left:3px solid transparent;padding-left:8px}
 .id-full{border-left-color:#e03131}.id-wk{border-left-color:#f08c00}.id-part{border-left-color:#fab005}
-.ido-list{max-height:55vh;overflow-y:auto}
+.ido-list{max-height:32vh;overflow-y:auto}
+/* cadangan marketing */
+.mk{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.mk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mk-h h4{margin:0;font-size:16px}
+.mk-tips{margin:10px 0;padding-left:18px;display:grid;gap:6px;font-size:13px;line-height:1.45}
+.mk-ads{display:grid;gap:10px}
+.mk-ad{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--soft,#f7f8fa)}
+.mk-ad-h{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.mk-ad-h span{display:flex;gap:6px}
+.mk-ad pre{white-space:pre-wrap;font:13px/1.45 inherit;font-family:inherit;margin:0;max-height:220px;overflow-y:auto}
+#idov .modal{width:min(720px,100%)}
