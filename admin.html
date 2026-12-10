@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101433">
+<link rel="stylesheet" href="css/admin.css?v=202612101445">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -408,7 +408,9 @@
     <p class="small full" id="waHint" style="margin:-4px 0 0">Butang "Tempah" di laman pelanggan akan ke nombor ini. Untuk kereta rakan, nombor pemilik diisi secara automatik.</p>
     <div class="f full promo-box"><span class="lbl">Promosi (pilihan)</span>
       <div class="fgrid">
-        <div class="f"><label for="f_promo_percent">Diskaun promosi (%)</label><input id="f_promo_percent" type="number" min="0" max="99" step="0.5" placeholder="Contoh: 10"></div>
+        <div class="f"><label for="f_promo_price">Harga promosi (RM / hari)</label><input id="f_promo_price" type="number" min="1" step="1" inputmode="decimal" placeholder="Contoh: 70"><span class="small">Isi harga akhir — peratus dikira sendiri</span></div>
+        <div class="f"><label for="f_promo_percent">atau Diskaun (%)</label><input id="f_promo_percent" type="number" min="0" max="99" step="any" placeholder="Contoh: 10"></div>
+        <p class="promo-calc full" id="promoCalc"></p>
         <div class="f"><label for="f_promo_label">Nama promosi</label><input id="f_promo_label" placeholder="Contoh: Promo Cuti Sekolah"></div>
         <div class="f"><label for="f_promo_start">Tarikh mula</label><input id="f_promo_start" type="date"></div>
         <div class="f"><label for="f_promo_end">Tarikh akhir</label><input id="f_promo_end" type="date"></div>
@@ -844,13 +846,13 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101433"></script>
-<script src="js/common.js?v=202612101433"></script>
+<script src="js/config.js?v=202612101445"></script>
+<script src="js/common.js?v=202612101445"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101433"></script>
-<script src="js/idscan.js?v=202612101433"></script>
-<script src="js/waparse.js?v=202612101433"></script>
-<script src="js/admin.js?v=202612101433"></script>
-<script src="js/staf-app.js?v=202612101433"></script>
+<script src="js/agreement-pdf.js?v=202612101445"></script>
+<script src="js/idscan.js?v=202612101445"></script>
+<script src="js/waparse.js?v=202612101445"></script>
+<script src="js/admin.js?v=202612101445"></script>
+<script src="js/staf-app.js?v=202612101445"></script>
 </body>
 </html>

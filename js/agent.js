@@ -136,7 +136,7 @@ function render(){
     const badge = c.available ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Tidak tersedia'}${esc(busyTxt(c, s))}</span>`;
     return `<article class="car${c.available ? '' : ' off'}">
-      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${p.q.promo ? `<span class="promo-tag">PROMO -${esc(+c.promo_percent)}%</span>` : ''}</div>
+      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${p.q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
       <div class="bd">
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>

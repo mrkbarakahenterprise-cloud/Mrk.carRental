@@ -67,6 +67,7 @@ function promoOn(c, date){
   return p > 0 && (!c.promo_start || c.promo_start <= d) && (!c.promo_end || c.promo_end >= d);
 }
 const r2 = n => Math.round(n * 100) / 100;
+const pctTxt = p => String(Math.round((+p || 0) * 10) / 10);
 function priceOn(c, date){ return promoOn(c, date) ? r2(c.price * (1 - c.promo_percent / 100)) : +c.price; }
 // tiers: [{min_days:3, percent:3}] bermaksud sewa LEBIH daripada 3 hari dapat 3%
 function longPct(days, tiers){

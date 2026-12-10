@@ -1305,3 +1305,4 @@ begin
     'busy', coalesce((select json_agg(json_build_object('car_id', k.car_id, 'start_date', k.start_date, 'end_date', k.end_date) order by k.start_date)
         from car_busy() k join cars c on c.id = k.car_id where c.owner_id = w.id and k.end_date > my_today()), '[]'::json));
 end $function$;
+alter table public.cars alter column promo_percent type numeric(8,5);  -- harga promosi tepat (cth RM130 → RM70)

@@ -104,7 +104,7 @@ function render(){
     const wa = waIntl(c.booking_wa) || coWa;
     const pic = carPics(c);
     return `<article class="car">
-      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${q.promo ? `<span class="promo-tag">PROMO -${esc(+c.promo_percent)}%</span>` : ''}</div>
+      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
       <div class="bd">
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
@@ -112,7 +112,7 @@ function render(){
         ${addonList(c).length ? `<div class="addon-line">+ Add-on: ${addonList(c).map(a => esc(a.name)).join(', ')}</div>` : ''}
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
         ${planSummary(c).length ? `<div class="plans"><span class="pl"><small>Harian</small><b>${esc(rm(c.price))}</b></span>${planSummary(c).map(p => `<span class="pl"><small>${p.k}</small><b>${esc(rm(p.price))}</b>${p.pct > 0 ? `<em>jimat ${p.pct}%</em>` : ''}</span>`).join('')}</div>` : ''}
-        ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(+c.promo_percent)}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
+        ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(pctTxt(c.promo_percent))}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
           <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari${xh ? ` + ${xh} jam` : ''}: ${esc(rm(r2(q.total + xh * hourRate(c, cfg))))}${q.plan !== 'harian' ? ` <span class="save">pakej ${q.plan}</span>` : q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
           <div class="ft-acts"><button type="button" class="btn-share" data-share="${esc(c.id)}" aria-label="Kongsi ${esc(c.brand + ' ' + c.name)}" title="Kongsi">${icon('i-share')}</button>${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<button type="button" class="btn btn-pri btn-later" data-book="${esc(c.id)}">Tempah tarikh lain</button>`) : ''}</div>
@@ -191,7 +191,7 @@ function bkRender(){
   $('bkSum').innerHTML = (bkClash ? `<p class="bk-warn bk-clash">${esc(bkClash)} <button type="button" class="linkbtn" id="bkFix">Guna ${esc(fmtD(nextFree(c, st, days || 1)))}</button></p>` : '') + (days ? '' : `<p class="bk-warn">${bad ? 'Masa pulang mesti selepas masa ambil.' : 'Pilih tarikh ambil dan pulang untuk jumlah yang tepat. Anggaran di bawah untuk 1 hari.'}</p>`)
     + (q.plan !== 'harian'
       ? line(`Pakej ${q.plan} · ${d} hari <em class="pr">≈ ${esc(rm(q.rate))}/hari</em>`, esc(rm(q.sub))) + (q.save ? `<div class="row disc"><span>Jimat berbanding harga harian (${esc(rm(c.price))}/hari)</span><b>${esc(rm(q.save))}</b></div>` : '')
-      : line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub))))
+      : line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(pctTxt(c.promo_percent))}%</em>` : ''}`, esc(rm(q.sub))))
     + (q.lp ? line(`Diskaun sewa panjang ${q.lp}%`, '-' + esc(rm(q.ld)), 'disc') : '')
     + (xh ? line(`Lebih masa ${xh} jam × ${esc(rm(hr))}`, esc(rm(xf))) : '')
     + adds.map(x => line(esc(x.a.name) + (x.a.per === 'hari' ? ` (${esc(rm(x.a.price))} × ${d} hari)` : ''), esc(rm(x.cost)))).join('')
@@ -211,7 +211,7 @@ function bkRender(){
     dMode() === 'deliver'
       ? (dest ? `Hantar ke: ${dest.label}${$('dNote').value.trim() ? ' (' + $('dNote').value.trim() + ')' : ''}\nPeta: ${mapsLink(dest)}\nWaze: ${wazeLink(dest)}${route ? `\nJarak: ${route.km.toFixed(1)} km${route.approx ? ' (anggaran)' : ''}` : ''}${$('dReturn').checked ? '\nAmbil semula di lokasi sama: Ya' : ''}` : 'Hantar ke lokasi saya (alamat akan dimaklumkan)')
       : (c.location ? `Ambil sendiri di: ${c.location}` : null),
-    '', `Sewa: ${d} hari × ${rm(q.rate)}${q.promo ? ` (promo -${+c.promo_percent}%)` : ''} = ${rm(q.sub)}`,
+    '', `Sewa: ${d} hari × ${rm(q.rate)}${q.promo ? ` (promo -${pctTxt(c.promo_percent)}%)` : ''} = ${rm(q.sub)}`,
     q.lp ? `Diskaun sewa panjang ${q.lp}%: -${rm(q.ld)}` : null,
     xh ? `Lebih masa: ${xh} jam × ${rm(hr)} = ${rm(xf)}` : null,
     ...adds.map(x => `Add-on ${x.a.name}: ${rm(x.cost)}`),

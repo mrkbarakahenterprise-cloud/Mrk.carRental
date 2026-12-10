@@ -182,7 +182,7 @@ function renderArmada(){
   $('stats').innerHTML = `<div class="stat"><b>${cars.length}</b>Jumlah kereta</div><div class="stat g"><b>${cnt('tersedia')}</b>Tersedia</div><div class="stat r"><b>${cnt('disewa')}</b>Disewa</div><div class="stat y"><b>${cnt('servis')}</b>Servis</div>`;
   const q = $('aQ').value.trim().toLowerCase();
   const r = cars.filter(c => !q || (c.brand+' '+c.name+' '+c.plate).toLowerCase().includes(q)).sort(byName);
-  $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b>${c.owner_id ? `<div class="small">Rakan: ${esc(owners.find(w => w.id === c.owner_id)?.name || '—')}</div>` : ''}${c.booking_wa ? `<div class="small">Tempahan → WhatsApp ${esc(c.booking_wa)}</div>` : ''}</td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${promoOn(c) ? `<s class="small">${esc(c.price)}</s> <b class="pr">${esc(priceOn(c))}</b><br><span class="pbadge">-${esc(+c.promo_percent)}%</span>` : esc(c.price)}</td>
+  $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b>${c.owner_id ? `<div class="small">Rakan: ${esc(owners.find(w => w.id === c.owner_id)?.name || '—')}</div>` : ''}${c.booking_wa ? `<div class="small">Tempahan → WhatsApp ${esc(c.booking_wa)}</div>` : ''}</td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${promoOn(c) ? `<s class="small">${esc(c.price)}</s> <b class="pr">${esc(priceOn(c))}</b><br><span class="pbadge">-${esc(pctTxt(c.promo_percent))}%</span>` : esc(c.price)}</td>
     <td><select class="st-${esc(c.status)}" data-st="${esc(c.id)}" aria-label="Status">${Object.keys(ST).map(k => `<option value="${k}"${c.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select></td>
     <td>${c.status === 'tersedia' ? '—' : esc(fmtD(c.available_from)) || '—'}</td>
     <td><div class="acts"><button data-ed="${esc(c.id)}">Sunting</button><button class="del" data-dl="${esc(c.id)}">Padam</button></div></td></tr>`).join('')
@@ -349,6 +349,7 @@ function openCar(c, prefill){
   const d = c || Object.assign({category:'Kompak', transmission:'Auto', seats:5, fuel:'Petrol', status:'tersedia', color:'#c0392b'}, prefill ? prefill.data : {});
   if (prefill) $('mTitle').textContent = 'Terima kereta rakan armada';
   renderSelects(); CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
+  delete $('f_promo_percent').dataset.exact; if (d.promo_percent != null && d.promo_percent !== '') { const ex = +(+d.promo_percent).toFixed(5); $('f_promo_percent').value = +ex.toFixed(2); if (ex !== +ex.toFixed(2)) $('f_promo_percent').dataset.exact = ex; } promoCalc('init');
   galOld = carImgs(d); gal = galOld.map(x => ({ url: x.url, gen: !!x.gen })); renderGal();
   renderAddonRows(d.addons);
   const agp = c && agPrices.find(x => x.car_id === c.id); $('f_agent').value = agp ? +agp.price : ''; agHintUpd();
@@ -370,7 +371,9 @@ $('mSave').onclick = async () => {
   DATE.forEach(k => o[k] = o[k] || null);
   o.plate = o.plate.toUpperCase(); o.brand = o.brand.toUpperCase(); o.name = o.name.toUpperCase(); if (o.status === 'tersedia') o.available_from = null;
   if (o.promo_start && o.promo_end && o.promo_end < o.promo_start) return toast('Tarikh akhir promosi mesti selepas tarikh mula');
-  if (!o.promo_percent) { o.promo_percent = null; }
+  if ($('f_promo_price').value !== '' && !(+$('f_promo_price').value > 0 && +$('f_promo_price').value < +o.price)) return toast('Harga promosi mesti kurang daripada harga sehari');
+  if ($('f_promo_percent').dataset.exact && o.promo_percent) o.promo_percent = +$('f_promo_percent').dataset.exact;
+  if (!o.promo_percent) { o.promo_percent = null; } else o.promo_percent = +(+o.promo_percent).toFixed(5);
   o.owner_id = o.owner_id || null;
   o.booking_wa = o.booking_wa || null;
   o.addons = readAddons();
@@ -500,7 +503,7 @@ function autoSale(){
   const st = $('jStart').value, en = $('jEnd').value, d = st && en && en >= st ? nDays(st, en) : 1;
   const q = quote(c, d, st, cfg.long_tiers);
   $('jRate').value = q.rate; $('jDisc').value = q.ld || 0;
-  $('jNoteAuto').textContent = [q.promo ? `Harga promosi${c.promo_label ? ' ' + c.promo_label : ''} -${+c.promo_percent}% digunakan.` : '', q.lp ? `Diskaun sewa panjang ${q.lp}% (${rm(q.ld)}) dimasukkan dalam Diskaun.` : ''].filter(Boolean).join(' ');
+  $('jNoteAuto').textContent = [q.promo ? `Harga promosi${c.promo_label ? ' ' + c.promo_label : ''} -${pctTxt(c.promo_percent)}% digunakan.` : '', q.lp ? `Diskaun sewa panjang ${q.lp}% (${rm(q.ld)}) dimasukkan dalam Diskaun.` : ''].filter(Boolean).join(' ');
   calcSale();
 }
 ['jCar','jStart','jEnd'].forEach(i => $(i).addEventListener('change', autoSale));
@@ -889,6 +892,24 @@ $('moreSheet').addEventListener('click', e => {
 document.addEventListener('click', e => { if (!e.target.closest('#moreSheet, #moreBtn')) $('moreSheet').classList.add('hide'); });
 
 /* ---------- Ejen ---------- */
+/* Promosi: isi harga akhir ATAU peratus — kedua-dua sentiasa sepadan */
+function promoCalc(from){
+  const pr = +$('f_price').value || 0, pctEl = $('f_promo_percent'), rmEl = $('f_promo_price');
+  if (from === 'rm') {
+    const v = +rmEl.value;
+    if (pr && v > 0 && v < pr) { const ex = +(100 * (1 - v / pr)).toFixed(5); pctEl.dataset.exact = ex; pctEl.value = +ex.toFixed(2); }
+    else if (rmEl.value === '') { pctEl.value = ''; delete pctEl.dataset.exact; }
+  } else if (from === 'pct' || from === 'init') {
+    if (from === 'pct') delete pctEl.dataset.exact;
+    const p = +(pctEl.dataset.exact || pctEl.value); rmEl.value = pr && p > 0 && p < 100 ? r2(pr * (1 - p / 100)) : '';
+  }
+  const p = +(pctEl.dataset.exact || pctEl.value), fin = pr && p > 0 ? r2(pr * (1 - p / 100)) : 0, v = +rmEl.value;
+  $('promoCalc').innerHTML = !pr ? 'Isi harga sehari dahulu.' : rmEl.value !== '' && !(v > 0 && v < pr) ? `<span class="bad">Harga promosi mesti kurang daripada RM${pr}.</span>`
+    : fin ? `Pelanggan nampak: <s>RM${pr}</s> → <b>RM${fin}</b>/hari <span class="pbadge">-${Math.round(p * 10) / 10}%</span> · jimat RM${r2(pr - fin)}` : 'Tiada promosi.';
+}
+$('f_promo_price').addEventListener('input', () => promoCalc('rm'));
+$('f_promo_percent').addEventListener('input', () => promoCalc('pct'));
+$('f_price').addEventListener('input', () => { if ($('f_promo_price').value) promoCalc('rm'); else promoCalc('pct'); });
 function agHintUpd(){ const pr = +$('f_price').value; $('f_agentHint').textContent = pr ? `Kosong = auto RM${r2(pr * (1 - agDefault / 100))} (diskaun ${agDefault}%)` : 'Kosong = auto ikut diskaun ejen'; }
 $('f_price').addEventListener('input', agHintUpd);
 let agents = [], agPrices = [], agDefault = 10, agEdit = null;

@@ -594,3 +594,6 @@ a.li:hover b{color:var(--brand)}
 .mk-ad pre{color:var(--ink);font-size:14px}
 .mk-ad-h b{color:var(--ink)}
 .mk-tips{color:var(--ink)}
+.promo-calc{margin:0;font-size:14px}
+.promo-calc s{color:var(--mute)}
+.promo-calc .bad{color:var(--brand);font-weight:700}
