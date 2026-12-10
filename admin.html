@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101414">
+<link rel="stylesheet" href="css/admin.css?v=202612101420">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -108,6 +108,12 @@
   <div id="pUtama" class="hide">
     <div class="bar"><div><h2 id="hello">Selamat datang</h2><div class="sub" id="todayTxt"></div></div><button class="btn" id="refreshBtn">↻ Muat semula</button></div>
     <div class="stats" id="uStats"></div>
+    <div class="panel idle-panel" id="idPanel">
+      <div class="panel-h"><h3 class="h">🚨 Kereta belum ada tempahan</h3>
+        <div class="row"><div class="seg-s" id="idRange"><button type="button" data-idr="7" aria-pressed="true">7 hari</button><button type="button" data-idr="minggu" aria-pressed="false">Minggu ini</button><button type="button" data-idr="14" aria-pressed="false">14 hari</button></div></div></div>
+      <div id="idSum"></div><div id="idList"></div>
+      <div class="acts"><button class="ok" type="button" id="idWa">📤 Hantar ke WhatsApp</button><button type="button" id="idCopy">Salin</button></div>
+    </div>
     <div class="panel run-panel" id="uRun">
       <div class="run-head">
         <h3 class="h">🚚 Tugasan runner</h3>
@@ -817,6 +823,14 @@
   <div class="mfoot"><button class="btn pri" type="button" data-close="iosov">Faham</button></div>
 </div></div>
 
+<!-- Peringatan harian: kereta kosong -->
+<div class="ov hide" id="idov"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="idoTitle">
+  <h3 id="idoTitle">🚨 Kereta belum ada tempahan</h3>
+  <p class="small" id="idoSub"></p>
+  <div id="idoList" class="ido-list"></div>
+  <div class="mfoot"><button class="btn" type="button" id="idoLater">Nanti</button><button class="btn" type="button" id="idoCopy">Salin</button><button class="btn ok" type="button" id="idoWa">📤 Hantar ke WhatsApp</button></div>
+</div></div>
+
 <div id="printArea" class="print-area"></div>
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
@@ -825,13 +839,13 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101414"></script>
-<script src="js/common.js?v=202612101414"></script>
+<script src="js/config.js?v=202612101420"></script>
+<script src="js/common.js?v=202612101420"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101414"></script>
-<script src="js/idscan.js?v=202612101414"></script>
-<script src="js/waparse.js?v=202612101414"></script>
-<script src="js/admin.js?v=202612101414"></script>
-<script src="js/staf-app.js?v=202612101414"></script>
+<script src="js/agreement-pdf.js?v=202612101420"></script>
+<script src="js/idscan.js?v=202612101420"></script>
+<script src="js/waparse.js?v=202612101420"></script>
+<script src="js/admin.js?v=202612101420"></script>
+<script src="js/staf-app.js?v=202612101420"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ async function boot(){
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
   await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs()]);
-  booted = true; renderOverdue();
+  booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500);
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
   sb.channel('agents-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agents' }, p => { if (p.new?.user_id && !p.new?.approved_at && !agents.find(x => x.id === p.new.id && x.user_id)) toast(`👤 Ejen ${p.new.name} sudah daftar — ${isOwner ? 'sila luluskan di tab Ejen' : 'menunggu kelulusan pemilik'}`); loadAgents(); }).subscribe();
@@ -864,6 +864,7 @@ function renderUtama(){
   $('uDue').innerHTML = due.slice(0, 8).map(s => li(`${esc(s.customer)} · ${esc(rm(s.total))}`, `${esc(s.car_label)} · ${esc(fmtD(s.start_date))}`, `<span class="pill p-baru">${esc(s.payment)}</span>`, '#jualan')).join('') + (due.length > 8 ? `<p class="small">+${due.length - 8} lagi</p>` : '') || none('Semua bayaran selesai.');
   const al = alertList();
   opsUtama();
+  if (booted) renderIdle();
   $('uRem').innerHTML = al.map(([bad, x]) => li(esc(x), '', bad ? '<span class="pill p-batal">Lewat</span>' : '<span class="pill p-baru">Hampir</span>', '#kereta')).join('') || none('Tiada peringatan.');
 }
 $('refreshBtn').onclick = async () => { await Promise.all([loadCars(), loadSales(), loadBookings()]); toast('Dikemas kini'); };
@@ -2545,6 +2546,74 @@ $('dsStampFile').addEventListener('change', async e => {
   } catch (err) { $('dsStampMsg').textContent = 'Gagal: ' + (err.message || err); }
 });
 $('dsStampDel').onclick = async () => { if (!isOwner) return; const { error } = await sb.from('settings').update({ stamp_url: null }).eq('id', 1); if (!error) { cfg.stamp_url = null; loadDocSettings(); toast('Cop dibuang'); } };
+
+
+/* ---------- Peringatan harian: kereta tanpa tempahan (sasaran jualan) ---------- */
+let idRange = (() => { try { return localStorage.getItem('kv-idle-range') || '7'; } catch (e) { return '7'; } })();
+const HARI = ['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'];
+function idleWindow(){
+  const td = today();
+  if (idRange === 'minggu') { const dow = pd(td).getDay(), toSun = (7 - dow) % 7; return [td, addDays(td, toSun + 1)]; }  // hingga Ahad
+  return [td, addDays(td, +idRange || 7)];
+}
+function idleCars(){
+  const [a, z] = idleWindow(), days = []; for (let d = a; d < z; d = addDays(d, 1)) days.push(d);
+  const wk = new Set(days.filter(d => [5, 6, 0].includes(pd(d).getDay())));
+  return { a, z, days, wk, cars: cars.filter(c => c.status !== 'servis').map(c => {
+    const sp = carSpans(c.id), free = days.filter(d => !sp.some(x => x.s <= d && x.e > d));
+    return { c, free, all: free.length === days.length, wkFree: [...wk].filter(d => free.includes(d)) };
+  }).filter(x => x.free.length).sort((p, q) => q.free.length - p.free.length || byName(p.c, q.c)) };
+}
+const dShort = d => `${HARI[pd(d).getDay()]} ${+d.slice(8)}`;
+function runs(free){ // gabung hari berturut: "Kha 10–Ahd 13, Sel 15"
+  const out = []; let s = null, p = null;
+  free.forEach(d => { if (s && addDays(p, 1) === d) p = d; else { if (s) out.push([s, p]); s = p = d; } }); if (s) out.push([s, p]);
+  return out.map(([x, y]) => x === y ? dShort(x) : `${dShort(x)}–${dShort(y)}`).join(', ');
+}
+function idleText(){
+  const R = idleCars(), co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental', L = R.cars;
+  const head = `🚨 *KERETA BELUM ADA TEMPAHAN*\n📅 ${fmtD(R.a)} – ${fmtD(addDays(R.z, -1))} (${R.days.length} hari)\n`;
+  if (!L.length) return head + '\n✅ Semua kereta sudah ada tempahan. Syabas team! 💪';
+  const full = L.filter(x => x.all), wk = L.filter(x => !x.all && x.wkFree.length), part = L.filter(x => !x.all && !x.wkFree.length);
+  const ln = x => `• ${x.c.brand} ${x.c.name} (${x.c.plate})`;
+  let t = head;
+  if (full.length) t += `\n🔴 *Kosong sepanjang tempoh (${full.length}):*\n` + full.map(ln).join('\n') + '\n';
+  if (wk.length) t += `\n🟠 *Kosong hujung minggu (${wk.length}):*\n` + wk.map(x => `${ln(x)} — ${runs(x.free)}`).join('\n') + '\n';
+  if (part.length) t += `\n🟡 *Ada hari kosong (${part.length}):*\n` + part.map(x => `${ln(x)} — ${runs(x.free)}`).join('\n') + '\n';
+  const kd = L.reduce((s, x) => s + x.free.length, 0), lost = L.reduce((s, x) => s + x.free.length * (+x.c.price || 0), 0);
+  t += `\n📊 ${L.length}/${cars.filter(c => c.status !== 'servis').length} kereta · ${kd} hari-kereta kosong · potensi jualan ${rm(lost)}\nJom tolak promosi & follow up pelanggan! 💪 — ${co}`;
+  return t;
+}
+function idleHtml(){
+  const R = idleCars(), L = R.cars;
+  if (!L.length) return none('✅ Semua kereta sudah ada tempahan dalam tempoh ini.');
+  return L.map(x => `<div class="li id-li ${x.all ? 'id-full' : x.wkFree.length ? 'id-wk' : 'id-part'}"><div><b>${esc(x.c.brand)} ${esc(x.c.name)}</b> <span class="small">${esc(x.c.plate)}</span>
+    <div class="small">${x.all ? '🔴 Kosong sepanjang tempoh' : (x.wkFree.length ? '🟠 ' : '🟡 ') + esc(runs(x.free))}</div></div>
+    <span class="li-r"><b>${x.free.length}</b> hari</span></div>`).join('');
+}
+function renderIdle(){
+  if (!$('idList')) return;
+  const R = idleCars(), L = R.cars, kd = L.reduce((s, x) => s + x.free.length, 0), lost = L.reduce((s, x) => s + x.free.length * (+x.c.price || 0), 0);
+  document.querySelectorAll('[data-idr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.idr === idRange));
+  $('idSum').innerHTML = L.length ? `<p class="id-sum"><b>${L.length}</b> kereta kosong · <b>${kd}</b> hari-kereta · potensi jualan <b>${esc(rm(lost))}</b> <span class="small">(${esc(fmtD(R.a))} – ${esc(fmtD(addDays(R.z, -1)))})</span></p>` : '';
+  $('idList').innerHTML = idleHtml();
+}
+$('idRange').addEventListener('click', e => { const b = e.target.closest('[data-idr]'); if (!b) return; idRange = b.dataset.idr; try { localStorage.setItem('kv-idle-range', idRange); } catch (err) {} renderIdle(); });
+const idleWa = () => window.open('https://wa.me/?text=' + encodeURIComponent(idleText()), '_blank', 'noopener');
+const idleCopy = () => navigator.clipboard.writeText(idleText()).then(() => toast('Senarai disalin — tampal di group WhatsApp'), () => toast('Gagal salin'));
+$('idWa').onclick = idleWa; $('idCopy').onclick = idleCopy;
+$('idoWa').onclick = () => { idleWa(); $('idov').classList.add('hide'); }; $('idoCopy').onclick = idleCopy;
+$('idoLater').onclick = () => $('idov').classList.add('hide');
+// keluar sekali sehari bila panel dibuka (selepas popup lain ditutup)
+function idleDaily(n = 0){
+  const key = 'kv-idle-shown', td = today(); let last = ''; try { last = localStorage.getItem(key) || ''; } catch (e) {}
+  if (last === td || !cars.length) return;
+  if ([...document.querySelectorAll('.ov')].some(o => !o.classList.contains('hide'))) { if (n < 60) setTimeout(() => idleDaily(n + 1), 3000); return; }
+  const R = idleCars(); if (!R.cars.length) return;
+  $('idoSub').textContent = `${fmtD(R.a)} – ${fmtD(addDays(R.z, -1))} · ${R.cars.length} kereta masih kosong. Sasaran jualan dalam bahaya — kongsi dengan team sekarang.`;
+  $('idoList').innerHTML = idleHtml(); $('idov').classList.remove('hide');
+  try { localStorage.setItem(key, td); } catch (e) {}
+}
 
 boot();
 }
