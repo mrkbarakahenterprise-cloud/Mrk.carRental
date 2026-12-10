@@ -482,3 +482,62 @@ a.li:hover b{color:var(--brand)}
 .gal-add:hover{border-color:var(--brand)}
 .gal-ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:4px}
 .gal-add{display:flex!important;flex-direction:column;align-items:center;justify-content:center}
+/* kumpulan menu */
+.side .ngrp{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6c717d;padding:14px 12px 4px}
+.side{overflow-y:auto}
+.side a,.side button{padding:9px 12px}
+.more-sheet{max-height:75vh;overflow-y:auto}
+.more-sheet .ngrp{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8b909c;padding:10px 12px 2px}
+@media(max-width:860px){.side .ngrp{display:none}}
+/* serah & pulang */
+.in-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.in-slot{position:relative;aspect-ratio:4/3;border:2px dashed #c9ccd3;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;background:#f7f8fa;text-align:center}
+.in-slot.has{border-style:solid;border-color:#2f9e44}
+.in-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.in-cam{font-size:22px}
+.in-lbl{position:relative;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.88);margin-top:4px}
+.in-slot.has .in-lbl{position:absolute;bottom:4px;left:4px;right:4px}
+.in-fuel-scale{display:flex;justify-content:space-between;font-size:11px;color:#6c717d}
+#in_fuel{width:100%}
+.in-cmp-h{margin:14px 0 4px}
+.in-cmp{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.in-pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.in-pair img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.in-pair i{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:#f1f2f4;border-radius:6px;color:#999}
+.rj-ops{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
+.rj-ops .ok{color:#2f9e44;font-weight:700}
+.bl-warn{color:#c92a2a;font-weight:700;margin:6px 0 0}
+.bl-warn:empty{display:none}
+.bl-pill{max-width:100%;white-space:normal}
+.meter{display:inline-block;width:120px;height:8px;border-radius:9px;background:#e9ecef;vertical-align:middle;margin-right:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:#2f9e44}
+.neg{color:#c92a2a}
+.up{color:#2f9e44;font-weight:700}.down{color:#c92a2a;font-weight:700}
+.ic-who{background:#fff8e6;border-radius:8px;padding:8px 10px;font-size:13px}
+.ic-who:empty{display:none}
+.cu-hist{max-height:60vh;overflow-y:auto}
+@media(max-width:560px){.in-slots{grid-template-columns:repeat(2,1fr)}.in-cmp{grid-template-columns:1fr}}
+/* cetak laporan / penyata */
+.print-area{display:none}
+@media print{
+  body.printing > *:not(#printArea){display:none!important}
+  body.printing #printArea{display:block;color:#000;font:12px/1.45 system-ui,sans-serif}
+  #printArea h1{font-size:20px;margin:10px 0}#printArea h2{font-size:15px;margin:16px 0 6px}
+  #printArea table{width:100%;border-collapse:collapse;margin:6px 0}
+  #printArea th,#printArea td{border-bottom:1px solid #ccc;padding:5px 6px;text-align:left}
+  #printArea .num{text-align:right}
+  #printArea .pr-head{display:flex;gap:12px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px}
+  #printArea .pr-big{font-size:16px;margin:12px 0}
+  #printArea .pr-foot{margin-top:24px;color:#666;font-size:10px}
+  #printArea .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #printArea .stat{border:1px solid #ccc;border-radius:6px;padding:8px}
+  #printArea .stat b{display:block;font-size:16px}
+  #printArea .dash{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #printArea .panel{border:1px solid #ccc;border-radius:6px;padding:8px;break-inside:avoid}
+  #printArea .li{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:3px 0}
+  #printArea a{color:#000;text-decoration:none}
+}
+.linkbtn{border:0;background:none;color:var(--brand);font-weight:700;font-size:13px;text-align:left;padding:2px 0;cursor:pointer;font-family:inherit}
+.linkbtn:hover{text-decoration:underline}
+.rj-ops .linkbtn{background:#fff1f1;border-radius:8px;padding:6px 10px}
+.rj-ops .linkbtn.ok{background:#ebfbee;color:var(--ok)}

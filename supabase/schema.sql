@@ -1013,3 +1013,82 @@ alter table public.settings
 alter table public.bookings add column if not exists extra_hours numeric not null default 0, add column if not exists extra_fee numeric not null default 0;
 -- rent_span(s, s_time, e, e_time) → (days, extra_hours); agent_book mengira caj lebih masa di pelayan.
 -- (lihat migrasi "extend_hour_charges" & "rent_span_and_agent_book_extend")
+
+-- =====================================================================
+-- Pengurusan operasi: serah/pulang bergambar, saman & rosak, senarai hitam, kos kereta
+-- =====================================================================
+create table if not exists public.inspections (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid references public.cars(id) on delete cascade,
+  block_id uuid, booking_id uuid, sale_id uuid,
+  kind text not null check (kind in ('serah','pulang')),
+  photos jsonb not null default '[]'::jsonb,
+  fuel int check (fuel between 0 and 8),
+  odometer int check (odometer >= 0),
+  notes text,
+  damage boolean not null default false,
+  keep boolean not null default false,
+  customer text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists inspections_car_idx on public.inspections(car_id, created_at desc);
+create index if not exists inspections_block_idx on public.inspections(block_id);
+
+create table if not exists public.incidents (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid references public.cars(id) on delete set null,
+  kind text not null default 'saman' check (kind in ('saman','kerosakan','lain')),
+  occurred_at timestamptz,
+  ref_no text, amount numeric(10,2), description text,
+  customer text, phone text, source_kind text, source_id uuid,
+  status text not null default 'baru' check (status in ('baru','dimaklumkan','dibayar','tolak_deposit','selesai','batal')),
+  photo text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+
+create table if not exists public.blacklist (
+  id uuid primary key default gen_random_uuid(),
+  name text, phone text, ic text,
+  reason text not null,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now(),
+  check (coalesce(phone, '') <> '' or coalesce(ic, '') <> '')
+);
+
+create table if not exists public.car_expenses (
+  id uuid primary key default gen_random_uuid(),
+  car_id uuid not null references public.cars(id) on delete cascade,
+  spent_on date not null default (now() at time zone 'Asia/Kuala_Lumpur')::date,
+  category text not null default 'servis' check (category in ('servis','tayar','baiki','cuci','minyak','insurans','cukai','saman','lain')),
+  amount numeric(10,2) not null check (amount >= 0),
+  note text,
+  charge_owner boolean not null default false,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists car_expenses_idx on public.car_expenses(car_id, spent_on);
+
+do $$ declare t text; begin
+  foreach t in array array['inspections','incidents','blacklist','car_expenses'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists %I on public.%I', t || '_staff', t);
+    execute format('create policy %I on public.%I for all to authenticated using (public.is_staff()) with check (public.is_staff())', t || '_staff', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to service_role', t);
+  end loop;
+end $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('inspections', 'inspections', false, 3145728, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+drop policy if exists inspections_staff_all on storage.objects;
+create policy inspections_staff_all on storage.objects for all to authenticated
+  using (bucket_id = 'inspections' and public.is_staff()) with check (bucket_id = 'inspections' and public.is_staff());
+
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and tablename='inspections') then
+    alter publication supabase_realtime add table public.inspections; end if;
+end $$;
