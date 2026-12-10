@@ -94,7 +94,7 @@ async function load(){
   const s = span(); if (s.bad) { hint('Masa pulang mesti selepas masa ambil.'); return; }
   hint(''); const my = ++seq;
   $('agCount').textContent = 'Menyemak…';
-  const { data:d, error } = await sbA.rpc('agent_portal_me', { p_start: s.st, p_end: s.en });
+  const { data:d, error } = await sbA.rpc('agent_portal_me', { p_start: s.st, p_end: s.en, p_stime: $('aStartT').value, p_etime: $('aEndT').value });
   if (my !== seq) return;
   if (error) { showOnly('agApp'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
   if (!d) { await sbA.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
@@ -115,6 +115,12 @@ function prices(c, s){
   return { d, q, ag, agTot, profit: r2(q.total - agTot) };
 }
 
+// sebab tidak tersedia: tempahan lain bermula sebelum/sejurus kereta dipulangkan, atau masih disewa
+function busyTxt(c, s){
+  const cf = c.clash_from;
+  if (cf && cf.date && cf.date > s.st) return ` · keluar ${fmtD(cf.date)}${cf.time ? ' ' + cf.time : ''}`;
+  return c.busy_until ? ' · ada ' + fmtD(c.busy_until) : '';
+}
 function render(){
   const s = span(), cat = $('aCat').value, seats = +$('aSeats').value, only = $('aOnly').checked, q = $('aQ').value.trim().toLowerCase();
   const r = cars.filter(c => (!cat || c.category === cat) && (!seats || +c.seats >= seats) && (!only || c.available)
@@ -127,7 +133,7 @@ function render(){
     const p = prices(c, s), feats = featList(c);
     const pic = carPics(c);
     const badge = c.available ? '<span class="st ok">● Tersedia</span>'
-      : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Tidak tersedia'}${c.busy_until ? ' · ada ' + esc(fmtD(c.busy_until)) : ''}</span>`;
+      : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Tidak tersedia'}${esc(busyTxt(c, s))}</span>`;
     return `<article class="car${c.available ? '' : ' off'}">
       <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${p.q.promo ? `<span class="promo-tag">PROMO -${esc(+c.promo_percent)}%</span>` : ''}</div>
       <div class="bd">
@@ -152,6 +158,7 @@ function render(){
 function shareText(c){
   const s = span(), p = prices(c, s), feats = featList(c);
   return [`*${c.brand} ${c.name}*${c.year ? ' (' + c.year + ')' : ''}`,
+    c.available ? '' : `⚠️ TIDAK TERSEDIA untuk tarikh ini${busyTxt(c, s)}`,
     `${c.seats} tempat · ${c.transmission} · ${c.fuel}`,
     feats.length ? 'Ciri: ' + feats.join(', ') : '',
     s.days ? `Tarikh: ${fmtRange(s)} (${s.days} hari)` : '',

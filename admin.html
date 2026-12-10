@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101109">
+<link rel="stylesheet" href="css/admin.css?v=202612101205">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -148,6 +148,7 @@
         <div class="f"><label for="cTag">Ayat pengenalan di laman pelanggan</label><input id="cTag" placeholder="Contoh: Kereta bersih dan diservis, sedia di Shah Alam"></div>
         <div class="f"><label for="cBrandT">Nama jenama di atas laman</label><input id="cBrandT" maxlength="40" placeholder="RAKAS CAR RENTAL"></div>
         <div class="f"><label for="cBrandS">Baris kecil "BY …"</label><input id="cBrandS" maxlength="40" placeholder="GoGreenMatrix"><span class="small">Kosongkan untuk sembunyikan baris "BY".</span></div>
+        <div class="f"><label for="cTurn">Masa penyediaan antara sewa (jam)</label><input id="cTurn" type="number" min="0" max="24" step="0.5" placeholder="3"><span class="small">Kereta tidak boleh ditempah jika dipulangkan kurang daripada tempoh ini sebelum sewa seterusnya bermula (cth pulang 10:00, keluar 12:00 = bertindih jika 3 jam).</span></div>
         <div class="f full"><span class="lbl">Logo syarikat</span>
           <div class="logo-up"><img id="cLogoPrev" src="assets/logos/rakas-logo.webp" width="96" height="96" alt="Logo semasa">
             <div><div class="row"><label class="btn sm" for="cLogoFile" id="cLogoPick">📷 Tukar logo</label><button type="button" class="btn sm" id="cLogoReset">Guna logo asal</button></div>
@@ -602,12 +603,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101109"></script>
-<script src="js/common.js?v=202612101109"></script>
+<script src="js/config.js?v=202612101205"></script>
+<script src="js/common.js?v=202612101205"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101109"></script>
-<script src="js/idscan.js?v=202612101109"></script>
-<script src="js/waparse.js?v=202612101109"></script>
-<script src="js/admin.js?v=202612101109"></script>
+<script src="js/agreement-pdf.js?v=202612101205"></script>
+<script src="js/idscan.js?v=202612101205"></script>
+<script src="js/waparse.js?v=202612101205"></script>
+<script src="js/admin.js?v=202612101205"></script>
 </body>
 </html>

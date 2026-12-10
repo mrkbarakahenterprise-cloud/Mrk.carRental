@@ -993,3 +993,9 @@ alter table public.settings add column if not exists brand_title text check (bra
 alter table public.cars add column if not exists images jsonb not null default '[]'::jsonb
   check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 4);
 -- agent_portal turut memulangkan c.images (lihat definisi fungsi di pangkalan data)
+
+-- ===== Ketersediaan ikut masa (serah/pulang hari sama + masa penyediaan) =====
+-- settings.turnaround_hours (lalai 3); car_busy() kini memulangkan start_time/end_time;
+-- car_clashes(car, s, s_time, e, e_time) digunakan oleh agent_portal(…, p_stime, p_etime) dan agent_book (tolak tempahan bertindih).
+-- Definisi penuh: lihat migrasi "time_aware_availability" di Supabase.
+alter table public.settings add column if not exists turnaround_hours numeric not null default 3 check (turnaround_hours between 0 and 24);
