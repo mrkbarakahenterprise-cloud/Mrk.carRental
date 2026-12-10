@@ -999,3 +999,7 @@ alter table public.cars add column if not exists images jsonb not null default '
 -- car_clashes(car, s, s_time, e, e_time) digunakan oleh agent_portal(…, p_stime, p_etime) dan agent_book (tolak tempahan bertindih).
 -- Definisi penuh: lihat migrasi "time_aware_availability" di Supabase.
 alter table public.settings add column if not exists turnaround_hours numeric not null default 3 check (turnaround_hours between 0 and 24);
+-- ===== Polisi standby (menggantikan semakan ikut masa) =====
+-- Hari ambil dan hari pulang dikira penuh: car_busy() end_date = hari pulang + 1 untuk jualan/tempahan;
+-- car_clashes(): k.start_date <= hari pulang permintaan AND k.end_date > hari ambil permintaan.
+-- (lihat migrasi "full_day_standby_rule" & "agent_book_inclusive_end"; settings.turnaround_hours tidak digunakan lagi)

@@ -15,31 +15,26 @@ $('sFeat').innerHTML += FEATURES.map(f => `<option>${esc(f)}</option>`).join('')
 $('tabs').innerHTML = ['Semua', ...CATS].map(c => `<button type="button" class="tab" data-c="${c === 'Semua' ? '' : c}" aria-pressed="${c === 'Semua'}">${c}</button>`).join('');
 
 // Tarikh sibuk setiap kereta [start, end): boleh disewa semula pada tarikh pulang
-// minit daripada 'HH:MM'
-const hmMin = t => { const m = /^\s*(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
-const turnMin = () => (cfg && cfg.turnaround_hours != null ? +cfg.turnaround_hours : 3) * 60;
-// tempoh sibuk yang bertembung — termasuk serah/pulang pada hari yang sama tanpa masa penyediaan yang cukup
-function clashes(car, s, e, ts, te){
-  const buf = turnMin(), a = hmMin(ts), z = hmMin(te);
-  return busy.filter(b => b.car_id === car.id && (
-    (b.start_date < e && b.end_date > s)
-    || (b.start_date === e && z != null && hmMin(b.start_time) != null && z + buf > hmMin(b.start_time))
-    || (b.end_date === s && a != null && hmMin(b.end_time) != null && hmMin(b.end_time) + buf > a)));
+// Polisi standby: hari ambil DAN hari pulang sewaan lain dikira penuh — tiada serah/pulang hari yang sama.
+// busy[].end_date = hari pertama kereta kosong semula (eksklusif). Permintaan [s .. e] termasuk hari pulang e.
+function clashes(car, s, e){
+  const last = e && e > s ? e : s;
+  return busy.filter(b => b.car_id === car.id && b.start_date <= last && b.end_date > s);
 }
-function busyFor(car, st, en, ts, te){
-  const s = st || today(), e = en && en > s ? en : addDays(s, 1);
-  const hit = clashes(car, s, e, ts, te);
+function busyFor(car, st, en){
+  const s = st || today(), e = en && en > s ? en : s;
+  const hit = clashes(car, s, e);
   if (!hit.length) return null;
   // sambung tempahan yang bertindih / bersambung untuk dapat tarikh kosong sebenar
   let m = hit.reduce((x, b) => b.end_date > x ? b.end_date : x, hit[0].end_date), more = true;
   for (let i = 0; more && i < 60; i++) { more = false; busy.forEach(b => { if (b.car_id === car.id && b.start_date <= m && b.end_date > m) { m = b.end_date; more = true; } }); }
   return m;
 }
-const availOn = (car, st, en, ts, te) => !busyFor(car, st, en, ts, te);
+const availOn = (car, st, en) => !busyFor(car, st, en);
 // Tarikh paling awal kereta kosong untuk tempoh `len` hari bermula dari `st`
-function nextFree(car, st, len, ts, te){
+function nextFree(car, st, len){
   let d = st && st >= today() ? st : today();
-  for (let i = 0; i < 30; i++) { const u = busyFor(car, d, addDays(d, Math.max(1, len)), ts, te); if (!u) return d; d = u > d ? u : addDays(d, 1); }
+  for (let i = 0; i < 30; i++) { const u = busyFor(car, d, addDays(d, Math.max(1, len))); if (!u) return d; d = u > d ? u : addDays(d, 1); }
   return d;
 }
 const upcoming = car => busy.filter(b => b.car_id === car.id && b.end_date > today()).sort((a, b) => a.start_date < b.start_date ? -1 : 1);
@@ -94,16 +89,16 @@ function render(){
   } else hint.classList.add('hide');
 
   let r = cars.filter(c => (!loc || c.location === loc) && (!cat || c.category === cat)
-    && (!seats || +c.seats >= seats) && (!only || availOn(c, st, en, tS, tE)) && (!feat || featList(c).includes(feat)));
+    && (!seats || +c.seats >= seats) && (!only || availOn(c, st, en)) && (!feat || featList(c).includes(feat)));
   r.sort((a,b) => sort === 'name' ? byName(a,b) : sort === '-price' ? priceOn(b, st) - priceOn(a, st) : priceOn(a, st) - priceOn(b, st));
 
-  const n = r.filter(c => availOn(c, st, en, tS, tE)).length;
+  const n = r.filter(c => availOn(c, st, en)).length;
   $('count').textContent = r.length ? `${n} kereta tersedia${st ? ' pada ' + fmtD(st) : ' sekarang'}` : 'Tiada padanan';
   $('filterTxt').textContent = [loc && 'Cawangan ' + loc, st && 'Ambil ' + fmtD(st) + ', ' + t12(tS), en && 'Pulang ' + fmtD(en) + ', ' + t12(tE), days && days + ' hari'].filter(Boolean).join(' · ');
 
   const coWa = waIntl(cfg.whatsapp);
   $('list').innerHTML = r.length ? r.map(c => {
-    const until = busyFor(c, st, en, tS, tE), ok = !until;
+    const until = busyFor(c, st, en), ok = !until;
     const badge = ok ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Disewa'} · ada ${esc(fmtD(until))}</span>`;
     const q = quote(c, days || 1, st, cfg.long_tiers);
@@ -188,13 +183,13 @@ function bkRender(){
   const dl = deliveryFee();
   const total = r2(q.total + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0));
   const line = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
-  const kT = $('kStartT').value, kE = $('kEndT').value, clash = (st || en) && busyFor(c, st, en, kT, kE), up = upcoming(c);
-  const ho = clash && clashes(c, st || today(), en && en > st ? en : addDays(st || today(), 1), kT, kE).find(b => b.start_date === en && !(b.start_date < en && b.end_date > st));
-  $('bkBusy').innerHTML = up.length ? `<b>Tarikh sudah ditempah:</b> ${up.slice(0, 4).map(b => `${fmtD(b.start_date > today() ? b.start_date : today())} – ${fmtD(b.end_date)}`).join(', ')}. Kereta boleh diambil semula pada tarikh pulang.` : '';
+  const clash = (st || en) && busyFor(c, st, en), up = upcoming(c);
+  const ho = clash && st && clashes(c, st, en).filter(b => b.start_date > st).sort((a, b) => a.start_date < b.start_date ? -1 : 1)[0];
+  $('bkBusy').innerHTML = up.length ? `<b>Tarikh sudah ditempah:</b> ${up.slice(0, 4).map(b => `${fmtD(b.start_date > today() ? b.start_date : today())} – ${fmtD(addDays(b.end_date, -1))}`).join(', ')}. Termasuk hari ambil & pulang — kereta boleh diambil semula sehari selepasnya.` : '';
   $('bkBusy').classList.toggle('hide', !up.length);
-  bkClash = ho ? `Kereta ini ada tempahan lain bermula ${fmtD(ho.start_date)}${ho.start_time ? ' jam ' + ho.start_time : ''}. Pulangkan lebih awal (sekurang-kurangnya ${Math.round(turnMin() / 60)} jam sebelum) atau pilih tarikh lain.`
+  bkClash = ho && !clashes(c, st, st).length ? `Kereta ini ada sewaan lain bermula ${fmtD(ho.start_date)}. Tarikh pulang mesti sebelum ${fmtD(ho.start_date)}, atau pilih tarikh ambil ${fmtD(clash)} atau selepasnya.`
     : clash ? `Kereta ini sudah disewa pada tarikh/masa itu dan ada semula pada ${fmtD(clash)}. Pilih tarikh ambil ${fmtD(clash)} atau selepasnya.` : '';
-  $('bkSum').innerHTML = (bkClash ? `<p class="bk-warn bk-clash">${esc(bkClash)} <button type="button" class="linkbtn" id="bkFix">Guna ${esc(fmtD(nextFree(c, st, days || 1, kT, kE)))}</button></p>` : '') + (days ? '' : `<p class="bk-warn">${bad ? 'Masa pulang mesti selepas masa ambil.' : 'Pilih tarikh ambil dan pulang untuk jumlah yang tepat. Anggaran di bawah untuk 1 hari.'}</p>`)
+  $('bkSum').innerHTML = (bkClash ? `<p class="bk-warn bk-clash">${esc(bkClash)} <button type="button" class="linkbtn" id="bkFix">Guna ${esc(fmtD(nextFree(c, st, days || 1)))}</button></p>` : '') + (days ? '' : `<p class="bk-warn">${bad ? 'Masa pulang mesti selepas masa ambil.' : 'Pilih tarikh ambil dan pulang untuk jumlah yang tepat. Anggaran di bawah untuk 1 hari.'}</p>`)
     + (q.plan !== 'harian'
       ? line(`Pakej ${q.plan} · ${d} hari <em class="pr">≈ ${esc(rm(q.rate))}/hari</em>`, esc(rm(q.sub))) + (q.save ? `<div class="row disc"><span>Jimat berbanding harga harian (${esc(rm(c.price))}/hari)</span><b>${esc(rm(q.save))}</b></div>` : '')
       : line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub))))
@@ -240,8 +235,7 @@ function openBooking(id){
   $('kStart').value = $('bStart').value; $('kStartT').value = $('bStartT').value;
   $('kEnd').value = $('bEnd').value; $('kEndT').value = $('bEndT').value;
   { const st = $('kStart').value, en = $('kEnd').value, len = st && en && en > st ? nDays(st, en) : 1;
-    const t1 = $('kStartT').value, t2 = $('kEndT').value;
-    if (busyFor(c, st, en, t1, t2)) { const f = nextFree(c, st, len, t1, t2); $('kStart').value = f; $('kEnd').value = addDays(f, len); } }
+    if (busyFor(c, st, en)) { const f = nextFree(c, st, len); $('kStart').value = f; $('kEnd').value = addDays(f, len); } }
   $('kEnd').min = $('kStart').value || today();
   $('bkTitle').textContent = `${c.brand} ${c.name}`;
   $('bkSub').textContent = [c.category, c.seats && c.seats + ' tempat', c.transmission, c.location].filter(Boolean).join(' · ');
@@ -270,7 +264,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && bkCar) clo
 $('bkAddons').addEventListener('change', bkRender);
 $('bkSum').addEventListener('click', e => {
   if (!e.target.closest('#bkFix') || !bkCar) return;
-  const { days } = bkDays(), len = days || 1, f = nextFree(bkCar, $('kStart').value, len, $('kStartT').value, $('kEndT').value);
+  const { days } = bkDays(), len = days || 1, f = nextFree(bkCar, $('kStart').value, len);
   $('kStart').value = f; $('kEnd').value = addDays(f, len); $('kEnd').min = f; $('bkErr').textContent = ''; bkRender();
 });
 ['kName','kPhone'].forEach(i => $(i).addEventListener('input', () => { $('bkErr').textContent = ''; bkRender(); }));

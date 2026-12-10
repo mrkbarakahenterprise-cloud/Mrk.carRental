@@ -118,7 +118,7 @@ function prices(c, s){
 // sebab tidak tersedia: tempahan lain bermula sebelum/sejurus kereta dipulangkan, atau masih disewa
 function busyTxt(c, s){
   const cf = c.clash_from;
-  if (cf && cf.date && cf.date > s.st) return ` · keluar ${fmtD(cf.date)}${cf.time ? ' ' + cf.time : ''}`;
+  if (cf && cf.date && cf.date > s.st) return ` · ada sewaan ${fmtD(cf.date)}${c.busy_until ? ', kosong ' + fmtD(c.busy_until) : ''}`;
   return c.busy_until ? ' · ada ' + fmtD(c.busy_until) : '';
 }
 function render(){

@@ -120,7 +120,7 @@ async function loadMiles(){ const { data, error } = await sb.from('mileage').sel
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
-  $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'RAKAS CAR RENTAL'; $('cTurn').value = cfg.turnaround_hours ?? 3; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
+  $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'RAKAS CAR RENTAL'; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url);
   renderTiers(cfg.long_tiers); lockSettings();
@@ -421,7 +421,7 @@ $('cfgForm').addEventListener('submit', async e => {
   e.preventDefault();
   let bc = null;
   if ($('cBase').value.trim()) { const pc = parseCoords($('cBase').value); if (!pc) return toast('Koordinat base tidak sah. Contoh: 3.1625, 101.7655'); bc = fmtCoords(pc); }
-  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), brand_title:$('cBrandT').value.trim() || null, turnaround_hours: Math.min(24, Math.max(0, +$('cTurn').value || 0)), brand_sub:$('cBrandS').value.trim(), long_tiers:readTiers(), base_name:$('cBaseName').value.trim() || null, base_coords:bc, delivery_rate:+$('cRate').value || 0, delivery_min:+$('cMin').value || 0});
+  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), brand_title:$('cBrandT').value.trim() || null, brand_sub:$('cBrandS').value.trim(), long_tiers:readTiers(), base_name:$('cBaseName').value.trim() || null, base_coords:bc, delivery_rate:+$('cRate').value || 0, delivery_min:+$('cMin').value || 0});
   toast(error ? 'Gagal simpan' : 'Maklumat disimpan'); if (!error) loadSettings();
 });
 
