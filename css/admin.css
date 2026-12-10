@@ -445,3 +445,22 @@ a.li:hover b{color:var(--brand)}
 .pt-row .pt-l>div{min-width:0;overflow-wrap:anywhere}
 .pt-row .acts{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:600px){.pt-row .acts{width:100%}}
+/* Senarai job dari Jadual */
+.jd .jd-car[data-jcar]{cursor:pointer}
+.jd .jd-car[data-jcar]:hover b,.jd .jd-car[data-jcar]:focus-visible b{color:var(--brand);text-decoration:underline}
+.jd-lg{display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.jd-lg:hover,.jd-lg:focus-visible{border-color:var(--brand)}
+.jl-modal{max-width:560px}
+.jl-dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.jl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.jl-stats div{background:var(--soft);border-radius:12px;padding:8px;text-align:center;display:grid;gap:2px}
+.jl-stats b{font-size:16px}.jl-stats span{font-size:11px;color:var(--mute)}
+.jl-tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}
+.jl-tabs button{flex:1;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.jl-tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.jl-list{max-height:52vh;overflow-y:auto;display:grid;gap:6px}
+.jl-item{cursor:pointer;align-items:flex-start;gap:10px}
+.jl-item:hover{border-color:var(--brand)}
+.jl-l{min-width:0;display:grid;gap:2px}.jl-l b{overflow-wrap:anywhere}
+.jl-r{display:grid;gap:4px;justify-items:end;flex:none}
+@media(max-width:520px){.jl-stats{grid-template-columns:repeat(2,1fr)}}

@@ -1052,7 +1052,7 @@ const labelColor = l => /^(OFF|SERVIS|BELUM MULA)$/i.test(l) ? '#868e96' : /^LAI
 async function loadBlocks(){
   const { data, error } = await sb.from('car_blocks').select('*').order('start_date');
   if (error) { console.warn(error.message); return; }
-  blocks = data || []; renderJadual(); renderRunner(); renderPendingSales(); if (booted) renderOverdue();
+  blocks = data || []; renderJadual(); if (!$('jlov').classList.contains('hide')) renderJobList(); renderRunner(); renderPendingSales(); if (booted) renderOverdue();
 }
 // semua tempoh sibuk sesebuah kereta: blok, jualan, tempahan disahkan  → [{s, e(eksklusif), label, kind, ref}]
 function carSpans(carId){
@@ -1077,7 +1077,7 @@ function renderJadual(){
   let html = `<thead><tr><th class="jd-car">Kereta <span class="small">(${rows.length})</span></th>${days.map(d => { const w = pd(d).getDay(); return `<th class="${d === td ? 'td' : ''}${w === 0 || w === 6 ? ' we' : ''}"><b>${+d.slice(8)}</b><span>${DOW[w]}</span></th>`; }).join('')}</tr></thead><tbody>`;
   const labels = new Map();
   rows.forEach(({ c, spans }) => {
-    html += `<tr><th class="jd-car"><b>${esc(c.brand)} ${esc(c.name)}</b><span>${esc(c.plate)}</span></th>`;
+    html += `<tr><th class="jd-car" data-jcar="${esc(c.id)}" role="button" tabindex="0" title="Senarai job kereta ini"><b>${esc(c.brand)} ${esc(c.name)}</b><span>${esc(c.plate)}</span></th>`;
     let i = 0;
     while (i < nd) {
       const d = days[i], sp = spans.find(s => s.s <= d && s.e > d);
@@ -1093,7 +1093,9 @@ function renderJadual(){
   });
   if (!rows.length) html += `<tr><td colspan="${nd + 1}" class="empty">Tiada kereta sepadan.</td></tr>`;
   $('jdTable').innerHTML = html + '</tbody>';
-  $('jdLegend').innerHTML = [...labels].map(([l, c]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('') + '<span><i class="free"></i>Kosong</span>';
+  $('jdLegend').innerHTML = [...labels].map(([l, c]) => labelIdx.has(l) || /^(OFF|SERVIS|BELUM MULA|LAIN2?)$/i.test(l)
+      ? `<button type="button" class="jd-lg" data-jlab="${esc(l)}" title="Senarai job ${esc(l)}"><i style="background:${c}"></i>${esc(l)}</button>`
+      : `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('') + '<span><i class="free"></i>Kosong</span>';
   if (!jdScrolled && location.hash === '#jadual' && jdMonth === td.slice(0, 7)) { const t = $('jdTable').querySelector('thead th.td'); if (t && $('jdTable').offsetParent) { jdScrolled = true; const w = $('jdTable').parentElement; w.scrollLeft = Math.max(0, t.offsetLeft - w.clientWidth / 2); } }
   $('jLabels').innerHTML = [...new Set(blocks.map(b => b.label))].sort().map(l => `<option>${esc(l)}</option>`).join('');
 }
@@ -1125,12 +1127,66 @@ function openBlock(b, pre = {}){
 }
 $('jdAdd').onclick = () => openBlock(null);
 $('jdTable').addEventListener('click', e => {
+  const cr = e.target.closest('[data-jcar]'); if (cr) return openJobList({ car: cr.dataset.jcar });
   const f = e.target.closest('[data-jc]'); if (f) return openBlock(null, { car: f.dataset.jc, date: f.dataset.jd });
   const b = e.target.closest('[data-jk]'); if (!b) return;
   if (b.dataset.jk === 'blok') return openBlock(blocks.find(x => x.id === b.dataset.jid));
   if (b.dataset.jk === 'jualan') { const x = sales.find(s => s.id === b.dataset.jid); toast(x ? `Jualan: ${x.customer || ''} · ${fmtD(x.start_date)} – ${fmtD(x.end_date)} (ubah di tab Jualan)` : 'Jualan'); return; }
   if (b.dataset.jk === 'tempahan') { location.hash = 'tempahan'; }
 });
+/* ---------- Senarai job: tekan nama kereta / nama orang di Jadual ---------- */
+let jlCtx = null;
+$('jdTable').addEventListener('keydown', e => { const cr = e.target.closest('[data-jcar]'); if (cr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openJobList({ car: cr.dataset.jcar }); } });
+$('jdLegend').addEventListener('click', e => { const b = e.target.closest('[data-jlab]'); if (b) openJobList({ label: b.dataset.jlab }); });
+function jobsFor(ctx){
+  if (ctx.car) return carSpans(ctx.car).map(sp => ({ ...sp, car: cars.find(c => c.id === ctx.car) }));
+  return blocks.filter(b => b.label === ctx.label).map(b => ({ s: b.start_date, e: b.end_date, label: b.label, kind:'blok', ref: b, car: cars.find(c => c.id === b.car_id) }))
+    .sort((a, b) => a.s < b.s ? -1 : 1);
+}
+function openJobList(ctx){
+  const td = today(), J = jobsFor(ctx);
+  jlCtx = { ...ctx, tab: J.some(j => j.s <= td && j.e > td) ? 'semasa' : J.some(j => j.s > td) ? 'akan' : 'lepas' };
+  renderJobList(); $('jlov').classList.remove('hide');
+}
+function renderJobList(){
+  const ctx = jlCtx; if (!ctx) return;
+  const td = today(), all = jobsFor(ctx), car = ctx.car && cars.find(c => c.id === ctx.car);
+  const now = all.filter(j => j.s <= td && j.e > td), next = all.filter(j => j.s > td), past = all.filter(j => j.e <= td).reverse();
+  const val = j => j.kind === 'blok' ? (+j.ref.total || 0) : j.kind === 'jualan' ? (+j.ref.total || 0) : (+j.ref.est_total || 0);
+  const mo = jdMonth, inMo = all.filter(j => j.s.slice(0, 7) === mo || addDays(j.e, -1).slice(0, 7) === mo);
+  const offL = /^(OFF|SERVIS|BELUM MULA)$/i;
+  const daysIn = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => { const s = j.s < `${mo}-01` ? `${mo}-01` : j.s, eMo = addDays(`${mo}-01`, new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate()), e = j.e > eMo ? eMo : j.e; return a + Math.max(0, nDays(s, e)); }, 0);
+  const sumMo = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => a + val(j), 0);
+  const monthName = new Date(+mo.slice(0, 4), +mo.slice(5) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });
+  $('jlTitle').innerHTML = car ? `🚗 ${esc(car.brand)} ${esc(car.name)} <span class="small">${esc(car.plate)}</span>` : `<i class="jl-dot" style="background:${labelColor(ctx.label)}"></i> ${esc(ctx.label)}`;
+  $('jlStats').innerHTML = `<div><b>${inMo.filter(j => !offL.test(j.label)).length}</b><span>job ${esc(monthName)}</span></div><div><b>${daysIn}</b><span>hari disewa</span></div><div><b>${esc(rm(sumMo))}</b><span>nilai sewa</span></div>`
+    + (car ? `<div><b>${Math.round(daysIn / new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate() * 100)}%</b><span>penggunaan</span></div>` : `<div><b>${new Set(inMo.map(j => j.car?.id)).size}</b><span>kereta</span></div>`);
+  const tabs = [['semasa', `Sedang (${now.length})`], ['akan', `Akan datang (${next.length})`], ['lepas', `Selesai (${past.length})`]];
+  $('jlTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" class="${ctx.tab === k ? 'on' : ''}" data-jltab="${k}">${l}</button>`).join('');
+  const L = ctx.tab === 'semasa' ? now : ctx.tab === 'akan' ? next : past.slice(0, 40);
+  const where = r => [r.out_mode === 'hantar' ? `Hantar: ${r.out_place || '-'}` : r.out_place ? `Ambil di ${r.out_place}` : '', r.in_mode === 'ambil' ? `Ambil balik: ${r.in_place || '-'}` : ''].filter(Boolean).join(' · ');
+  $('jlList').innerHTML = L.length ? L.map(j => { const r = j.ref, kindTxt = j.kind === 'jualan' ? 'Jualan' : j.kind === 'tempahan' ? 'Tempahan web' : '';
+    return `<div class="li jl-item" data-jlk="${j.kind}" data-jlid="${esc(r.id)}" role="button" tabindex="0">
+      <div class="jl-l"><b>${car ? `<i class="jl-dot" style="background:${j.kind === 'blok' ? labelColor(j.label) : j.kind === 'jualan' ? '#2b8a3e' : '#1f6feb'}"></i>${esc(j.label)}` : `${esc(j.car ? j.car.brand + ' ' + j.car.name : '?')} <span class="small">${esc(j.car?.plate || '')}</span>`}</b>
+        <div class="small">📅 ${esc(fmtD(j.s))}${r.start_time ? ' ' + esc(r.start_time) : ''} → ${esc(fmtD(addDays(j.e, -1)))}${r.end_time ? ' ' + esc(r.end_time) : ''} · ${nDays(j.s, j.e)} hari${kindTxt ? ' · ' + kindTxt : ''}</div>
+        ${r.customer ? `<div class="small">👤 ${esc(r.customer)}${r.phone ? ' · ' + esc(r.phone) : ''}</div>` : ''}
+        ${j.kind === 'blok' && where(r) ? `<div class="small">📍 ${esc(where(r))}</div>` : ''}
+        ${r.runner_name ? `<div class="small">🛵 ${esc(r.runner_name)}</div>` : ''}</div>
+      <div class="jl-r">${val(j) ? `<b>${esc(rm(val(j)))}</b>` : ''}${j.kind === 'blok' && r.sale_id ? '<span class="pill p-disahkan">Jualan ✓</span>' : ''}${r.phone ? `<a class="btn sm" href="https://wa.me/${esc(waIntl(r.phone))}" target="_blank" rel="noopener" data-stop>WA</a>` : ''}</div></div>`; }).join('')
+    : `<p class="empty">${ctx.tab === 'semasa' ? 'Tiada job sedang berjalan.' : ctx.tab === 'akan' ? 'Tiada job akan datang.' : 'Tiada rekod.'}</p>`;
+  $('jlFilter').classList.toggle('hide', !!car);
+  $('jlAdd').classList.toggle('hide', !car);
+}
+$('jlTabs').addEventListener('click', e => { const b = e.target.closest('[data-jltab]'); if (b) { jlCtx.tab = b.dataset.jltab; renderJobList(); } });
+$('jlList').addEventListener('click', e => {
+  if (e.target.closest('[data-stop]')) return;
+  const it = e.target.closest('[data-jlk]'); if (!it) return;
+  if (it.dataset.jlk === 'blok') { $('jlov').classList.add('hide'); return openBlock(blocks.find(x => x.id === it.dataset.jlid)); }
+  if (it.dataset.jlk === 'jualan') return toast('Rekod jualan — ubah di tab Jualan');
+  $('jlov').classList.add('hide'); location.hash = 'tempahan';
+});
+$('jlFilter').onclick = () => { $('jdQ').value = jlCtx.label; $('jlov').classList.add('hide'); renderJadual(); toast(`Jadual ditapis: ${jlCtx.label}. Kosongkan carian untuk lihat semua.`); };
+$('jlAdd').onclick = () => { $('jlov').classList.add('hide'); openBlock(null, { car: jlCtx.car }); };
 // semak pertindihan sebelum simpan
 function clashWith(carId, s, e, skipId){
   return carSpans(carId).find(x => !(x.kind === 'blok' && x.ref.id === skipId) && x.s < e && x.e > s);

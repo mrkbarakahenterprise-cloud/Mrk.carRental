@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100737">
+<link rel="stylesheet" href="css/admin.css?v=202612100951">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -475,6 +475,15 @@
   <div class="mfoot"><button class="btn" type="button" data-close="dov">Batal</button><button class="btn pri" type="button" id="dSave">Simpan</button></div>
 </div></div>
 
+<!-- Senarai job (kereta / orang) -->
+<div class="ov hide" id="jlov"><div class="modal jl-modal" role="dialog" aria-modal="true" aria-labelledby="jlTitle">
+  <h3 id="jlTitle">Senarai job</h3>
+  <div class="jl-stats" id="jlStats"></div>
+  <div class="jl-tabs" id="jlTabs" role="tablist"></div>
+  <div class="jl-list" id="jlList"></div>
+  <div class="mfoot"><button class="btn" type="button" data-close="jlov">Tutup</button><button class="btn" type="button" id="jlFilter">Tapis jadual</button><button class="btn pri" type="button" id="jlAdd">+ Tambah job</button></div>
+</div></div>
+
 <!-- Rakan niaga -->
 <div class="ov hide" id="ptov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ptTitle">
   <h3 id="ptTitle">Logo rakan</h3>
@@ -596,12 +605,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100737"></script>
-<script src="js/common.js?v=202612100737"></script>
+<script src="js/config.js?v=202612100951"></script>
+<script src="js/common.js?v=202612100951"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100737"></script>
-<script src="js/idscan.js?v=202612100737"></script>
-<script src="js/waparse.js?v=202612100737"></script>
-<script src="js/admin.js?v=202612100737"></script>
+<script src="js/agreement-pdf.js?v=202612100951"></script>
+<script src="js/idscan.js?v=202612100951"></script>
+<script src="js/waparse.js?v=202612100951"></script>
+<script src="js/admin.js?v=202612100951"></script>
 </body>
 </html>
