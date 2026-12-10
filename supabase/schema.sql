@@ -988,3 +988,8 @@ grant insert, update, delete on public.partners to authenticated;
 -- nama jenama di header (boleh ditukar pemilik)
 alter table public.settings add column if not exists brand_title text check (brand_title is null or char_length(brand_title) <= 40),
   add column if not exists brand_sub text check (brand_sub is null or char_length(brand_sub) <= 40);
+
+-- ===== Galeri gambar kereta (maks 4; images[0] = gambar utama = image_url) =====
+alter table public.cars add column if not exists images jsonb not null default '[]'::jsonb
+  check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 4);
+-- agent_portal turut memulangkan c.images (lihat definisi fungsi di pangkalan data)

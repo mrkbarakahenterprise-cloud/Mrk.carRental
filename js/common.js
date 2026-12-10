@@ -244,3 +244,23 @@ function setBrand(b){
     }, () => {}); };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : go();
 })();
+
+/* senarai gambar kereta (maks 4): [{url, gen}] — serasi dengan image_url lama */
+function carImgs(c){
+  const L = Array.isArray(c?.images) ? c.images.filter(x => x && x.url) : [];
+  return L.length ? L : (c?.image_url ? [{ url: c.image_url, gen: false }] : []);
+}
+
+/* foto kereta untuk kad: 1 gambar atau galeri sentuh-leret (maks 4) */
+function carPics(c, alt){
+  const L = carImgs(c).filter(x => /^https:\/\//i.test(x.url || ''));
+  if (!L.length) return carSvg(c.category, c.color);
+  const one = (x, i) => `<figure class="pic"><img src="${esc(x.url)}" alt="${esc((alt || c.brand + ' ' + c.name) + (L.length > 1 ? ' — gambar ' + (i + 1) : ''))}" loading="lazy" draggable="false">${x.gen ? '<span class="ai-tag" title="Gambar ini dijana AI sebagai ilustrasi model; kereta sebenar mungkin berbeza">Ilustrasi AI</span>' : ''}</figure>`;
+  if (L.length === 1) return one(L[0], 0);
+  return `<div class="pics" tabindex="0" aria-label="Galeri ${L.length} gambar — leret untuk lihat">${L.map(one).join('')}</div><span class="dots" aria-hidden="true">${L.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span>`;
+}
+document.addEventListener('scroll', e => {
+  const p = e.target; if (!(p instanceof Element) || !p.classList.contains('pics')) return;
+  const i = Math.round(p.scrollLeft / p.clientWidth), d = p.parentElement.querySelector('.dots');
+  if (d) [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
+}, true);

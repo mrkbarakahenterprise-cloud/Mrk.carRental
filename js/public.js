@@ -97,7 +97,7 @@ function render(){
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Disewa'} · ada ${esc(fmtD(until))}</span>`;
     const q = quote(c, days || 1, st, cfg.long_tiers);
     const wa = waIntl(c.booking_wa) || coWa;
-    const pic = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="${esc(c.brand + ' ' + c.name)}" loading="lazy">` : carSvg(c.category, c.color);
+    const pic = carPics(c);
     return `<article class="car">
       <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${q.promo ? `<span class="promo-tag">PROMO -${esc(+c.promo_percent)}%</span>` : ''}</div>
       <div class="bd">

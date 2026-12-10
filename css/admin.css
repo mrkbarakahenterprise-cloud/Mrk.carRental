@@ -464,3 +464,21 @@ a.li:hover b{color:var(--brand)}
 .jl-l{min-width:0;display:grid;gap:2px}.jl-l b{overflow-wrap:anywhere}
 .jl-r{display:grid;gap:4px;justify-items:end;flex:none}
 @media(max-width:520px){.jl-stats{grid-template-columns:repeat(2,1fr)}}
+/* galeri gambar kereta */
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
+@media(max-width:600px){.gal{grid-template-columns:repeat(2,1fr)}}
+.gal-it,.gal-add{position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#f1f2f5;border:1px solid var(--line)}
+:root[data-theme=dark] .gal-it,:root[data-theme=dark] .gal-add{background:#1b1f26;border-color:#3a3f4a}
+.gal-it img{width:100%;height:100%;object-fit:cover;display:block}
+.gal-it.busy img{filter:blur(2px) brightness(.8)}
+.gal-busy{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.gal-tag{position:absolute;left:6px;top:6px;font-size:10px;font-weight:800;background:rgba(0,0,0,.65);color:#fff;padding:2px 7px;border-radius:99px}
+.gal-tag.ai{top:auto;bottom:6px;background:#7b3fe4}
+.gal-act{position:absolute;right:4px;top:4px;display:flex;gap:4px}
+.gal-act button{width:28px;height:28px;border-radius:8px;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center}
+.gal-act button:hover{background:var(--brand)}
+.gal-add{display:grid;place-content:center;justify-items:center;gap:2px;border-style:dashed;cursor:pointer;color:var(--mute);font-size:12px;text-align:center;padding:6px}
+.gal-add b{font-size:24px;line-height:1;color:var(--ink)}
+.gal-add:hover{border-color:var(--brand)}
+.gal-ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:4px}
+.gal-add{display:flex!important;flex-direction:column;align-items:center;justify-content:center}

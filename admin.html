@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612100951">
+<link rel="stylesheet" href="css/admin.css?v=202612101003">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -301,18 +301,15 @@
       </div>
       <span class="small" id="promoHint">Kosongkan peratus untuk tiada promosi. Tarikh kosong bermaksud promosi berjalan tanpa had.</span>
     </div>
-    <div class="f full"><span class="lbl">Gambar kereta (pilihan)</span>
+    <div class="f full"><span class="lbl">Gambar kereta (maksimum 4 — gambar pertama jadi gambar utama)</span>
       <input id="f_image_url" type="hidden">
-      <div class="upl">
-        <div class="upl-prev" id="imgPrev"><span>Tiada gambar</span></div>
-        <div class="upl-btns">
-          <label class="btn" for="imgFile">Pilih / ambil gambar</label>
-          <input id="imgFile" type="file" accept="image/*" class="sr">
-          <button type="button" class="btn hide" id="imgDel">Buang gambar</button>
-          <label class="chk ai"><input type="checkbox" id="imgAi" checked> ✨ Kemaskan dengan AI</label>
-          <span class="small" id="aiMsg">AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.</span>
-        </div>
+      <div class="gal" id="galGrid"></div>
+      <input id="imgFile" type="file" accept="image/*" multiple class="sr">
+      <div class="gal-ctl">
+        <label class="chk ai"><input type="checkbox" id="imgAi" checked> ✨ Kemaskan dengan AI (buang latar belakang)</label>
+        <button type="button" class="btn sm" id="imgGen">🎨 Jana gambar AI</button>
       </div>
+      <span class="small" id="aiMsg">AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.</span>
     </div>
     <div class="f full"><label for="f_notes">Nota untuk pelanggan</label><textarea id="f_notes" placeholder="Contoh: termasuk insurans asas, had 300km sehari"></textarea></div>
   </form>
@@ -605,12 +602,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612100951"></script>
-<script src="js/common.js?v=202612100951"></script>
+<script src="js/config.js?v=202612101003"></script>
+<script src="js/common.js?v=202612101003"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612100951"></script>
-<script src="js/idscan.js?v=202612100951"></script>
-<script src="js/waparse.js?v=202612100951"></script>
-<script src="js/admin.js?v=202612100951"></script>
+<script src="js/agreement-pdf.js?v=202612101003"></script>
+<script src="js/idscan.js?v=202612101003"></script>
+<script src="js/waparse.js?v=202612101003"></script>
+<script src="js/admin.js?v=202612101003"></script>
 </body>
 </html>

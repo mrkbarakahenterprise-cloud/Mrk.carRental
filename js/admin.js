@@ -186,11 +186,27 @@ $('aQ').addEventListener('input', renderArmada);
 
 /* gambar kereta: dikecilkan dalam pelayar, kemudian dimuat naik ke Supabase Storage */
 const BUCKET = 'car-images';
-let imgBlob = null, imgOld = '';
-function showImg(url){
-  $('imgPrev').innerHTML = url ? `<img src="${esc(url)}" alt="">` : '<span>Tiada gambar</span>';
-  $('imgDel').classList.toggle('hide', !url);
+/* galeri gambar kereta: maks 4. Setiap item: { url?, blob?, orig?, ai?, gen, busy } */
+const GAL_MAX = 4;
+let gal = [], galOld = [];
+const galSrc = g => g.blob ? (g._u || (g._u = URL.createObjectURL(g.blob))) : g.url;
+function renderGal(){
+  const slots = gal.map((g, i) => `<div class="gal-it${g.busy ? ' busy' : ''}" data-gi="${i}">
+      <img src="${esc(galSrc(g))}" alt="Gambar ${i + 1}">
+      ${i === 0 ? '<span class="gal-tag">Utama</span>' : ''}${g.gen ? '<span class="gal-tag ai">Ilustrasi AI</span>' : ''}
+      ${g.busy ? `<span class="gal-busy">${esc(g.busy)}</span>` : ''}
+      <div class="gal-act">${i ? `<button type="button" data-ga="main" data-gi="${i}" title="Jadikan gambar utama" aria-label="Jadikan gambar utama">★</button>` : ''}${g.orig && !g.gen ? `<button type="button" data-ga="ai" data-gi="${i}" title="${g.ai ? 'Guna gambar asal' : 'Kemaskan dengan AI'}" aria-label="Tukar versi AI">${g.ai ? '↺' : '✨'}</button>` : ''}<button type="button" data-ga="del" data-gi="${i}" title="Buang" aria-label="Buang gambar">✕</button></div></div>`).join('');
+  $('galGrid').innerHTML = slots + (gal.length < GAL_MAX ? `<label class="gal-add" for="imgFile"><b>+</b><span>${gal.length ? 'Tambah gambar' : 'Pilih / ambil gambar'}</span><small>${gal.length}/${GAL_MAX}</small></label>` : '');
+  $('imgGen').disabled = gal.length >= GAL_MAX || gal.some(g => g.busy);
+  $('mSave').disabled = gal.some(g => g.busy);
 }
+$('galGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-ga]'); if (!b) return; const i = +b.dataset.gi, g = gal[i]; if (!g || g.busy) return;
+  if (b.dataset.ga === 'del') gal.splice(i, 1);
+  if (b.dataset.ga === 'main') { gal.splice(i, 1); gal.unshift(g); }
+  if (b.dataset.ga === 'ai') { if (g.ai) { g.blob = g.orig; g.ai = false; delete g._u; renderGal(); return aiMsg('Gambar asal digunakan.'); } return aiProcess(g); }
+  renderGal();
+});
 function shrink(file, max = 1280){
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -252,38 +268,67 @@ async function compose(cutBlob){
   g.imageSmoothingQuality = 'high'; g.drawImage(c, x0, y0, bw, bh, dx, dy, dw, dh);
   return { blob: await canvasBlob(o, 'image/jpeg', .88), color: hex };
 }
-async function runAi(){
-  if (!imgOrig || aiBusy) return;
-  aiBusy = true; $('mSave').disabled = true;
+async function aiProcess(g, quiet){
+  g.busy = 'AI…'; renderGal();
   try {
-    const r = await compose(await removeBg(imgOrig));
-    imgAiRes = r; if ($('imgAi').checked) { imgBlob = r.blob; showImg(URL.createObjectURL(r.blob)); }
-    if (r.color) $('f_color').value = r.color;
-    aiMsg('Siap ✓ Latar dibuang, kereta disusun di tengah' + (r.color ? ', warna kereta dikesan.' : '.'));
+    const r = await compose(await removeBg(g.orig || g.blob));
+    g.blob = r.blob; g.ai = true; delete g._u;
+    if (r.color && gal.indexOf(g) === 0 && !g.gen) $('f_color').value = r.color;
+    if (!quiet) aiMsg('Siap ✓ Latar dibuang, kereta disusun di tengah' + (r.color ? ', warna kereta dikesan.' : '.'));
   } catch (err) {
-    console.error(err); imgAiRes = null; imgBlob = imgOrig; showImg(URL.createObjectURL(imgOrig));
+    console.error(err); if (g.orig) { g.blob = g.orig; delete g._u; } g.ai = false;
     aiMsg('AI tidak dapat memproses gambar ini (' + (err.message || 'ralat') + '). Gambar asal akan digunakan.');
-  } finally { aiBusy = false; $('mSave').disabled = false; }
+  } finally { delete g.busy; renderGal(); }
 }
 $('imgFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { imgOrig = await shrink(f); } catch (err) { toast(err.message); return; }
-  imgAiRes = null; imgBlob = imgOrig; showImg(URL.createObjectURL(imgOrig));
-  if ($('imgAi').checked) runAi(); else aiMsg('Gambar asal akan digunakan.');
+  const files = [...e.target.files].slice(0, GAL_MAX - gal.length); e.target.value = '';
+  if (!files.length) return toast(`Maksimum ${GAL_MAX} gambar setiap kereta`);
+  const add = [];
+  for (const f of files) { try { const b = await shrink(f); add.push({ blob: b, orig: b, ai: false, gen: false }); } catch (err) { toast(err.message); } }
+  gal.push(...add); renderGal();
+  if ($('imgAi').checked) for (const g of add) await aiProcess(g, add.length > 1);
+  else aiMsg('Gambar asal akan digunakan.');
+  if ($('imgAi').checked && add.length > 1) aiMsg('Siap ✓ Semua gambar dikemaskan.');
 });
-$('imgAi').addEventListener('change', () => {
-  if (!imgOrig) return;
-  if ($('imgAi').checked) { if (imgAiRes) { imgBlob = imgAiRes.blob; showImg(URL.createObjectURL(imgAiRes.blob)); aiMsg('Versi AI digunakan.'); } else runAi(); }
-  else { imgBlob = imgOrig; showImg(URL.createObjectURL(imgOrig)); aiMsg('Gambar asal akan digunakan.'); }
-});
-$('imgDel').onclick = () => { imgBlob = null; imgOrig = null; imgAiRes = null; $('f_image_url').value = ''; showImg(''); };
+$('imgAi').addEventListener('change', () => aiMsg($('imgAi').checked ? 'Gambar baru akan dikemaskan dengan AI. Tekan ✨ pada gambar sedia ada untuk kemaskan.' : 'Gambar baru akan digunakan seperti asal.'));
+/* Jana gambar ilustrasi model kereta (sementara, sebelum ada gambar sebenar) */
+const COLOR_NAMES = [['white','#f2f2f2'],['silver','#b8bcc2'],['grey','#6c7178'],['black','#1b1c1f'],['red','#c0392b'],['maroon','#6d1a24'],['blue','#1f5fbf'],['navy blue','#1d2a4d'],['green','#2e7d32'],['yellow','#f2c230'],['orange','#e67e22'],['brown','#6d4c41'],['beige','#d8c8a8'],['gold','#b8963e'],['purple','#6a3d9a']];
+function colorName(hex){
+  const h = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!h) return '';
+  const v = parseInt(h[1], 16), r = v >> 16, g = v >> 8 & 255, b = v & 255;
+  return COLOR_NAMES.map(([n, x]) => { const w = parseInt(x.slice(1), 16); return [n, (r - (w >> 16)) ** 2 + (g - (w >> 8 & 255)) ** 2 + (b - (w & 255)) ** 2]; }).sort((a, z) => a[1] - z[1])[0][0];
+}
+async function fetchImgBlob(url){
+  try { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await r.blob(); if (!/^image\//.test(b.type)) throw new Error('bukan gambar'); return b; }
+  catch (e) { // sesetengah pelayan tiada CORS untuk fetch — cuba melalui <img crossorigin>
+    return await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); c.toBlob(b => b ? res(b) : rej(e), 'image/jpeg', .9); }; i.onerror = () => rej(e); i.src = url; });
+  }
+}
+$('imgGen').onclick = async () => {
+  const brand = $('f_brand').value.trim(), name = $('f_name').value.trim(), year = $('f_year').value.trim();
+  if (!brand || !name) { toast('Isi jenama dan model kereta dahulu'); return $(brand ? 'f_name' : 'f_brand').focus(); }
+  if (gal.length >= GAL_MAX) return toast(`Maksimum ${GAL_MAX} gambar`);
+  const col = colorName($('f_color').value), body = $('f_category').value;
+  const prompt = `${year ? year + ' ' : ''}${brand} ${name} ${body && !/kompak|lain/i.test(body) ? body + ' ' : ''}car${col ? ', ' + col + ' paint' : ''}, Malaysian market model, front three-quarter view, entire car visible and centered, plain light grey studio background, soft shadow, professional automotive photography, photorealistic, sharp focus, no text, no people`;
+  const g = { gen: true, busy: 'Menjana…', url: '' }; gal.push(g); renderGal(); aiMsg('AI sedang menjana gambar ilustrasi… (10–40 saat)');
+  const seed = Math.floor(Math.random() * 1e6);
+  try {
+    const blob = await fetchImgBlob(`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1600&height=1000&nologo=true&model=flux&seed=${seed}`);
+    g.blob = await shrink(blob, 1600); g.orig = g.blob; delete g._u; delete g.busy; renderGal();
+    if ($('imgAi').checked) await aiProcess(g, true);
+    aiMsg('Siap ✓ Gambar ilustrasi AI dijana. Ia dilabel "Ilustrasi AI" di laman pelanggan — gantikan dengan gambar sebenar bila ada. Tidak puas hati? Buang dan jana semula.');
+  } catch (err) {
+    console.error(err); gal.splice(gal.indexOf(g), 1); renderGal();
+    aiMsg('Gagal menjana gambar (' + (err.message || 'ralat') + '). Perkhidmatan AI mungkin sibuk — cuba lagi selepas 15–30 saat.');
+  }
+};
 
 function openCar(c, prefill){
   editId = c ? c.id : null; pendingApp = prefill ? prefill.app : null; $('mTitle').textContent = c ? 'Sunting kereta' : 'Tambah kereta';
   const d = c || Object.assign({category:'Kompak', transmission:'Auto', seats:5, fuel:'Petrol', status:'tersedia', color:'#c0392b'}, prefill ? prefill.data : {});
   if (prefill) $('mTitle').textContent = 'Terima kereta rakan armada';
   renderSelects(); CAR_FIELDS.forEach(k => $('f_'+k).value = d[k] ?? '');
-  imgBlob = null; imgOrig = null; imgAiRes = null; imgOld = d.image_url || ''; showImg(imgOld);
+  galOld = carImgs(d); gal = galOld.map(x => ({ url: x.url, gen: !!x.gen })); renderGal();
   renderAddonRows(d.addons);
   const agp = c && agPrices.find(x => x.car_id === c.id); $('f_agent').value = agp ? +agp.price : ''; agHintUpd();
   const fl = featList(d); document.querySelectorAll('#featGrid input').forEach(x => x.checked = fl.includes(x.value)); $('featOther').value = fl.filter(f => !FEATURES.includes(f)).join(', ');
@@ -313,22 +358,26 @@ $('mSave').onclick = async () => {
   o.features = [...[...document.querySelectorAll('#featGrid input:checked')].map(x => x.value), ...$('featOther').value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12)];
   $('mSave').disabled = true;
   try {
-    if (imgBlob) {
-      $('mSave').textContent = 'Memuat naik gambar…';
-      const path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, imgBlob, { contentType:'image/jpeg', cacheControl:'31536000' });
-      if (up.error) { toast('Gagal muat naik gambar: ' + up.error.message); return; }
-      o.image_url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    const outImgs = [];
+    for (const g of gal) {
+      if (g.blob) {
+        $('mSave').textContent = `Memuat naik gambar ${outImgs.length + 1}/${gal.length}…`;
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+        const up = await sb.storage.from(BUCKET).upload(path, g.blob, { contentType:'image/jpeg', cacheControl:'31536000' });
+        if (up.error) { toast('Gagal muat naik gambar: ' + up.error.message); return; }
+        g.url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; delete g.blob; delete g.orig;
+      }
+      if (g.url) outImgs.push({ url: g.url, gen: !!g.gen });
     }
-    o.image_url = o.image_url || null;
+    o.images = outImgs; o.image_url = outImgs[0]?.url || null;
     const res = editId ? await sb.from('cars').update(o).eq('id', editId) : await sb.from('cars').insert(o).select('id').single();
     const error = res.error;
     if (error) { toast(error.code === '23505' ? 'No. plat sudah wujud' : 'Gagal simpan: ' + error.message); return; }
     const carId = editId || res.data?.id, agv = $('f_agent').value.trim();
     if (carId) { const ar = agv === '' ? await sb.from('car_agent_prices').delete().eq('car_id', carId) : await sb.from('car_agent_prices').upsert({ car_id: carId, price: r2(+agv), updated_at: new Date().toISOString() }); if (ar.error) toast('Kereta disimpan, tetapi harga ejen gagal: ' + ar.error.message); else loadAgents(); }
     if (!editId && pendingApp) { await sb.from('fleet_applications').update({ status:'diterima', car_id: res.data?.id || null }).eq('id', pendingApp); pendingApp = null; loadFleet(); }
-    const oldPath = imgOld !== o.image_url && storagePath(imgOld);
-    if (oldPath) sb.storage.from(BUCKET).remove([oldPath]);
+    const keep = new Set(outImgs.map(x => x.url)), gone = galOld.map(x => !keep.has(x.url) && storagePath(x.url)).filter(Boolean);
+    if (gone.length) sb.storage.from(BUCKET).remove(gone);
     $('ov').classList.add('hide'); toast(editId ? 'Kereta dikemas kini' : 'Kereta ditambah'); loadCars();
   } finally { $('mSave').disabled = false; $('mSave').textContent = 'Simpan'; }
 };
@@ -342,7 +391,7 @@ $('aBody').addEventListener('change', async e => {
 $('aBody').addEventListener('click', e => {
   const ed = e.target.closest('[data-ed]'), dl = e.target.closest('[data-dl]');
   if (ed) openCar(cars.find(x => x.id === ed.dataset.ed));
-  if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); const p = storagePath(c.image_url); if (p) sb.storage.from(BUCKET).remove([p]); loadCars(); }); }
+  if (dl) { const c = cars.find(x => x.id === dl.dataset.dl); if (c) confirmDel(`${carLbl(c)} akan dibuang. Rekod jualan dan mileage lamanya kekal. Tindakan ini tidak boleh diundur.`, async () => { await del('cars', c.id); const ps = carImgs(c).map(x => storagePath(x.url)).filter(Boolean); if (ps.length) sb.storage.from(BUCKET).remove(ps); loadCars(); }); }
 });
 $('cBaseFind').onclick = async () => {
   const q = $('cBaseName').value.trim() || $('cAddr').value.trim();
@@ -621,7 +670,7 @@ $('pFleet').addEventListener('click', async e => {
     const a = apps.find(x => x.id === ac.dataset.accept); if (!a) return;
     try {
       const owner_id = await ownerFor(a);
-      openCar(null, { app:a.id, data:{ brand:a.brand, name:a.model, plate:a.plate || '', year:a.year, category:a.category || 'Kompak', transmission:a.transmission || 'Auto', seats:a.seats || 5, price:a.price_suggest, location:a.location, owner_id, image_url:(a.photos || [])[0] || '', features: featList(a) } });
+      openCar(null, { app:a.id, data:{ brand:a.brand, name:a.model, plate:a.plate || '', year:a.year, category:a.category || 'Kompak', transmission:a.transmission || 'Auto', seats:a.seats || 5, price:a.price_suggest, location:a.location, owner_id, image_url:(a.photos || [])[0] || '', images:(a.photos || []).slice(0, 4).map(u => ({ url: u, gen: false })), features: featList(a) } });
       toast('Semak maklumat kereta, kemudian tekan Simpan');
     } catch (err) { toast('Gagal: ' + err.message); }
   }

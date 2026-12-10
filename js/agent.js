@@ -107,7 +107,7 @@ function render(){
   $('agDays').textContent = s.days ? `${fmtRange(s)} · ${s.days} hari` : '';
   $('agList').innerHTML = r.length ? r.map(c => {
     const p = prices(c, s), feats = featList(c);
-    const pic = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="${esc(c.brand + ' ' + c.name)}" loading="lazy">` : carSvg(c.category, c.color);
+    const pic = carPics(c);
     const badge = c.available ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Tidak tersedia'}${c.busy_until ? ' · ada ' + esc(fmtD(c.busy_until)) : ''}</span>`;
     return `<article class="car${c.available ? '' : ' off'}">

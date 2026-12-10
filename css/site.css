@@ -354,3 +354,15 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:380px){.brand-txt b{font-size:14px}.brand-txt em{font-size:12px}}
 .p-logos a,.p-cert a{display:block}
 .p-cert{gap:8px}
+/* galeri kad kereta */
+.car .ph .pic,.bk-ph .pic{margin:0;position:relative;width:100%;height:100%}
+.car .ph .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.car .ph .pics{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.car .ph .pics::-webkit-scrollbar{display:none}
+.car .ph .pics .pic{flex:0 0 100%;scroll-snap-align:start}
+.car .ph .dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2;pointer-events:none}
+.car .ph .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 2px rgba(0,0,0,.5)}
+.car .ph .dots i.on{background:#fff;width:16px;border-radius:4px}
+.ai-tag{position:absolute;right:8px;bottom:8px;font-size:10px;font-weight:800;letter-spacing:.02em;background:rgba(20,10,40,.72);color:#fff;padding:3px 8px;border-radius:99px;backdrop-filter:blur(4px)}
+.car .ph .pics~.dots{bottom:10px}
+.car .ph:has(.dots) .ai-tag{bottom:22px}
