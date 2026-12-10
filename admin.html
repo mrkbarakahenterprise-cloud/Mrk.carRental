@@ -7,12 +7,14 @@
 <title>Panel Staf · Klang Valley Car Rental</title>
 <meta property="og:title" content="Panel Staf · Klang Valley Car Rental">
 <meta property="og:site_name" content="Klang Valley Car Rental">
-<meta property="og:image" content="https://mcivapdznmacjdlmiywx.supabase.co/storage/v1/object/public/site-assets/logo/logo-1796881346853.png">
+<meta property="og:image" content="https://mrkbarakahenterprise-cloud.github.io/Mrk.carRental/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#15181e">
 <script>(function(){var t;try{t=localStorage.getItem("rakas-theme")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 
-<link rel="icon" type="image/png" href="https://mcivapdznmacjdlmiywx.supabase.co/storage/v1/object/public/site-assets/logo/logo-1796881346853.png">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/app/staf-180.png">
 <link rel="manifest" href="staf.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101405">
+<link rel="stylesheet" href="css/admin.css?v=202612101409">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,7 +51,7 @@
 
 <!-- Log masuk / daftar -->
 <form class="login hide" id="loginForm"><div class="card">
-  <div class="brand"><img class="logo-img" src="https://mcivapdznmacjdlmiywx.supabase.co/storage/v1/object/public/site-assets/logo/logo-1796881346853.png" width="256" height="256" alt="Klang Valley Car Rental"><span class="bName">Klang Valley Car Rental</span></div>
+  <div class="brand"><img class="logo-img" src="assets/logos/kv-logo.webp" width="256" height="256" alt="Klang Valley Car Rental"><span class="bName">Klang Valley Car Rental</span></div>
   <h1 id="lTitle">Log masuk staf</h1>
   <div class="f hide" id="lNameWrap"><label for="lName">Nama penuh</label><input id="lName" autocomplete="name"></div>
   <div class="f"><label for="lEmail">Emel</label><input id="lEmail" type="email" autocomplete="username" required></div>
@@ -63,7 +65,7 @@
 
 <!-- Menu sisi (komputer) / menu bawah (telefon) -->
 <nav class="side hide" id="nav">
-  <a class="brand" href="#"><img class="logo-img" src="https://mcivapdznmacjdlmiywx.supabase.co/storage/v1/object/public/site-assets/logo/logo-1796881346853.png" width="256" height="256" alt="Klang Valley Car Rental"><span><span class="bName">Klang Valley Car Rental</span><small>Panel staf</small></span></a>
+  <a class="brand" href="#"><img class="logo-img" src="assets/logos/kv-logo.webp" width="256" height="256" alt="Klang Valley Car Rental"><span><span class="bName">Klang Valley Car Rental</span><small>Panel staf</small></span></a>
   <div class="ngrp m-more">Operasi</div>
   <a href="#utama"><svg class="ico"><use href="#i-home"/></svg>Utama</a>
   <a href="#jadual"><svg class="ico"><use href="#i-cal"/></svg>Jadual</a>
@@ -312,7 +314,7 @@
         <div class="f"><label for="cBrandT">Nama jenama di atas laman</label><input id="cBrandT" maxlength="40" placeholder="KLANG VALLEY CAR RENTAL"></div>
         <div class="f"><label for="cBrandS">Baris kecil "BY …"</label><input id="cBrandS" maxlength="40" placeholder="GoGreenMatrix"><span class="small">Kosongkan untuk sembunyikan baris "BY".</span></div>
         <div class="f full"><span class="lbl">Logo syarikat</span>
-          <div class="logo-up"><img id="cLogoPrev" src="https://mcivapdznmacjdlmiywx.supabase.co/storage/v1/object/public/site-assets/logo/logo-1796881346853.png" width="96" height="96" alt="Logo semasa">
+          <div class="logo-up"><img id="cLogoPrev" src="assets/logos/kv-logo.webp" width="96" height="96" alt="Logo semasa">
             <div><div class="row"><label class="btn sm" for="cLogoFile" id="cLogoPick">📷 Tukar logo</label><button type="button" class="btn sm" id="cLogoReset">Guna logo asal</button></div>
               <input type="file" id="cLogoFile" accept="image/png,image/jpeg,image/webp" class="vh">
               <p class="small" id="cLogoMsg">PNG/JPG, sebaiknya segi empat sama (cth 512×512). Dikemas kini terus di semua halaman.</p></div></div></div>
@@ -820,13 +822,13 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101405"></script>
-<script src="js/common.js?v=202612101405"></script>
+<script src="js/config.js?v=202612101409"></script>
+<script src="js/common.js?v=202612101409"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101405"></script>
-<script src="js/idscan.js?v=202612101405"></script>
-<script src="js/waparse.js?v=202612101405"></script>
-<script src="js/admin.js?v=202612101405"></script>
-<script src="js/staf-app.js?v=202612101405"></script>
+<script src="js/agreement-pdf.js?v=202612101409"></script>
+<script src="js/idscan.js?v=202612101409"></script>
+<script src="js/waparse.js?v=202612101409"></script>
+<script src="js/admin.js?v=202612101409"></script>
+<script src="js/staf-app.js?v=202612101409"></script>
 </body>
 </html>

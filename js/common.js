@@ -217,7 +217,7 @@ let payOn = null;
 async function payEnabled(){ if (payOn !== null) return payOn; try { payOn = !!(await payApi({ action:'config' })).enabled; } catch (e) { payOn = false; } return payOn; }
 
 /* ---------- Logo & nama jenama (boleh ditukar di panel admin → Kereta → Maklumat syarikat) ---------- */
-const LOGO_DEFAULT = 'https://mcivapdznmacjdlmiywx.supabase.co/storage/v1/object/public/site-assets/logo/logo-1796881346853.png';
+const LOGO_DEFAULT = 'assets/logos/kv-logo.webp';
 function setLogo(url){
   const u = url || LOGO_DEFAULT;
   try { url ? localStorage.setItem('rakas-logo', url) : localStorage.removeItem('rakas-logo'); } catch (e) {}
