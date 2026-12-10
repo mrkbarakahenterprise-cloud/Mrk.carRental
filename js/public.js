@@ -103,7 +103,7 @@ function render(){
       <div class="bd">
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
-        ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 5 ? `<li class="more" title="${esc(featList(c).slice(5).join(', '))}">+${featList(c).length - 5} lagi</li>` : ''}</ul>` : ''}
+        ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 4).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 4 ? `<li class="more" title="${esc(featList(c).slice(4).join(', '))}">+${featList(c).length - 4} lagi</li>` : ''}</ul>` : ''}
         ${addonList(c).length ? `<div class="addon-line">+ Add-on: ${addonList(c).map(a => esc(a.name)).join(', ')}</div>` : ''}
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
         ${planSummary(c).length ? `<div class="plans"><span class="pl"><small>Harian</small><b>${esc(rm(c.price))}</b></span>${planSummary(c).map(p => `<span class="pl"><small>${p.k}</small><b>${esc(rm(p.price))}</b>${p.pct > 0 ? `<em>jimat ${p.pct}%</em>` : ''}</span>`).join('')}</div>` : ''}

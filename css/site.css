@@ -390,3 +390,12 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .cars.compact .ft-acts .btn{width:100%;min-height:38px;padding:8px 6px;font-size:13px;white-space:nowrap}
 .cars.compact .ph .dots{bottom:5px}.cars.compact .ph .dots i{width:5px;height:5px}.cars.compact .ph .dots i.on{width:12px}
 @media(max-width:760px){.toolbar .vtog span{display:none}.toolbar .vtog button{padding:8px 11px}}
+/* paparan ringkas: tunjuk juga spesifikasi & ciri utama dalam bentuk kecil */
+.cars.compact .car .specs{display:flex;flex-wrap:wrap;gap:4px 8px}
+.cars.compact .car .specs span{font-size:11px;padding:0;background:none;gap:3px}
+.cars.compact .car .specs .ico{width:13px;height:13px}
+.cars.compact .car .feats{display:flex;flex-wrap:wrap;gap:4px}
+.cars.compact .car .feats li{font-size:10px;padding:3px 7px;line-height:1.2}
+.cars.compact .car .feats li:nth-child(n+5){display:none}
+.cars.compact .car .feats li.more{display:inline-flex}
+.cars.compact .car .feats li{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
