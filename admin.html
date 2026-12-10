@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101321">
+<link rel="stylesheet" href="css/admin.css?v=202612101331">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -764,6 +764,7 @@
 <div class="ov hide" id="dcov"><div class="modal dc-modal" role="dialog" aria-modal="true" aria-labelledby="dcTitle">
   <h3 id="dcTitle">Dokumen</h3>
   <form id="dcForm" class="fgrid">
+    <div class="f full"><label for="dc_issuer">Dikeluarkan atas nama</label><select id="dc_issuer"></select><span class="small" id="dcIssuerNote"></span></div>
     <div class="f"><label for="dc_kind">Jenis</label><select id="dc_kind"><option value="sebutharga">Sebut harga</option><option value="invois">Invois</option><option value="resit">Resit</option></select></div>
     <div class="f"><label for="dc_issue">Tarikh</label><input id="dc_issue" type="date" required></div>
     <div class="f"><label for="dc_cust">Nama pelanggan</label><input id="dc_cust" maxlength="120" required></div>
@@ -796,12 +797,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101321"></script>
-<script src="js/common.js?v=202612101321"></script>
+<script src="js/config.js?v=202612101331"></script>
+<script src="js/common.js?v=202612101331"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101321"></script>
-<script src="js/idscan.js?v=202612101321"></script>
-<script src="js/waparse.js?v=202612101321"></script>
-<script src="js/admin.js?v=202612101321"></script>
+<script src="js/agreement-pdf.js?v=202612101331"></script>
+<script src="js/idscan.js?v=202612101331"></script>
+<script src="js/waparse.js?v=202612101331"></script>
+<script src="js/admin.js?v=202612101331"></script>
 </body>
 </html>

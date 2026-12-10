@@ -21,6 +21,7 @@ function render(d){
   const pay = d.payment || null, paidOnline = pay && pay.status === 'dibayar';
   const coName = co.brand || co.name || 'RAKAS Car Rental';
   document.title = `${DOC_T[d.kind]} ${d.number} — ${coName}`;
+  if (co.no_default_logo) { document.querySelector('.hdr')?.classList.add('hide'); document.querySelector('link[rel=icon]')?.remove(); }
   const wa = waIntl(co.whatsapp);
   $('dcBar').innerHTML = `<button class="btn btn-pri" type="button" id="dcPrint">⬇️ Simpan PDF / Cetak</button>
     ${isI && !isR && d.status !== 'dibayar' && bal > 0 && pay?.url && pay.status === 'menunggu' ? `<a class="btn btn-ok" href="${esc(pay.url)}" target="_blank" rel="noopener">💳 Bayar online ${esc(money(pay.amount))}</a>` : ''}
@@ -31,7 +32,7 @@ function render(d){
   $('dcPaper').innerHTML = `
   <header class="dc-head">
     <div class="dc-co">
-      <img src="${esc(co.logo || LOGO_DEFAULT)}" alt="" width="72" height="72">
+      ${co.logo || !co.no_default_logo ? `<img src="${esc(co.logo || LOGO_DEFAULT)}" alt="" width="72" height="72">` : `<span class="dc-mono">${esc(coName.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase())}</span>`}
       <div><b>${esc(coName)}</b>${co.ssm ? `<div>No. SSM: ${esc(co.ssm)}</div>` : ''}${co.address ? `<div>${nl(co.address)}</div>` : ''}${co.whatsapp ? `<div>Tel / WhatsApp: ${esc(co.whatsapp)}</div>` : ''}</div>
     </div>
     <div class="dc-title"><h1>${DOC_T[d.kind]}</h1>

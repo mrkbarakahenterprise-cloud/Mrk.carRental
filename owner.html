@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612101321">
-<link rel="stylesheet" href="css/agent.css?v=202612101321">
-<link rel="stylesheet" href="css/owner.css?v=202612101321">
+<link rel="stylesheet" href="css/site.css?v=202612101331">
+<link rel="stylesheet" href="css/agent.css?v=202612101331">
+<link rel="stylesheet" href="css/owner.css?v=202612101331">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -85,6 +85,12 @@
       <p class="ag-sub" id="owSub"></p></div>
       <div class="ow-month"><label for="owMonth">Bulan</label><input type="month" id="owMonth"></div>
     </section>
+    <div class="ow-tabs" role="tablist" id="owTabs">
+      <button type="button" role="tab" data-owt="sum" aria-selected="true">📊 Ringkasan</button>
+      <button type="button" role="tab" data-owt="doc" aria-selected="false">🧾 Invois &amp; resit</button>
+      <button type="button" role="tab" data-owt="co" aria-selected="false">🏢 Syarikat saya</button>
+    </div>
+    <div id="owTabSum">
     <div class="ow-stats" id="owStats"></div>
     <h2 class="ow-h">Kereta anda</h2>
     <div class="ow-cars" id="owCars"></div>
@@ -93,13 +99,70 @@
     <h2 class="ow-h">Senarai sewaan <span id="owMonthTxt"></span></h2>
     <div class="ow-panel"><div id="owSales"></div></div>
     <p class="ag-sub2 small" style="margin-top:14px">Hasil = sewa kereta sahaja (tidak termasuk deposit &amp; caj penghantaran). Bayaran anda = hasil × bahagian anda. Maklumat pelanggan tidak dipaparkan untuk privasi.</p>
+    </div>
+
+    <div id="owTabDoc" class="hide">
+      <div class="od-bar"><button class="btn" type="button" data-odnew="sebutharga">+ Sebut harga</button><button class="btn btn-pri" type="button" data-odnew="invois">+ Invois</button><button class="btn" type="button" data-odnew="resit">+ Resit</button></div>
+      <p class="ag-sub2 small" id="odHint"></p>
+      <div class="ow-stats" id="odStats"></div>
+      <div class="od-filter" id="odTabs"></div>
+      <input id="odQ" type="search" class="od-q" placeholder="Cari no. / pelanggan / telefon" aria-label="Cari dokumen">
+      <div class="ow-panel"><div id="odList"></div></div>
+    </div>
+
+    <div id="owTabCo" class="hide">
+      <div class="ow-panel">
+        <p class="ag-sub2">Maklumat ini dipaparkan pada sebut harga, invois &amp; resit anda. Pelanggan bayar terus ke akaun bank di bawah.</p>
+        <form id="coForm" class="fgrid">
+          <div class="f full"><span class="lbl">Logo syarikat</span><div class="od-up"><img id="coLogoPrev" alt="" width="84" height="84"><div><label class="btn sm" for="coLogoFile">📷 Muat naik logo</label> <button type="button" class="btn sm" id="coLogoDel">Buang</button><input type="file" id="coLogoFile" accept="image/png,image/jpeg,image/webp" class="vh"><p class="small" id="coLogoMsg">PNG segi empat sama paling cantik.</p></div></div></div>
+          <div class="f full"><label for="co_name">Nama syarikat</label><input id="co_name" maxlength="120" placeholder="cth Saifuddin Auto Enterprise"></div>
+          <div class="f"><label for="co_ssm">No. SSM</label><input id="co_ssm" maxlength="40"></div>
+          <div class="f"><label for="co_phone">Telefon / WhatsApp</label><input id="co_phone" maxlength="30" inputmode="tel"></div>
+          <div class="f full"><label for="co_address">Alamat</label><input id="co_address" maxlength="300"></div>
+          <div class="f"><label for="co_bank_name">Bank</label><input id="co_bank_name" maxlength="60" placeholder="cth Maybank"></div>
+          <div class="f"><label for="co_bank_account">No. akaun</label><input id="co_bank_account" maxlength="40" inputmode="numeric"></div>
+          <div class="f"><label for="co_bank_holder">Nama pemegang akaun</label><input id="co_bank_holder" maxlength="100"></div>
+          <div class="f"><label for="co_signer">Nama penandatangan</label><input id="co_signer" maxlength="80"></div>
+          <div class="f full"><label for="co_terms">Terma &amp; syarat ringkas</label><textarea id="co_terms" rows="4" maxlength="1500" placeholder="1. Deposit dipulangkan dalam 7 hari bekerja.&#10;2. Saman & kerosakan ditanggung penyewa."></textarea></div>
+          <div class="f full"><span class="lbl">Cop &amp; tandatangan</span><div class="od-up"><img id="coStampPrev" alt="" width="140" height="80" class="od-stamp"><div><label class="btn sm" for="coStampFile">📷 Muat naik cop</label> <button type="button" class="btn sm" id="coStampDel">Buang</button><input type="file" id="coStampFile" accept="image/png,image/jpeg,image/webp" class="vh"><p class="small" id="coStampMsg">Gambar cop + tandatangan atas kertas putih. Latar putih dibuang automatik.</p></div></div></div>
+          <div class="f full"><button class="btn btn-pri" type="submit" id="coSave">Simpan maklumat syarikat</button></div>
+        </form>
+      </div>
+    </div>
   </div>
 </main>
+<div class="ov hide" id="odov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="odTitle">
+  <h3 id="odTitle">Dokumen</h3>
+  <form id="odForm" class="fgrid">
+    <div class="f"><label for="od_kind">Jenis</label><select id="od_kind"><option value="sebutharga">Sebut harga</option><option value="invois">Invois</option><option value="resit">Resit</option></select></div>
+    <div class="f"><label for="od_issue">Tarikh</label><input id="od_issue" type="date" required></div>
+    <div class="f"><label for="od_cust">Nama pelanggan</label><input id="od_cust" maxlength="120" required></div>
+    <div class="f"><label for="od_phone">Telefon</label><input id="od_phone" maxlength="30" inputmode="tel"></div>
+    <div class="f"><label for="od_co">Syarikat pelanggan (jika ada)</label><input id="od_co" maxlength="120"></div>
+    <div class="f"><label for="od_email">E-mel</label><input id="od_email" type="email" maxlength="120"></div>
+    <div class="f full"><label for="od_addr">Alamat</label><input id="od_addr" maxlength="300"></div>
+    <div class="f full od-quick"><label for="od_car">Tambah sewa kereta</label><div class="od-qrow"><select id="od_car"></select><input id="od_days" type="number" min="1" value="1" aria-label="Bilangan hari"><span>hari</span><button type="button" class="btn sm" id="odAddCar">Tambah</button></div></div>
+    <div class="f full"><span class="lbl">Perkara</span>
+      <div class="dc-row dc-rh" aria-hidden="true"><span>Perkara</span><span>Kuantiti</span><span>Harga (RM)</span><span>Jumlah</span><span></span></div>
+      <div class="dc-rows" id="odRows"></div><button type="button" class="linkbtn" id="odAddRow">+ Tambah baris</button></div>
+    <div class="f"><label for="od_disc">Diskaun (RM)</label><input id="od_disc" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f"><label for="od_dep">Deposit keselamatan (RM)</label><input id="od_dep" type="number" min="0" step="0.01" value="0"></div>
+    <div class="f" id="odDueF"><label for="od_due" id="odDueL">Tarikh akhir bayar</label><input id="od_due" type="date"></div>
+    <div class="f od-r"><label for="od_paid">Jumlah diterima (RM)</label><input id="od_paid" type="number" min="0" step="0.01"></div>
+    <div class="f od-r"><label for="od_pm">Kaedah bayaran</label><select id="od_pm"><option value="tunai">Tunai</option><option value="bank">Pindahan bank</option><option value="duitnow">DuitNow QR</option><option value="lain">Lain-lain</option></select></div>
+    <div class="f od-r"><label for="od_pref">No. rujukan</label><input id="od_pref" maxlength="60"></div>
+    <div class="f full"><label for="od_notes">Catatan (pelanggan nampak)</label><textarea id="od_notes" rows="2" maxlength="1000"></textarea></div>
+  </form>
+  <div class="dc-tot" id="odTot"></div>
+  <p class="bk-err" id="odErr" role="alert"></p>
+  <div class="mfoot"><button class="btn od-del hide" type="button" id="odCancel">Batalkan</button><span style="flex:1"></span><button class="btn" type="button" id="odClose">Tutup</button><button class="btn btn-pri" type="button" id="odSave">Simpan</button></div>
+</div></div>
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101321"></script>
-<script src="js/common.js?v=202612101321"></script>
-<script src="js/owner.js?v=202612101321"></script>
+<script src="js/config.js?v=202612101331"></script>
+<script src="js/common.js?v=202612101331"></script>
+<script src="js/owner.js?v=202612101331"></script>
+<script src="js/owner-docs.js?v=202612101331"></script>
 </body>
 </html>

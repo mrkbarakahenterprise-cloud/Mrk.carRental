@@ -81,7 +81,7 @@ async function load(){
   $('agWho').innerHTML = `<b>${esc(D.owner.name)}</b>Rakan armada`;
   $('owHi').textContent = 'Selamat datang, ' + D.owner.name;
   $('owSub').textContent = `${D.cars.length} kereta · bahagian anda ${+D.owner.share_percent}% daripada hasil sewa${D.owner.bank_name ? ` · bayaran ke ${D.owner.bank_name} ${D.owner.bank_account || ''}` : ''}`;
-  render();
+  render(); if (typeof odInit === "function") odInit();
 }
 const imgOk = u => /^https:\/\//i.test(u || '');
 const monthName = m => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });

@@ -1183,3 +1183,125 @@ begin
 end $$;
 revoke all on function public.doc_view(text) from public;
 grant execute on function public.doc_view(text) to anon, authenticated;
+-- =====================================================================
+-- Dokumen rakan armada: jenama syarikat rakan sendiri
+-- =====================================================================
+alter table public.fleet_owners
+  add column if not exists co_name text, add column if not exists co_ssm text, add column if not exists co_address text,
+  add column if not exists co_phone text, add column if not exists co_logo text, add column if not exists co_stamp text,
+  add column if not exists co_signer text, add column if not exists co_bank_name text, add column if not exists co_bank_account text,
+  add column if not exists co_bank_holder text, add column if not exists co_terms text;
+
+alter table public.documents add column if not exists owner_id uuid references public.fleet_owners(id) on delete set null;
+create index if not exists documents_owner_idx on public.documents(owner_id);
+-- nombor berasingan untuk setiap syarikat
+alter table public.documents drop constraint if exists documents_number_key;
+create unique index if not exists documents_number_uq on public.documents (coalesce(owner_id, '00000000-0000-0000-0000-000000000000'::uuid), number);
+alter table public.doc_counters add column if not exists scope uuid not null default '00000000-0000-0000-0000-000000000000'::uuid;
+alter table public.doc_counters drop constraint if exists doc_counters_pkey;
+alter table public.doc_counters add primary key (scope, kind, yr);
+
+create or replace function public.doc_number() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare y int := extract(year from coalesce(new.issue_date, current_date)); p text; k int;
+  sc uuid := coalesce(new.owner_id, '00000000-0000-0000-0000-000000000000'::uuid);
+begin
+  insert into doc_counters(scope, kind, yr, n) values (sc, new.kind, y, 1)
+    on conflict (scope, kind, yr) do update set n = doc_counters.n + 1 returning n into k;
+  p := case new.kind when 'sebutharga' then 'QT' when 'invois' then 'INV' else 'RS' end;
+  new.number := p || '-' || y || '-' || lpad(k::text, 4, '0');
+  return new;
+end $$;
+
+-- rakan armada yang diluluskan (bukan staf)
+create or replace function public.my_owner_id() returns uuid
+language sql stable security definer set search_path = public as $$
+  select id from fleet_owners where user_id = auth.uid() and approved_at is not null
+    and not exists (select 1 from staff where user_id = auth.uid()) limit 1;
+$$;
+revoke all on function public.my_owner_id() from public;
+grant execute on function public.my_owner_id() to authenticated;
+
+drop policy if exists documents_owner on public.documents;
+create policy documents_owner on public.documents for all to authenticated
+  using (owner_id is not null and owner_id = public.my_owner_id())
+  with check (owner_id is not null and owner_id = public.my_owner_id()
+    and (car_id is null or exists (select 1 from cars c where c.id = car_id and c.owner_id = public.my_owner_id())));
+
+-- rakan kemas kini maklumat syarikat sendiri sahaja (bukan akaun bayaran RAKAS → rakan)
+create or replace function public.owner_update_company(p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare oid uuid := public.my_owner_id();
+begin
+  if oid is null then raise exception 'Bukan rakan armada'; end if;
+  update fleet_owners set
+    co_name = nullif(left(trim(p->>'co_name'), 120), ''), co_ssm = nullif(left(trim(p->>'co_ssm'), 40), ''),
+    co_address = nullif(left(trim(p->>'co_address'), 300), ''), co_phone = nullif(left(trim(p->>'co_phone'), 30), ''),
+    co_signer = nullif(left(trim(p->>'co_signer'), 80), ''), co_bank_name = nullif(left(trim(p->>'co_bank_name'), 60), ''),
+    co_bank_account = nullif(left(trim(p->>'co_bank_account'), 40), ''), co_bank_holder = nullif(left(trim(p->>'co_bank_holder'), 100), ''),
+    co_terms = nullif(left(trim(p->>'co_terms'), 1500), ''),
+    co_logo = case when p ? 'co_logo' then nullif(p->>'co_logo', '') else co_logo end,
+    co_stamp = case when p ? 'co_stamp' then nullif(p->>'co_stamp', '') else co_stamp end
+  where id = oid;
+end $$;
+revoke all on function public.owner_update_company(jsonb) from public;
+grant execute on function public.owner_update_company(jsonb) to authenticated;
+
+-- muat naik logo/cop rakan: site-assets/owner/<id>/...
+drop policy if exists owner_assets_insert on storage.objects;
+create policy owner_assets_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'site-assets' and (storage.foldername(name))[1] = 'owner' and (storage.foldername(name))[2] = public.my_owner_id()::text);
+
+-- paparan awam: guna jenama rakan jika dokumen milik rakan; tiada bayaran online
+create or replace function public.doc_view(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare d documents; s settings; w fleet_owners; pay jsonb; par text; co jsonb;
+begin
+  if p_token is null or length(p_token) < 32 then return null; end if;
+  select * into d from documents where token = p_token and status <> 'batal';
+  if not found then return null; end if;
+  select * into s from settings where id = 1;
+  if d.owner_id is not null then
+    select * into w from fleet_owners where id = d.owner_id;
+    co := jsonb_build_object('name', coalesce(w.co_name, w.name), 'brand', coalesce(w.co_name, w.name), 'address', w.co_address, 'whatsapp', coalesce(w.co_phone, w.phone),
+      'logo', w.co_logo, 'no_default_logo', true, 'ssm', coalesce(w.co_ssm, w.ic_or_ssm), 'bank_name', coalesce(w.co_bank_name, w.bank_name),
+      'bank_account', coalesce(w.co_bank_account, w.bank_account), 'bank_holder', w.co_bank_holder, 'terms', w.co_terms, 'stamp', w.co_stamp, 'signer', w.co_signer);
+  else
+    select jsonb_build_object('url', short_url, 'status', status, 'amount', amount, 'paid', amount_paid)
+      into pay from payments where kind = 'manual' and target_id = d.id and status in ('menunggu','dibayar','separa') order by created_at desc limit 1;
+    co := jsonb_build_object('name', s.name, 'brand', s.brand_title, 'address', s.address, 'whatsapp', s.whatsapp, 'logo', s.logo_url,
+      'ssm', s.ssm_no, 'bank_name', s.bank_name, 'bank_account', s.bank_account, 'bank_holder', s.bank_holder,
+      'terms', s.doc_terms, 'stamp', s.stamp_url, 'signer', s.signer_name);
+  end if;
+  select number into par from documents where id = d.parent_id;
+  return jsonb_build_object(
+    'kind', d.kind, 'number', d.number, 'status', d.status, 'customer', d.customer, 'phone', d.phone, 'email', d.email,
+    'address', d.address, 'company', d.company, 'issue_date', d.issue_date, 'due_date', d.due_date, 'items', d.items,
+    'discount', d.discount, 'deposit', d.deposit, 'subtotal', d.subtotal, 'total', d.total, 'paid', d.paid,
+    'pay_method', d.pay_method, 'pay_ref', d.pay_ref, 'notes', d.notes, 'parent', par, 'payment', pay, 'co', co);
+end $$;
+revoke all on function public.doc_view(text) from public;
+grant execute on function public.doc_view(text) to anon, authenticated;
+
+-- portal rakan: tambah id & maklumat syarikat
+create or replace function public.owner_portal_me()
+ returns json language plpgsql stable security definer set search_path to 'public' as $function$
+declare w fleet_owners;
+begin
+  select * into w from fleet_owners where user_id = auth.uid() and not exists (select 1 from staff where user_id = auth.uid());
+  if not found then return null; end if;
+  if w.approved_at is null then return json_build_object('pending', true, 'owner', json_build_object('name', w.name, 'email', w.login_email)); end if;
+  return json_build_object(
+    'owner', json_build_object('id', w.id, 'name', w.name, 'phone', w.phone, 'share_percent', w.share_percent, 'bank_name', w.bank_name, 'bank_account', w.bank_account, 'ic_or_ssm', w.ic_or_ssm,
+      'co_name', w.co_name, 'co_ssm', w.co_ssm, 'co_address', w.co_address, 'co_phone', w.co_phone, 'co_logo', w.co_logo, 'co_stamp', w.co_stamp, 'co_signer', w.co_signer,
+      'co_bank_name', w.co_bank_name, 'co_bank_account', w.co_bank_account, 'co_bank_holder', w.co_bank_holder, 'co_terms', w.co_terms),
+    'company', (select json_build_object('name', name, 'whatsapp', whatsapp) from settings where id = 1),
+    'today', my_today(),
+    'cars', coalesce((select json_agg(json_build_object('id', c.id, 'brand', c.brand, 'name', c.name, 'plate', c.plate, 'image_url', c.image_url,
+        'category', c.category, 'color', c.color, 'price', c.price, 'deposit', c.deposit, 'status', c.status, 'odometer', c.odometer,
+        'road_tax_expiry', c.road_tax_expiry, 'insurance_expiry', c.insurance_expiry) order by c.brand, c.name) from cars c where c.owner_id = w.id), '[]'::json),
+    'sales', coalesce((select json_agg(json_build_object('car_id', s.car_id, 'start_date', s.start_date, 'end_date', s.end_date, 'days', s.days, 'total', s.total) order by s.start_date desc)
+        from sales s join cars c on c.id = s.car_id where c.owner_id = w.id and s.start_date >= (my_today() - interval '13 months')), '[]'::json),
+    'busy', coalesce((select json_agg(json_build_object('car_id', k.car_id, 'start_date', k.start_date, 'end_date', k.end_date) order by k.start_date)
+        from car_busy() k join cars c on c.id = k.car_id where c.owner_id = w.id and k.end_date > my_today()), '[]'::json));
+end $function$;

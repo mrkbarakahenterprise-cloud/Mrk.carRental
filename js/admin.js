@@ -2316,6 +2316,8 @@ const DC_T = { sebutharga:'Sebut harga', invois:'Invois', resit:'Resit' };
 const DC_ST = { aktif:['Belum bayar','p-baru'], diterima:['Diterima pelanggan','p-disahkan'], dibayar:['Dibayar','p-disahkan'], batal:['Batal','p-batal'] };
 const PAY_M = { tunai:'Tunai', bank:'Pindahan bank', online:'Online', duitnow:'DuitNow QR', lain:'Lain-lain' };
 const docUrl = d => new URL('dokumen.html?k=' + d.token, location.href).href;
+const ownerById = id => owners.find(w => w.id === id);
+const issuerName = d => { const w = d.owner_id && ownerById(d.owner_id); return w ? (w.co_name || w.name) : (cfg.brand_title || cfg.name || 'RAKAS Car Rental'); };
 const docBal = d => r2(Math.max(0, (+d.total || 0) - (+d.paid || 0)));
 async function loadDocs(){
   const { data, error } = await sb.from('documents').select('*').order('created_at', { ascending:false }).limit(1000);
@@ -2346,14 +2348,14 @@ function renderDocs(){
   const L = docs.filter(d => (dcFilter === 'semua' || (dcFilter === 'belum' ? d.kind === 'invois' && d.status === 'aktif' : d.kind === dcFilter)) && (!q || `${d.number} ${d.customer} ${d.phone || ''} ${d.company || ''}`.toLowerCase().includes(q))).slice(0, 150);
   $('dcList').innerHTML = L.length ? L.map(d => { const st = dcStatus(d), par = d.parent_id && docs.find(x => x.id === d.parent_id), op = d.status !== 'batal';
     const pOn = d.kind === 'invois' && pays.find(p => p.kind === 'manual' && p.target_id === d.id && p.status === 'menunggu');
-    return `<div class="li dc-li"><div><b>${esc(d.number)}</b> · ${esc(DC_T[d.kind])} <span class="pill ${st[1]}">${esc(st[0])}</span>${pOn ? ' <span class="pill">💳 pautan online dihantar</span>' : ''}
+    return `<div class="li dc-li"><div><b>${esc(d.number)}</b> · ${esc(DC_T[d.kind])} <span class="pill ${st[1]}">${esc(st[0])}</span>${pOn ? ' <span class="pill">💳 pautan online dihantar</span>' : ''}${d.owner_id ? ` <span class="pill p-agent">🏢 ${esc(issuerName(d))}</span>` : ''}
       <div class="small">${esc(d.customer)}${d.company ? ' (' + esc(d.company) + ')' : ''}${d.phone ? ' · ' + esc(d.phone) : ''} · ${esc(fmtD(d.issue_date))}${par ? ' · rujukan ' + esc(par.number) : ''}${d.kind === 'resit' ? ' · ' + esc(PAY_M[d.pay_method] || d.pay_method || '') : ''}</div></div>
       <div class="dc-amt"><b>${esc(rm(d.kind === 'resit' ? d.paid : d.total))}</b></div>
       <div class="acts">
         <a class="btn sm" href="${esc(docUrl(d))}" target="_blank" rel="noopener">👁️ Lihat / PDF</a>
         ${op && d.phone ? `<button data-dcwa="${esc(d.id)}">💬 WhatsApp</button>` : ''}
         ${d.kind === 'sebutharga' && d.status === 'aktif' ? `<button class="ok" data-dcinv="${esc(d.id)}">→ Jadikan invois</button>` : ''}
-        ${op && d.kind === 'invois' && d.status === 'aktif' ? `<button class="ok" data-dcpay="${esc(d.id)}">💵 Terima bayaran</button>${payOn ? `<button data-dconl="${esc(d.id)}">💳 Pautan online</button>` : ''}` : ''}
+        ${op && d.kind === 'invois' && d.status === 'aktif' ? `<button class="ok" data-dcpay="${esc(d.id)}">💵 Terima bayaran</button>${payOn && !d.owner_id ? `<button data-dconl="${esc(d.id)}">💳 Pautan online</button>` : ''}` : ''}
         ${op && !(d.kind === 'invois' && +d.paid > 0) ? `<button data-dced="${esc(d.id)}">Sunting</button>` : ''}
       </div></div>`; }).join('') : none(q ? 'Tiada padanan.' : 'Belum ada dokumen. Cipta dari butang di atas, atau dari Tempahan / Jadual / Jualan.');
 }
@@ -2375,12 +2377,18 @@ function dcKindUi(){
   $('dcDueF').classList.toggle('hide', k === 'resit'); $('dcDueL').textContent = k === 'sebutharga' ? 'Sah sehingga' : 'Tarikh akhir bayar';
   if (!dcEdit) $('dcTitle').textContent = DC_T[k] + ' baru';
 }
+function dcIssuerNote(){ const w = ownerById($('dc_issuer').value);
+  $('dcIssuerNote').textContent = w ? `Logo, SSM, bank & cop ${w.co_name || w.name} digunakan. Bayaran terus ke akaun rakan (tiada bayaran online).${w.co_name ? '' : ' Rakan belum isi maklumat syarikat di portal mereka.'}` : ''; }
+$('dc_issuer').addEventListener('change', dcIssuerNote);
 $('dc_kind').addEventListener('change', () => { dcKindUi(); if (!dcEdit && $('dc_kind').value === 'resit' && !$('dc_paid').value) $('dc_paid').value = dcCalc().total; });
 $('dcRows').addEventListener('input', dcCalc); ['dc_disc','dc_dep'].forEach(i => $(i).addEventListener('input', dcCalc));
 $('dcRows').addEventListener('click', e => { if (e.target.closest('.dc-x')) { e.target.closest('.dc-row').remove(); if (!$('dcRows').children.length) $('dcRows').insertAdjacentHTML('beforeend', rowHtml()); dcCalc(); } });
 $('dcAddRow').onclick = () => { $('dcRows').insertAdjacentHTML('beforeend', rowHtml()); $('dcRows').lastElementChild.querySelector('.dc-d').focus(); };
 function openDoc(d, pre = {}){
   dcEdit = d || null; dcCtx = d ? {} : { source_kind: pre.source_kind || 'manual', source_id: pre.source_id || null, parent_id: pre.parent_id || null, car_id: pre.car_id || null };
+  const iss = d ? d.owner_id : (pre.owner_id !== undefined ? pre.owner_id : (carById(pre.car_id)?.owner_id || null));
+  $('dc_issuer').innerHTML = `<option value="">${esc(cfg.brand_title || cfg.name || 'RAKAS Car Rental')} (RAKAS)</option>` + owners.filter(w => w.approved_at || w.id === iss).map(w => `<option value="${esc(w.id)}">🏢 ${esc(w.co_name || w.name)} (rakan armada)</option>`).join('');
+  $('dc_issuer').value = iss || ''; $('dc_issuer').disabled = !!d || !!pre.parent_id; dcIssuerNote();
   const x = d || pre, k = x.kind || 'invois';
   $('dc_kind').value = k; $('dc_kind').disabled = !!d;
   $('dc_issue').value = x.issue_date || today(); $('dc_cust').value = x.customer || ''; $('dc_phone').value = x.phone || ''; $('dc_co').value = x.company || '';
@@ -2406,7 +2414,7 @@ $('dcSave').onclick = async () => {
   if (k === 'resit') Object.assign(o, { paid: r2(+$('dc_paid').value || 0), pay_method: $('dc_pm').value, pay_ref: v('dc_pref'), status: 'dibayar' });
   if (k === 'resit' && !(o.paid > 0)) { $('dcErr').textContent = 'Isi jumlah diterima.'; return; }
   $('dcSave').disabled = true;
-  const r = dcEdit ? await sb.from('documents').update(o).eq('id', dcEdit.id).select().single() : await sb.from('documents').insert({ kind: k, ...dcCtx, ...o }).select().single();
+  const r = dcEdit ? await sb.from('documents').update(o).eq('id', dcEdit.id).select().single() : await sb.from('documents').insert({ kind: k, ...dcCtx, owner_id: $('dc_issuer').value || null, ...o }).select().single();
   $('dcSave').disabled = false;
   if (r.error) { $('dcErr').textContent = 'Gagal: ' + r.error.message; return; }
   // resit daripada invois → kemas kini baki invois
@@ -2420,7 +2428,7 @@ $('dcCancel').onclick = () => { const d = dcEdit; if (d) confirmDel(`Batalkan ${
   if (d.kind === 'resit' && d.parent_id) { const p = docs.find(x => x.id === d.parent_id); if (p) { const paid = r2(Math.max(0, (+p.paid || 0) - (+d.paid || 0))); await sb.from('documents').update({ paid, status: paid >= +p.total ? 'dibayar' : 'aktif' }).eq('id', p.id); } }
   $('dcov').classList.add('hide'); loadDocs(); return 'Dokumen dibatalkan'; }); };
 function dcWaText(d){
-  const co = cfg.brand_title || cfg.name || 'RAKAS Car Rental', u = docUrl(d);
+  const co = issuerName(d), u = docUrl(d);
   if (d.kind === 'sebutharga') return `Salam ${d.customer}, terima kasih atas pertanyaan anda 🙏\n\nBerikut sebut harga *${d.number}* daripada ${co}:\n💰 Jumlah: *${rm(d.total)}*${d.due_date ? `\n📅 Sah sehingga ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nBalas "SETUJU" untuk sahkan tempahan. Terima kasih!`;
   if (d.kind === 'invois') return `Salam ${d.customer}, berikut invois *${d.number}* daripada ${co}:\n💰 Baki perlu dibayar: *${rm(docBal(d))}*${d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nAnda boleh simpan PDF dan lihat cara bayaran di pautan di atas. Terima kasih!`;
   return `Salam ${d.customer}, terima kasih! Bayaran *${rm(d.paid)}* telah diterima ✅\n\nResit rasmi *${d.number}*:\n${u}`;
@@ -2441,7 +2449,7 @@ $('dcList').addEventListener('click', e => {
   if (key === 'dconl') return openPay({ kind:'manual', target_id: d.id, amount: docBal(d), customer: d.customer, phone: d.phone || '', purpose: +d.paid > 0 ? 'baki' : 'penuh', description: `Invois ${d.number} · ${cfg.brand_title || cfg.name || 'RAKAS Car Rental'}` });
 });
 const docCopy = d => ({ customer: d.customer, phone: d.phone, email: d.email, company: d.company, address: d.address, items: d.items, discount: d.discount, deposit: d.deposit,
-  source_kind: d.source_kind, source_id: d.source_id, car_id: d.car_id });
+  source_kind: d.source_kind, source_id: d.source_id, car_id: d.car_id, owner_id: d.owner_id || null });
 
 // Dokumen automatik daripada tempahan / jadual / jualan
 function docFor(kind, srcKind, x){
