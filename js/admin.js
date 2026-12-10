@@ -2709,5 +2709,74 @@ $('mkAi').onclick = async () => {
 };
 $('idMk').onclick = () => { const R = idleCars(); $('idoSub').textContent = `${fmtD(R.a)} – ${fmtD(addDays(R.z, -1))} · ${R.cars.length} kereta masih kosong.`; $('idoList').innerHTML = idleHtml(); mkRender(); $('idov').classList.remove('hide'); $('mkH').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
 
+
+/* ---------- Semak kereta kosong daripada mesej pertanyaan ejen / pelanggan ---------- */
+const AV_KW = [
+  [/voxy|noah|serena|innova|avanza|exora|alza|vellfire|alphard|estima|staria|previa|odyssey|stream|sienta|xpander|ertiga|veloz|aruz7|mpv|7 ?seater|8 ?seater|11 ?seater/i, 'MPV'],
+  [/starex|hiace|urvan|van\b|11 ?seat|12 ?seat/i, 'Van'],
+  [/hr-?v|cr-?v|cx-?[0-9]|x50|x70|x90|ativa|aruz|x-?trail|fortuner|suv|rush|outlander/i, 'SUV'],
+  [/city|vios|civic|bezza|saga|persona|almera|cerato|accord|camry|sedan/i, 'Sedan'],
+  [/axia|myvi|kancil|viva|iriz|jazz|yaris|kompak|compact|hatchback|kecil/i, 'Kompak'],
+  [/hilux|triton|ranger|navara|pick ?up|pikap/i, 'Pikap']];
+let avState = null;
+function avParse(){
+  const r = waParse($('avText').value.trim(), cars, today())[0]; if (!r) return toast('Mesej tidak dapat dibaca — isi tarikh & jenis kereta sendiri');
+  if (r.carText) $('av_car').value = r.carText;
+  if (r.start_date) $('av_s').value = r.start_date; if (r.start_time) $('av_st').value = r.start_time;
+  if (r.end_date) $('av_e').value = r.end_date; if (r.end_time) $('av_et').value = r.end_time;
+  avState = { name: r.customer, place: r.out_place, raw: r.raw };
+  avRun();
+}
+function avRun(){
+  const s = $('av_s').value, e = $('av_e').value, st = $('av_st').value || '10:00', et = $('av_et').value || '10:00', want = $('av_car').value.trim();
+  if (!s || !e) { $('avRes').innerHTML = none('Isi tarikh ambil & pulang.'); $('avInfo').textContent = ''; return; }
+  if (e < s) { $('avRes').innerHTML = none('Tarikh pulang sebelum tarikh ambil.'); return; }
+  const sp = rentSpan(s, st, e, et, cfg), days = sp.days || 1;
+  // padanan nama: "Voxy / serena / similar" → setiap perkataan
+  const terms = want.split(/\/|,|\bor\b|\batau\b|\bdan\b|&/i).map(x => x.trim()).filter(Boolean);
+  const similar = /similar|sama|setaraf|seumpama|any|mana2|mana-mana|lain/i.test(want);
+  const exact = new Set();
+  terms.forEach(t => { if (/similar|sama|setaraf|any/i.test(t)) return; const k = waNorm(t); if (k.length < 3) return;
+    cars.forEach(c => { if (waNorm(c.brand + c.name).includes(k)) exact.add(c.id); }); });
+  let cats = new Set(cars.filter(c => exact.has(c.id)).map(c => c.category));
+  AV_KW.forEach(([re, cat]) => { if (re.test(want)) cats.add(cat); });
+  CATS.forEach(cat => { if (new RegExp('\\b' + cat + '\\b', 'i').test(want)) cats.add(cat); });
+  const pool = cars.filter(c => c.status !== 'servis' && (exact.has(c.id) || ((similar || !exact.size) && cats.has(c.category)) || (!want)));
+  const ref = cars.filter(c => exact.has(c.id)).map(c => +c.price), refP = ref.length ? ref.reduce((a, b) => a + b, 0) / ref.length : null;
+  const busy = c => carSpans(c.id).filter(x => x.s <= e && x.e > s);
+  const freeFrom = (c, b) => { let d = b.reduce((m, x) => x.e > m ? x.e : m, s); for (let i = 0; i < 120; i++) { const hit = carSpans(c.id).find(x => x.s <= d && x.e > d); if (!hit) return d; d = hit.e; } return null; };
+  const rows = pool.map(c => { const b = busy(c), q = quote(c, days, s, cfg.long_tiers), xf = sp.xh ? r2(sp.xh * hourRate(c, cfg)) : 0;
+    return { c, ok: !b.length, b, q, xf, total: r2(q.total + xf), ex: exact.has(c.id), next: b.length ? freeFrom(c, b) : null }; })
+    .sort((a, b) => (b.ok - a.ok) || (b.ex - a.ex) || (refP != null ? Math.abs(+a.c.price - refP) - Math.abs(+b.c.price - refP) : +a.c.price - +b.c.price));
+  avState = { ...(avState || {}), s, e, st, et, days, xh: sp.xh, rows, want };
+  const okN = rows.filter(r => r.ok).length;
+  $('avInfo').innerHTML = `<b>${esc(dayLong(s))} ${esc(t12h(st))}</b> → <b>${esc(dayLong(e))} ${esc(t12h(et))}</b> · <b>${days} hari</b>${sp.xh ? ` + ${sp.xh} jam lebih masa` : ''}${cats.size ? ` · kategori: ${esc([...cats].join(', '))}` : ''}${terms.length && !exact.size && !cats.size ? ' · <span class="bad">model tiada dalam armada</span>' : ''}`;
+  $('avRes').innerHTML = rows.length ? `<p class="av-sum">${okN ? `✅ <b>${okN}</b> kereta kosong` : '❌ Tiada kereta kosong untuk tarikh ini'}${rows.length - okN ? ` · ${rows.length - okN} ada sewaan` : ''}</p>` + rows.map(r => `<div class="li av-li ${r.ok ? 'av-ok' : 'av-no'}"><div>
+      <b>${r.ok ? '✅' : '❌'} ${esc(r.c.brand)} ${esc(r.c.name)}</b> <span class="small">${esc(r.c.plate)}</span>${r.ex ? ' <span class="pill p-disahkan">diminta</span>' : ''}
+      <div class="small">${r.ok ? `${esc(rm(r.q.rate))}/hari × ${days}${r.q.lp ? ` · diskaun sewa panjang ${r.q.lp}%` : ''}${r.q.plan !== 'harian' ? ` · pakej ${r.q.plan}` : ''}${r.q.promo ? ' · 🔥 promo' : ''}${r.xf ? ` · lebih masa ${esc(rm(r.xf))}` : ''}${+r.c.deposit ? ` · deposit ${esc(rm(r.c.deposit))}` : ''}`
+        : `Ada sewaan ${r.b.map(x => `${esc(fmtD(x.s).slice(0, 5))}–${esc(fmtD(addDays(x.e, -1)).slice(0, 5))} (${esc(x.label)})`).join(', ')}${r.next ? ` · kosong semula ${esc(fmtD(r.next))}` : ''}`}</div></div>
+      ${r.ok ? `<div class="av-r"><b>${esc(rm(r.total))}</b><button type="button" class="btn sm" data-avbook="${esc(r.c.id)}">+ Jadual</button></div>` : ''}</div>`).join('')
+    : none(want ? 'Tiada kereta sepadan. Cuba tulis kategori (MPV / SUV / Sedan / Kompak) atau kosongkan untuk semua kereta.' : 'Tiada kereta.');
+}
+function avText(){
+  const S = avState; if (!S?.rows) return '';
+  const ok = S.rows.filter(r => r.ok), co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental';
+  const head = `${S.name ? `Salam, untuk *${S.name}*` : 'Salam'} 👋\n📅 ${fmtD(S.s)} ${t12h(S.st)} → ${fmtD(S.e)} ${t12h(S.et)} (*${S.days} hari*${S.xh ? ` + ${S.xh} jam` : ''})\n`;
+  if (!ok.length) return head + `\nMaaf, ${S.want || 'kereta'} tiada kosong untuk tarikh ini 🙏\n` + (S.rows.filter(r => r.next).slice(0, 3).map(r => `• ${r.c.brand} ${r.c.name} — kosong semula ${fmtD(r.next)}`).join('\n') || '') + `\n\n— ${co}`;
+  return head + `\n✅ *Kereta kosong:*\n` + ok.slice(0, 8).map(r => `🚗 *${r.c.brand} ${r.c.name}* — ${rm(r.total)}${r.q.lp || r.q.plan !== 'harian' ? ' (termasuk diskaun)' : ''}${+r.c.deposit ? ` + deposit ${rm(r.c.deposit)}` : ''}`).join('\n')
+    + `\n\nHarga untuk ${S.days} hari${S.xh ? ' termasuk lebih masa' : ''}. Caj hantar/ambil di lokasi dikira berasingan.\nNak saya hold kereta yang mana? 🙂\n\n— ${co}`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-avopen]')) { $('avov').classList.remove('hide'); if (!$('av_s').value) { $('av_s').value = today(); $('av_e').value = addDays(today(), 1); } avRun(); } });
+$('avRead').onclick = avParse;
+$('avPaste').onclick = async () => { try { $('avText').value = await navigator.clipboard.readText(); avParse(); } catch (err) { toast('Tekan lama pada kotak dan pilih Tampal'); } };
+$('avText').addEventListener('paste', () => setTimeout(avParse, 50));
+['av_car','av_s','av_st','av_e','av_et'].forEach(i => $(i).addEventListener('input', avRun));
+$('avCopy').onclick = () => navigator.clipboard.writeText(avText()).then(() => toast('Jawapan disalin'), () => toast('Gagal salin'));
+$('avWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(avText()), '_blank', 'noopener');
+$('avRes').addEventListener('click', e => { const b = e.target.closest('[data-avbook]'); if (!b) return; const S = avState, r = S.rows.find(x => x.c.id === b.dataset.avbook); if (!r) return;
+  $('avov').classList.add('hide'); location.hash = 'jadual';
+  setTimeout(() => { openBlock(null, { car: r.c.id, date: S.s }); $('j_end').value = S.e; $('j_stime').value = S.st; $('j_etime').value = S.et; $('j_customer').value = S.name || ''; $('j_total').value = r.total;
+    if (+r.c.deposit) $('j_deposit').value = +r.c.deposit; if (S.place) { $('j_omode').value = 'hantar'; $('j_oplace').value = S.place; jPlaceUpd(); } if (S.raw) $('j_note').value = S.raw.slice(0, 300); }, 150); });
+
 boot();
 }

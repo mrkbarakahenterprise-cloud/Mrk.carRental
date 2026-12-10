@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101445">
+<link rel="stylesheet" href="css/admin.css?v=202612101457">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -106,7 +106,7 @@
 
   <!-- UTAMA -->
   <div id="pUtama" class="hide">
-    <div class="bar"><div><h2 id="hello">Selamat datang</h2><div class="sub" id="todayTxt"></div></div><button class="btn" id="refreshBtn">↻ Muat semula</button></div>
+    <div class="bar"><div><h2 id="hello">Selamat datang</h2><div class="sub" id="todayTxt"></div></div><div class="row"><button class="btn pri" type="button" data-avopen>🔎 Semak kereta kosong</button><button class="btn" id="refreshBtn">↻ Muat semula</button></div></div>
     <div class="stats" id="uStats"></div>
     <div class="panel idle-panel" id="idPanel">
       <div class="panel-h"><h3 class="h">🚨 Kereta belum ada tempahan</h3>
@@ -146,7 +146,7 @@
   <!-- JADUAL -->
   <div id="pJadual" class="hide">
     <div class="bar"><div><h2>Jadual tempahan</h2><div class="sub">Semua tempahan setiap kereta mengikut tarikh. Tekan petak kosong untuk tambah, tekan tempahan untuk ubah. Laman pelanggan &amp; portal ejen ikut jadual ini.</div></div>
-      <div class="row"><button class="btn" type="button" id="jdWa">📋 Tampal mesej WhatsApp</button><button class="btn pri" type="button" id="jdAdd">+ Tambah tempahan</button></div></div>
+      <div class="row"><button class="btn" type="button" data-avopen>🔎 Semak kosong</button><button class="btn" type="button" id="jdWa">📋 Tampal mesej WhatsApp</button><button class="btn pri" type="button" id="jdAdd">+ Tambah tempahan</button></div></div>
     <div class="jd-tools">
       <div class="jd-nav"><button class="btn sm" type="button" id="jdPrev" aria-label="Bulan sebelum">‹</button><b id="jdMonth"></b><button class="btn sm" type="button" id="jdNext" aria-label="Bulan seterusnya">›</button><button class="btn sm" type="button" id="jdToday">Hari ini</button></div>
       <div class="f search"><input id="jdQ" type="search" placeholder="Cari kereta / plat / nama" aria-label="Cari dalam jadual"></div>
@@ -838,6 +838,23 @@
   <div class="mfoot"><button class="btn" type="button" id="idoLater">Nanti</button><button class="btn" type="button" id="idoCopy">Salin</button><button class="btn ok" type="button" id="idoWa">📤 Hantar ke WhatsApp</button></div>
 </div></div>
 
+<!-- Semak kereta kosong (pertanyaan ejen / pelanggan) -->
+<div class="ov hide" id="avov"><div class="modal av-modal" role="dialog" aria-modal="true" aria-labelledby="avTitle">
+  <h3 id="avTitle">🔎 Semak kereta kosong</h3>
+  <div class="f"><label for="avText">Tampal mesej pertanyaan WhatsApp (pilihan)</label><textarea id="avText" rows="4" placeholder="✅ Nama : Rosman&#10;🚘 Jenis kereta: Voxy / Serena / Similar&#10;✅ Tarikh Mula : 25.12.26&#10;🕛 Masa Mula : 10am&#10;✅ Tarikh Tamat : 06/01/27&#10;🕛 Masa Tamat : 6am"></textarea></div>
+  <div class="row av-tools"><button type="button" class="btn sm" id="avPaste">📋 Tampal dari clipboard</button><button type="button" class="btn sm pri" id="avRead">Baca mesej</button></div>
+  <form id="avForm" class="fgrid av-form">
+    <div class="f full"><label for="av_car">Jenis kereta diminta</label><input id="av_car" placeholder="cth: Voxy / Serena / similar  ·  atau MPV  ·  atau Axia"></div>
+    <div class="f"><label for="av_s">Tarikh ambil</label><input id="av_s" type="date"></div>
+    <div class="f"><label for="av_st">Masa ambil</label><input id="av_st" type="time" value="10:00"></div>
+    <div class="f"><label for="av_e">Tarikh pulang</label><input id="av_e" type="date"></div>
+    <div class="f"><label for="av_et">Masa pulang</label><input id="av_et" type="time" value="10:00"></div>
+  </form>
+  <p class="small" id="avInfo"></p>
+  <div id="avRes"></div>
+  <div class="mfoot"><button class="btn" type="button" data-close="avov">Tutup</button><button class="btn" type="button" id="avCopy">Salin jawapan</button><button class="btn ok" type="button" id="avWa">💬 Balas WhatsApp</button></div>
+</div></div>
+
 <div id="printArea" class="print-area"></div>
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
@@ -846,13 +863,13 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101445"></script>
-<script src="js/common.js?v=202612101445"></script>
+<script src="js/config.js?v=202612101457"></script>
+<script src="js/common.js?v=202612101457"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101445"></script>
-<script src="js/idscan.js?v=202612101445"></script>
-<script src="js/waparse.js?v=202612101445"></script>
-<script src="js/admin.js?v=202612101445"></script>
-<script src="js/staf-app.js?v=202612101445"></script>
+<script src="js/agreement-pdf.js?v=202612101457"></script>
+<script src="js/idscan.js?v=202612101457"></script>
+<script src="js/waparse.js?v=202612101457"></script>
+<script src="js/admin.js?v=202612101457"></script>
+<script src="js/staf-app.js?v=202612101457"></script>
 </body>
 </html>

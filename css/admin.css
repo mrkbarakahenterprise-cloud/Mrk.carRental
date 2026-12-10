@@ -597,3 +597,16 @@ a.li:hover b{color:var(--brand)}
 .promo-calc{margin:0;font-size:14px}
 .promo-calc s{color:var(--mute)}
 .promo-calc .bad{color:var(--brand);font-weight:700}
+/* semak kereta kosong */
+.av-modal{width:min(760px,100%)}
+.av-tools{margin:6px 0 10px;gap:6px}
+.av-form{margin-bottom:6px}
+.av-sum{margin:6px 0;font-size:15px}
+.av-li{align-items:center}
+.av-ok{border-left:3px solid var(--ok);padding-left:8px}
+.av-no{border-left:3px solid var(--line);padding-left:8px;opacity:.75}
+.av-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+#avInfo .bad{color:var(--brand);font-weight:700}
+.av-form{grid-template-columns:1fr 1fr!important;gap:8px}
+.av-form .f input{min-height:42px}
+#avText{min-height:70px}
