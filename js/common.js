@@ -264,3 +264,19 @@ document.addEventListener('scroll', e => {
   const i = Math.round(p.scrollLeft / p.clientWidth), d = p.parentElement.querySelector('.dots');
   if (d) [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
 }, true);
+
+/* ---------- Tempoh sewa & caj lebih masa ----------
+   set = { extend_grace_min (lalai 60), extend_day_hours (lalai 10), hour_rate_default (lalai 25) }
+   Lebih masa ≤ bertenang: percuma · < had: caj sejam (dibundarkan ke atas) · ≥ had: +1 hari. Kurang 24 jam = 1 hari. */
+function rentSpan(st, tS, en, tE, set){
+  if (!st || !en) return { days:0, xh:0, hrs:0, bad:false };
+  const hrs = (new Date(en + 'T' + (tE || '10:00')) - new Date(st + 'T' + (tS || '10:00'))) / 36e5;
+  if (!(hrs > 0)) return { days:0, xh:0, hrs, bad:true };
+  const g = (set?.extend_grace_min ?? 60) / 60, dh = +(set?.extend_day_hours ?? 10);
+  const full = Math.floor(hrs / 24 + 1e-9), rem = hrs - full * 24;
+  if (full === 0) return { days:1, xh:0, hrs, bad:false };
+  if (rem <= g + 1e-6) return { days:full, xh:0, hrs, bad:false };
+  if (rem >= dh) return { days:full + 1, xh:0, hrs, bad:false };
+  return { days:full, xh: Math.ceil(rem - 1e-6), hrs, bad:false };
+}
+const hourRate = (c, set) => +(c?.hour_rate ?? set?.hour_rate_default ?? 25) || 0;

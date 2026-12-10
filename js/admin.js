@@ -1,8 +1,8 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null, affs = [], affPts = [], affOpen = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords','price_week','price_month'];
-const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent','price_week','price_month'];
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords','price_week','price_month','hour_rate'];
+const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent','price_week','price_month','hour_rate'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
 
 configNotice();
@@ -120,7 +120,7 @@ async function loadMiles(){ const { data, error } = await sb.from('mileage').sel
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
-  $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'RAKAS CAR RENTAL'; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
+  $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'RAKAS CAR RENTAL'; $('cHrRate').value = cfg.hour_rate_default ?? 25; $('cGrace').value = cfg.extend_grace_min ?? 60; $('cDayH').value = cfg.extend_day_hours ?? 10; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url);
   renderTiers(cfg.long_tiers); lockSettings();
@@ -421,7 +421,7 @@ $('cfgForm').addEventListener('submit', async e => {
   e.preventDefault();
   let bc = null;
   if ($('cBase').value.trim()) { const pc = parseCoords($('cBase').value); if (!pc) return toast('Koordinat base tidak sah. Contoh: 3.1625, 101.7655'); bc = fmtCoords(pc); }
-  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), brand_title:$('cBrandT').value.trim() || null, brand_sub:$('cBrandS').value.trim(), long_tiers:readTiers(), base_name:$('cBaseName').value.trim() || null, base_coords:bc, delivery_rate:+$('cRate').value || 0, delivery_min:+$('cMin').value || 0});
+  const { error } = await sb.from('settings').upsert({id:1, name:$('cName').value.trim(), whatsapp:waNum($('cWa').value), address:$('cAddr').value.trim(), tagline:$('cTag').value.trim(), hour_rate_default: Math.max(0, +$('cHrRate').value || 0), extend_grace_min: Math.max(0, Math.round(+$('cGrace').value || 0)), extend_day_hours: Math.min(24, Math.max(1, +$('cDayH').value || 10)), brand_title:$('cBrandT').value.trim() || null, brand_sub:$('cBrandS').value.trim(), long_tiers:readTiers(), base_name:$('cBaseName').value.trim() || null, base_coords:bc, delivery_rate:+$('cRate').value || 0, delivery_min:+$('cMin').value || 0});
   toast(error ? 'Gagal simpan' : 'Maklumat disimpan'); if (!error) loadSettings();
 });
 
@@ -745,7 +745,7 @@ function bkCard(b){
     <div class="bk-grid">
       ${adds.length ? `<div><span class="small">Add-on</span>${adds.map(a => `<div>${esc(a.name)} · ${esc(rm(a.cost))}</div>`).join('')}</div>` : ''}
       ${d ? `<div><span class="small">Penghantaran</span><div>${esc(d.address || 'Alamat belum diberi')}${d.note ? ' (' + esc(d.note) + ')' : ''}</div><div>${d.km != null ? esc(Number(d.km).toFixed(1)) + ' km' + (d.approx ? ' (anggaran)' : '') + ' · ' : ''}${esc(rm(b.delivery_fee))}${d.return ? ' · 2 hala' : ''}</div>${d.lat != null ? `<div><a href="https://www.google.com/maps?q=${esc(d.lat)},${esc(d.lng)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://waze.com/ul?ll=${esc(d.lat)},${esc(d.lng)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>` : ''}</div>` : '<div><span class="small">Cara terima</span><div>Ambil sendiri</div></div>'}
-      <div><span class="small">${b.agent_id ? 'Harga ejen' : 'Anggaran'}</span><div><b>${esc(rm(b.est_total))}</b>${b.retail_total ? ` <span class="small">(runcit ${esc(rm(b.retail_total))})</span>` : ''}${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}</div>
+      <div><span class="small">${b.agent_id ? 'Harga ejen' : 'Anggaran'}</span><div><b>${esc(rm(b.est_total))}</b>${b.retail_total ? ` <span class="small">(runcit ${esc(rm(b.retail_total))})</span>` : ''}${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}${+b.extra_hours > 0 ? `<div class="small">termasuk lebih masa ${esc(+b.extra_hours)} jam = ${esc(rm(b.extra_fee))}</div>` : ''}</div>
       ${b.referral_code || b.redeem_code ? `<div><span class="small">Mata RAKAS</span>${b.referral_code ? `<div>Rujukan: <b>${esc(b.referral_code)}</b></div>` : ''}${b.redeem_code ? `<div>Mahu tebus: <b>${esc(b.redeem_code)}</b></div>` : ''}</div>` : ''}
     </div>
     ${b.staff_note ? `<div class="small app-note">Nota staf: ${esc(b.staff_note)}</div>` : ''}

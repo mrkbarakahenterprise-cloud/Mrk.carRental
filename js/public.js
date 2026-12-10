@@ -80,12 +80,11 @@ function render(){
   const loc = $('bLoc').value, st = $('bStart').value, en = $('bEnd').value, seats = +$('bSeats').value,
         only = $('sOnly').checked, sort = $('sSort').value, feat = $('sFeat').value;
   const tS = $('bStartT').value, tE = $('bEndT').value;
-  let days = 0;
+  let days = 0, xh = 0;
   if (st && en) {
-    const hrs = (new Date(en + 'T' + tE) - new Date(st + 'T' + tS)) / 36e5;
-    days = hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0;
-    hint.textContent = hrs > 0 ? '' : 'Masa pulang mesti selepas masa ambil.';
-    hint.classList.toggle('hide', hrs > 0);
+    const sp = rentSpan(st, tS, en, tE, cfg); days = sp.days; xh = sp.xh;
+    hint.textContent = sp.bad ? 'Masa pulang mesti selepas masa ambil.' : '';
+    hint.classList.toggle('hide', !sp.bad);
   } else hint.classList.add('hide');
 
   let r = cars.filter(c => (!loc || c.location === loc) && (!cat || c.category === cat)
@@ -115,7 +114,7 @@ function render(){
         ${planSummary(c).length ? `<div class="plans"><span class="pl"><small>Harian</small><b>${esc(rm(c.price))}</b></span>${planSummary(c).map(p => `<span class="pl"><small>${p.k}</small><b>${esc(rm(p.price))}</b>${p.pct > 0 ? `<em>jimat ${p.pct}%</em>` : ''}</span>`).join('')}</div>` : ''}
         ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(+c.promo_percent)}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
-          <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari: ${esc(rm(q.total))}${q.plan !== 'harian' ? ` <span class="save">pakej ${q.plan}</span>` : q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
+          <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari${xh ? ` + ${xh} jam` : ''}: ${esc(rm(r2(q.total + xh * hourRate(c, cfg))))}${q.plan !== 'harian' ? ` <span class="save">pakej ${q.plan}</span>` : q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
           <div class="ft-acts"><button type="button" class="btn-share" data-share="${esc(c.id)}" aria-label="Kongsi ${esc(c.brand + ' ' + c.name)}" title="Kongsi">${icon('i-share')}</button>${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<button type="button" class="btn btn-pri btn-later" data-book="${esc(c.id)}">Tempah tarikh lain</button>`) : ''}</div>
         </div>
       </div></article>`;
@@ -155,8 +154,8 @@ $('kStart').min = today(); $('kEnd').min = today();
 function bkDays(){
   const st = $('kStart').value, en = $('kEnd').value;
   if (!st || !en) return { days:0, st, en, bad:false };
-  const hrs = (new Date(en + 'T' + $('kEndT').value) - new Date(st + 'T' + $('kStartT').value)) / 36e5;
-  return { days: hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0, st, en, bad: hrs <= 0 };
+  const sp = rentSpan(st, $('kStartT').value, en, $('kEndT').value, cfg);
+  return { days: sp.days, xh: sp.xh, st, en, bad: sp.bad };
 }
 const baseFor = c => parseCoords(c?.base_coords) || parseCoords(cfg.base_coords);
 const dMode = () => document.querySelector('input[name=dmode]:checked')?.value || 'pickup';
@@ -176,12 +175,12 @@ async function setDest(p, label){
 }
 function bkRender(){
   const c = bkCar; if (!c) return;
-  const { days, st, en, bad } = bkDays(), d = days || 1;
-  const q = quote(c, d, st, cfg.long_tiers);
+  const { days, xh = 0, st, en, bad } = bkDays(), d = days || 1;
+  const q = quote(c, d, st, cfg.long_tiers), hr = hourRate(c, cfg), xf = r2(xh * hr);
   const picked = [...document.querySelectorAll('#bkAddons input:checked')].map(x => addonList(c)[+x.value]).filter(Boolean);
   const adds = picked.map(a => ({ a, cost: addonCost(a, d) }));
   const dl = deliveryFee();
-  const total = r2(q.total + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0));
+  const total = r2(q.total + xf + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0));
   const line = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
   const clash = (st || en) && busyFor(c, st, en), up = upcoming(c);
   const ho = clash && st && clashes(c, st, en).filter(b => b.start_date > st).sort((a, b) => a.start_date < b.start_date ? -1 : 1)[0];
@@ -194,6 +193,7 @@ function bkRender(){
       ? line(`Pakej ${q.plan} · ${d} hari <em class="pr">≈ ${esc(rm(q.rate))}/hari</em>`, esc(rm(q.sub))) + (q.save ? `<div class="row disc"><span>Jimat berbanding harga harian (${esc(rm(c.price))}/hari)</span><b>${esc(rm(q.save))}</b></div>` : '')
       : line(`Sewa ${d} hari × ${esc(rm(q.rate))}${q.promo ? ` <em class="pr">promo -${esc(+c.promo_percent)}%</em>` : ''}`, esc(rm(q.sub))))
     + (q.lp ? line(`Diskaun sewa panjang ${q.lp}%`, '-' + esc(rm(q.ld)), 'disc') : '')
+    + (xh ? line(`Lebih masa ${xh} jam × ${esc(rm(hr))}`, esc(rm(xf))) : '')
     + adds.map(x => line(esc(x.a.name) + (x.a.per === 'hari' ? ` (${esc(rm(x.a.price))} × ${d} hari)` : ''), esc(rm(x.cost)))).join('')
     + (dl ? line(`Penghantaran ${dl.kmBill} km × ${esc(rm(dl.rate))}${dl.legs === 2 ? ' × 2 hala' : ''}${dl.fee > dl.kmBill * dl.rate * dl.legs ? ' (caj minimum)' : ''}`, esc(rm(dl.fee))) : (dMode() === 'deliver' ? `<div class="row"><span>Penghantaran</span><b class="muted">${dest ? 'mengira…' : 'pilih lokasi'}</b></div>` : ''))
     + (() => { const hint = [[7, +c.price_week, 'seminggu (7 hari)'], [30, +c.price_month, 'sebulan (30 hari)']].find(([n, p]) => p > 0 && d < n && p < q.total);
@@ -213,6 +213,7 @@ function bkRender(){
       : (c.location ? `Ambil sendiri di: ${c.location}` : null),
     '', `Sewa: ${d} hari × ${rm(q.rate)}${q.promo ? ` (promo -${+c.promo_percent}%)` : ''} = ${rm(q.sub)}`,
     q.lp ? `Diskaun sewa panjang ${q.lp}%: -${rm(q.ld)}` : null,
+    xh ? `Lebih masa: ${xh} jam × ${rm(hr)} = ${rm(xf)}` : null,
     ...adds.map(x => `Add-on ${x.a.name}: ${rm(x.cost)}`),
     dl ? `Penghantaran: ${dl.kmBill} km × ${rm(dl.rate)}${dl.legs === 2 ? ' × 2 hala' : ''} = ${rm(dl.fee)}` : null,
     `Jumlah anggaran: ${rm(total)}`,
@@ -224,7 +225,7 @@ function bkRender(){
     $('bkPayOpts').innerHTML = `<button type="button" class="btn bk-pay" data-kyc="1">🪪 Upload dokumen &amp; bayar online<small>jumlah ${esc(rm(full))}${dep ? ` (termasuk deposit ${esc(rm(dep))})` : ''} · bayar selepas diluluskan</small></button>`; }
   bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, verify_token: bkTok, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph,
     start_date: st || null, start_time: st ? $('kStartT').value : null, end_date: en || null, end_time: en ? $('kEndT').value : null, days: days || null,
-    rate: q.rate, rent_total: q.sub, long_discount: q.ld, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
+    rate: q.rate, rent_total: q.sub, long_discount: q.ld, extra_hours: xh, extra_fee: xf, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
     delivery: dMode() === 'deliver' ? { address: dest?.label || null, note: $('dNote').value.trim() || null, lat: dest?.lat ?? null, lng: dest?.lng ?? null, km: route ? r2(route.km) : null, approx: !!route?.approx, return: $('dReturn').checked } : null,
     delivery_fee: dl ? dl.fee : 0, est_total: total, deposit: c.deposit || null, referral_code: refCode() || null,
     redeem_code: $('bkRedeem').checked ? (($('bkRedeemCode').value || '').trim().toUpperCase() || null) : null, sent_to: ownWa ? 'pemilik' : 'syarikat' };

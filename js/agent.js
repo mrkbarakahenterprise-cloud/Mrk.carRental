@@ -14,8 +14,8 @@ $('aCat').innerHTML += CATS.map(c => `<option>${c}</option>`).join('');
 function span(){
   const st = $('aStart').value, en = $('aEnd').value;
   if (!st || !en) return { st, en, days:0, bad:true };
-  const hrs = (new Date(en + 'T' + $('aEndT').value) - new Date(st + 'T' + $('aStartT').value)) / 36e5;
-  return { st, en, days: hrs > 0 ? Math.max(1, Math.ceil(hrs / 24 - 0.001)) : 0, bad: hrs <= 0 };
+  const sp = rentSpan(st, $('aStartT').value, en, $('aEndT').value, data?.company);
+  return { st, en, days: sp.days, xh: sp.xh, bad: sp.bad };
 }
 const fmtRange = s => `${fmtD(s.st)} ${$('aStartT').value} → ${fmtD(s.en)} ${$('aEndT').value}`;
 
@@ -110,9 +110,10 @@ function bad(){ $('agLoad').classList.add('hide'); $('agApp').classList.add('hid
 function hint(t){ $('agHint').textContent = t; $('agHint').classList.toggle('hide', !t); }
 
 function prices(c, s){
-  const d = s.days || 1, q = quote(c, d, s.st, data.company?.long_tiers);
-  const ag = +c.agent_price, agTot = r2(ag * d);
-  return { d, q, ag, agTot, profit: r2(q.total - agTot) };
+  const d = s.days || 1, q0 = quote(c, d, s.st, data.company?.long_tiers), xh = s.xh || 0, hr = hourRate(c, data.company), xf = r2(xh * hr);
+  const q = { ...q0, total: r2(q0.total + xf) };
+  const ag = +c.agent_price, agTot = r2(ag * d + xf);
+  return { d, q, ag, agTot, profit: r2(q.total - agTot), xh, xf, hr };
 }
 
 // sebab tidak tersedia: tempahan lain bermula sebelum/sejurus kereta dipulangkan, atau masih disewa
@@ -128,7 +129,7 @@ function render(){
     .sort((a, b) => (b.available - a.available) || (+a.agent_price - +b.agent_price));
   const n = cars.filter(c => c.available).length;
   $('agCount').textContent = `${n} daripada ${cars.length} kereta tersedia`;
-  $('agDays').textContent = s.days ? `${fmtRange(s)} · ${s.days} hari` : '';
+  $('agDays').textContent = s.days ? `${fmtRange(s)} · ${s.days} hari${s.xh ? ' + ' + s.xh + ' jam' : ''}` : '';
   $('agList').innerHTML = r.length ? r.map(c => {
     const p = prices(c, s), feats = featList(c);
     const pic = carPics(c);
@@ -141,8 +142,8 @@ function render(){
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
         ${feats.length ? `<ul class="feats">${feats.slice(0, 5).map(f => `<li>${esc(f)}</li>`).join('')}${feats.length > 5 ? `<li>+${feats.length - 5} lagi</li>` : ''}</ul>` : ''}
         <div class="ag-px">
-          <div><small>Harga runcit</small>${p.q.promo ? `<s>${esc(rm(c.price))}</s> ` : ''}<b>${esc(rm(p.q.rate))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.q.total))}${p.q.plan !== 'harian' ? ` (pakej ${p.q.plan})` : p.q.lp ? ` (-${p.q.lp}%)` : ''}</div>${planSummary(c).length ? `<div class="tt">${planSummary(c).map(x => `${x.k} ${esc(rm(x.price))}`).join(' · ')}</div>` : ''}</div>
-          <div class="ag"><small>Harga ejen</small><b>${esc(rm(p.ag))}<em>/hari</em></b><div class="tt">${p.d} hari: ${esc(rm(p.agTot))}</div></div>
+          <div><small>Harga runcit</small>${p.q.promo ? `<s>${esc(rm(c.price))}</s> ` : ''}<b>${esc(rm(p.q.rate))}<em>/hari</em></b><div class="tt">${p.d} hari${p.xh ? ' + ' + p.xh + 'j' : ''}: ${esc(rm(p.q.total))}${p.q.plan !== 'harian' ? ` (pakej ${p.q.plan})` : p.q.lp ? ` (-${p.q.lp}%)` : ''}</div>${planSummary(c).length ? `<div class="tt">${planSummary(c).map(x => `${x.k} ${esc(rm(x.price))}`).join(' · ')}</div>` : ''}</div>
+          <div class="ag"><small>Harga ejen</small><b>${esc(rm(p.ag))}<em>/hari</em></b><div class="tt">${p.d} hari${p.xh ? ' + ' + p.xh + 'j' : ''}: ${esc(rm(p.agTot))}</div></div>
         </div>
         ${p.profit > 0 ? `<div class="ag-profit">Untung anda: ${esc(rm(p.profit))} untuk ${p.d} hari</div>` : ''}
         ${c.deposit ? `<div class="small" style="color:var(--mute);font-size:13px">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : ''}
@@ -161,9 +162,10 @@ function shareText(c){
     c.available ? '' : `⚠️ TIDAK TERSEDIA untuk tarikh ini${busyTxt(c, s)}`,
     `${c.seats} tempat · ${c.transmission} · ${c.fuel}`,
     feats.length ? 'Ciri: ' + feats.join(', ') : '',
-    s.days ? `Tarikh: ${fmtRange(s)} (${s.days} hari)` : '',
+    s.days ? `Tarikh: ${fmtRange(s)} (${s.days} hari${s.xh ? ' + ' + s.xh + ' jam' : ''})` : '',
     `Harga: ${rm(c.price)}/hari${planSummary(c).map(x => ` · ${x.k} ${rm(x.price)}`).join('')}`,
-    s.days ? `Jumlah ${s.days} hari: ${rm(p.q.total)}${p.q.plan !== 'harian' ? ` (pakej ${p.q.plan})` : p.q.lp ? ` (termasuk diskaun ${p.q.lp}%)` : ''}` : '',
+    p.xh ? `Lebih masa: ${p.xh} jam × ${rm(p.hr)} = ${rm(p.xf)}` : '',
+    s.days ? `Jumlah ${s.days} hari${p.xh ? ' + ' + p.xh + ' jam' : ''}: ${rm(p.q.total)}${p.q.plan !== 'harian' ? ` (pakej ${p.q.plan})` : p.q.lp ? ` (termasuk diskaun ${p.q.lp}%)` : ''}` : '',
     c.deposit ? `Deposit: ${rm(c.deposit)} (dipulangkan)` : '',
     imgOk(c.image_url) ? `Gambar: ${c.image_url}` : ''].filter(Boolean).join('\n');
 }
@@ -179,12 +181,13 @@ function openBook(id){
   const s = span(); if (!s.days) { hint('Pilih tarikh dan masa yang sah dahulu.'); return; }
   const p = prices(c, s);
   $('abTitle').textContent = `${c.brand} ${c.name}`;
-  $('abSub').textContent = fmtRange(s) + ` · ${s.days} hari`;
+  $('abSub').textContent = fmtRange(s) + ` · ${s.days} hari${s.xh ? ' + ' + s.xh + ' jam' : ''}`;
   $('abPh').innerHTML = imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="">` : carSvg(c.category, c.color);
   const row = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
   $('abSum').innerHTML = (c.available ? '' : `<p class="ab-warn">Kereta ini nampak tidak tersedia pada tarikh ini. Anda masih boleh hantar, dan staf akan semak.</p>`)
     + row(`Harga runcit (${s.days} hari)`, esc(rm(p.q.total)))
-    + row(`Harga ejen ${esc(rm(p.ag))} × ${s.days} hari`, esc(rm(p.agTot)), 'tot')
+    + (p.xh ? row(`Lebih masa ${p.xh} jam × ${esc(rm(p.hr))}`, esc(rm(p.xf))) : '')
+    + row(`Harga ejen ${esc(rm(p.ag))} × ${s.days} hari${p.xh ? ' + lebih masa' : ''}`, esc(rm(p.agTot)), 'tot')
     + (p.profit > 0 ? row('Untung anda', esc(rm(p.profit)), 'disc') : '')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   $('abErr').textContent = ''; $('abGo').disabled = false;
