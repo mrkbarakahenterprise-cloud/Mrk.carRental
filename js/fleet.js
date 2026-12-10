@@ -38,7 +38,7 @@ $('phGrid').addEventListener('click', e => {
 async function loadSettings(){
   if (!sb) return;
   const { data } = await sb.from('settings').select('name,whatsapp').eq('id', 1).maybeSingle();
-  const wa = waNum(data?.whatsapp), name = data?.name || 'RAKAS Car Rental';
+  const wa = waNum(data?.whatsapp), name = data?.name || 'Klang Valley Car Rental';
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
   const msg = encodeURIComponent(`Salam ${name}, saya berminat untuk daftar kereta saya sebagai Rakan Armada.`);
   document.querySelectorAll('.waLink').forEach(a => { a.classList.toggle('hide', !wa); if (wa) a.href = `https://wa.me/${wa}?text=${msg}`; });

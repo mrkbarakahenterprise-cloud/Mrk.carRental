@@ -1,4 +1,4 @@
-// Laman pelanggan RAKAS Car Rental
+// Laman pelanggan Klang Valley Car Rental
 {
 let cars = [], cfg = {}, cat = '', loaded = false, busy = [];
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
@@ -48,7 +48,7 @@ function renderOffers(){
   $('offers').innerHTML = items.length ? `<div class="offer-bar">${icon('i-tag')}${items.join('<i></i>')}</div>` : '';
 }
 function renderSettings(){
-  const name = cfg.name || 'RAKAS Car Rental', wa = waIntl(cfg.whatsapp);
+  const name = cfg.name || 'Klang Valley Car Rental', wa = waIntl(cfg.whatsapp);
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
   if (cfg.tagline) $('hTag').textContent = cfg.tagline;
   document.querySelectorAll('.waLink').forEach(a => { a.classList.toggle('hide', !wa); if (wa) a.href = 'https://wa.me/' + wa; });
@@ -202,7 +202,7 @@ function bkRender(){
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
   const who = $('kName').value.trim(), ph = $('kPhone').value.trim();
-  const L = [ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'RAKAS Car Rental'}. Saya nak tempah:` : `Salam ${cfg.name || ''}, saya nak tempah:`,
+  const L = [ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'Klang Valley Car Rental'}. Saya nak tempah:` : `Salam ${cfg.name || ''}, saya nak tempah:`,
     `No. tempahan: ${bkRefNo}`,
     `${c.brand} ${c.name} (${c.plate})`,
     who ? `Nama: ${who}${ph ? ' (' + ph + ')' : ''}` : null,
@@ -218,7 +218,7 @@ function bkRender(){
     dl ? `Penghantaran: ${dl.kmBill} km × ${rm(dl.rate)}${dl.legs === 2 ? ' × 2 hala' : ''} = ${rm(dl.fee)}` : null,
     `Jumlah anggaran: ${rm(total)}`,
     refCode() ? `Kod rujukan: ${refCode()}` : null,
-    $('bkRedeem').checked ? `Ingin tebus mata RAKAS (kod ${($('bkRedeemCode').value || '').trim().toUpperCase() || 'akan dimaklumkan'})` : null, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
+    $('bkRedeem').checked ? `Ingin tebus mata Klang Valley Car Rental (kod ${($('bkRedeemCode').value || '').trim().toUpperCase() || 'akan dimaklumkan'})` : null, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
   $('bkGo').href = `https://wa.me/${wa}?text=${encodeURIComponent(L.join('\n'))}`;
   if (payOn) { const dep = +c.deposit || 0, full = r2(total + dep);
     $('bkPayBox').classList.remove('hide');
@@ -229,7 +229,7 @@ function bkRender(){
     delivery: dMode() === 'deliver' ? { address: dest?.label || null, note: $('dNote').value.trim() || null, lat: dest?.lat ?? null, lng: dest?.lng ?? null, km: route ? r2(route.km) : null, approx: !!route?.approx, return: $('dReturn').checked } : null,
     delivery_fee: dl ? dl.fee : 0, est_total: total, deposit: c.deposit || null, referral_code: refCode() || null,
     redeem_code: $('bkRedeem').checked ? (($('bkRedeemCode').value || '').trim().toUpperCase() || null) : null, sent_to: ownWa ? 'pemilik' : 'syarikat' };
-  $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'RAKAS Car Rental'}.`;
+  $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'Klang Valley Car Rental'}.`;
 }
 function openBooking(id){
   const c = cars.find(x => x.id === id); if (!c) return; bkCar = c;
@@ -321,7 +321,7 @@ $('list').addEventListener('click', async e => {
   const b = e.target.closest('[data-share]'); if (!b) return;
   const c = cars.find(x => x.id === b.dataset.share); if (!c) return;
   const url = shareUrl({ car: c.id });
-  const r = await shareLink(url, `${c.brand} ${c.name} — ${cfg.name || 'RAKAS Car Rental'}`, `Sewa ${c.brand} ${c.name} dari ${rm(priceOn(c))}/hari di ${cfg.name || 'RAKAS Car Rental'}`);
+  const r = await shareLink(url, `${c.brand} ${c.name} — ${cfg.name || 'Klang Valley Car Rental'}`, `Sewa ${c.brand} ${c.name} dari ${rm(priceOn(c))}/hari di ${cfg.name || 'Klang Valley Car Rental'}`);
   if (r === 'copied') toast(myCode() ? 'Pautan (dengan kod rujukan anda) disalin' : 'Pautan disalin. Daftar Program Rujukan untuk dapat mata!');
   else if (r === 'fail') prompt('Salin pautan ini:', url);
 });

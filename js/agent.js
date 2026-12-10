@@ -71,7 +71,7 @@ $('agAuth').addEventListener('submit', async e => {
   } catch (err) { $('aaErr').textContent = err.message; }
   finally { $('aaBtn').disabled = false; }
 });
-/* kata laluan sementara (set semula oleh RAKAS) → wajib tukar selepas log masuk */
+/* kata laluan sementara (set semula oleh Klang Valley Car Rental) → wajib tukar selepas log masuk */
 function needPwChange(session){ return !!session?.user?.user_metadata?.must_change_pw; }
 function showPwChange(session){
   ['agLoad','agBad','agApp','agAuth','agPend'].forEach(x => $(x)?.classList.add('hide')); $('agPw').classList.remove('hide');
@@ -97,7 +97,7 @@ async function load(){
   const { data:d, error } = await sbA.rpc('agent_portal_me', { p_start: s.st, p_end: s.en, p_stime: $('aStartT').value, p_etime: $('aEndT').value });
   if (my !== seq) return;
   if (error) { showOnly('agApp'); hint('Gagal memuatkan data. Semak sambungan internet dan cuba lagi.'); return; }
-  if (!d) { await sbA.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
+  if (!d) { await sbA.auth.signOut(); return showAuth('Akaun ini bukan akaun ejen yang aktif. Gunakan pautan jemputan daripada Klang Valley Car Rental untuk mendaftar.'); }
   if (d.pending) { showOnly('agPend'); $('agOut').classList.remove('hide'); $('agWho').innerHTML = `<b>${esc(d.agent.name)}</b>Menunggu kelulusan`;
     $('apTxt').innerHTML = `Akaun <b>${esc(d.agent.email || '')}</b> telah didaftarkan untuk ejen <b>${esc(d.agent.name)}</b>.`; return; }
   data = d; cars = d.cars || [];

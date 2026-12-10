@@ -121,7 +121,7 @@ async function loadMiles(){ const { data, error } = await sb.from('mileage').sel
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id',1).maybeSingle(); cfg = data || {};
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
-  $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'RAKAS CAR RENTAL'; $('cHrRate').value = cfg.hour_rate_default ?? 25; $('cGrace').value = cfg.extend_grace_min ?? 60; $('cDayH').value = cfg.extend_day_hours ?? 10; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
+  $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'KLANG VALLEY CAR RENTAL'; $('cHrRate').value = cfg.hour_rate_default ?? 25; $('cGrace').value = cfg.extend_grace_min ?? 60; $('cDayH').value = cfg.extend_day_hours ?? 10; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
   $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url);
   renderTiers(cfg.long_tiers); lockSettings(); loadDocSettings();
@@ -181,7 +181,7 @@ function renderSelects(){
   const o = cars.slice().sort(byName).map(c => `<option value="${esc(c.id)}">${esc(carLbl(c))}</option>`).join('');
   ['jCar','kCar'].forEach(i => { const v = $(i).value; $(i).innerHTML = o; if (v) $(i).value = v; });
   const v = $('mCarF').value; $('mCarF').innerHTML = '<option value="">Semua kereta</option>' + o; $('mCarF').value = v;
-  const ov = $('f_owner_id').value; $('f_owner_id').innerHTML = '<option value="">RAKAS (kereta syarikat)</option>' + owners.slice().sort((a,b) => a.name.localeCompare(b.name)).map(w => `<option value="${esc(w.id)}">${esc(w.name)} (rakan armada)</option>`).join(''); $('f_owner_id').value = ov;
+  const ov = $('f_owner_id').value; $('f_owner_id').innerHTML = '<option value="">Klang Valley Car Rental (kereta syarikat)</option>' + owners.slice().sort((a,b) => a.name.localeCompare(b.name)).map(w => `<option value="${esc(w.id)}">${esc(w.name)} (rakan armada)</option>`).join(''); $('f_owner_id').value = ov;
 }
 $('aQ').addEventListener('input', renderArmada);
 
@@ -631,7 +631,7 @@ $('flBody').addEventListener('click', async e => {
   const id = t.dataset.ocars || t.dataset.oapp || t.dataset.olink || t.dataset.oreset, w = owners.find(x => x.id === id); if (!w) return;
   if (t.dataset.ocars) { const r = $('flc-' + id); r.classList.toggle('hide'); t.textContent = r.classList.contains('hide') ? 'Kereta ▾' : 'Kereta ▴'; return; }
   if (t.dataset.olink) {
-    const url = ownerLink(w), msg = `Salam ${w.name}, ini pautan Portal Rakan Armada ${cfg.name || 'RAKAS Car Rental'}. Anda boleh lihat jualan setiap kereta, jadual tempahan dan bayaran bulanan anda.\n\n${url}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas diluluskan, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`;
+    const url = ownerLink(w), msg = `Salam ${w.name}, ini pautan Portal Rakan Armada ${cfg.name || 'Klang Valley Car Rental'}. Anda boleh lihat jualan setiap kereta, jadual tempahan dan bayaran bulanan anda.\n\n${url}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas diluluskan, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`;
     try { await navigator.clipboard.writeText(url); toast('Pautan portal disalin'); } catch (err) {}
     if (w.phone) window.open(`https://wa.me/${waIntl(w.phone)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener'); else prompt('Salin pautan portal:', url);
     return;
@@ -678,7 +678,7 @@ $('pFleet').addEventListener('click', async e => {
   }
   if (dc) { const a = apps.find(x => x.id === dc.dataset.decline); if (a) confirmDel(`Tolak permohonan ${a.owner_name} (${a.brand} ${a.model})?`, async () => { const { error } = await sb.from('fleet_applications').update({ status:'ditolak' }).eq('id', a.id); if (error) throw error; loadFleet(); }); }
   if (oe) openOwner(owners.find(w => w.id === oe.dataset.oed));
-  if (od) { const w = owners.find(x => x.id === od.dataset.odl); if (w) confirmDel(`Padam rakan armada ${w.name}? Kereta mereka akan ditanda sebagai kereta RAKAS.`, async () => { await del('fleet_owners', w.id); loadFleet(); loadCars(); }); }
+  if (od) { const w = owners.find(x => x.id === od.dataset.odl); if (w) confirmDel(`Padam rakan armada ${w.name}? Kereta mereka akan ditanda sebagai kereta Klang Valley Car Rental.`, async () => { await del('fleet_owners', w.id); loadFleet(); loadCars(); }); }
 });
 $('flCsv').onclick = () => {
   const mo = $('flMonth').value;
@@ -739,7 +739,7 @@ const bkWho = b => `${b.customer} · ${b.phone}`;
 function bkDates(b){ return b.start_date ? `${fmtD(b.start_date)} ${b.start_time || ''} → ${b.end_date ? fmtD(b.end_date) + ' ' + (b.end_time || '') : '?'}${b.days ? ` (${b.days} hari)` : ''}` : 'Tarikh belum ditetapkan'; }
 function bkCard(b){
   const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
-  const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'RAKAS Car Rental'}.`);
+  const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'Klang Valley Car Rental'}.`);
   return `<article class="bk-card st-${esc(b.status)}">
     <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}${blPill(b.phone)}</div><span class="small">${esc(ago(b.created_at))}</span></div>
     <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
@@ -748,7 +748,7 @@ function bkCard(b){
       ${adds.length ? `<div><span class="small">Add-on</span>${adds.map(a => `<div>${esc(a.name)} · ${esc(rm(a.cost))}</div>`).join('')}</div>` : ''}
       ${d ? `<div><span class="small">Penghantaran</span><div>${esc(d.address || 'Alamat belum diberi')}${d.note ? ' (' + esc(d.note) + ')' : ''}</div><div>${d.km != null ? esc(Number(d.km).toFixed(1)) + ' km' + (d.approx ? ' (anggaran)' : '') + ' · ' : ''}${esc(rm(b.delivery_fee))}${d.return ? ' · 2 hala' : ''}</div>${d.lat != null ? `<div><a href="https://www.google.com/maps?q=${esc(d.lat)},${esc(d.lng)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://waze.com/ul?ll=${esc(d.lat)},${esc(d.lng)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>` : ''}</div>` : '<div><span class="small">Cara terima</span><div>Ambil sendiri</div></div>'}
       <div><span class="small">${b.agent_id ? 'Harga ejen' : 'Anggaran'}</span><div><b>${esc(rm(b.est_total))}</b>${b.retail_total ? ` <span class="small">(runcit ${esc(rm(b.retail_total))})</span>` : ''}${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}${+b.extra_hours > 0 ? `<div class="small">termasuk lebih masa ${esc(+b.extra_hours)} jam = ${esc(rm(b.extra_fee))}</div>` : ''}</div>
-      ${b.referral_code || b.redeem_code ? `<div><span class="small">Mata RAKAS</span>${b.referral_code ? `<div>Rujukan: <b>${esc(b.referral_code)}</b></div>` : ''}${b.redeem_code ? `<div>Mahu tebus: <b>${esc(b.redeem_code)}</b></div>` : ''}</div>` : ''}
+      ${b.referral_code || b.redeem_code ? `<div><span class="small">Mata ganjaran</span>${b.referral_code ? `<div>Rujukan: <b>${esc(b.referral_code)}</b></div>` : ''}${b.redeem_code ? `<div>Mahu tebus: <b>${esc(b.redeem_code)}</b></div>` : ''}</div>` : ''}
     </div>
     ${b.staff_note ? `<div class="small app-note">Nota staf: ${esc(b.staff_note)}</div>` : ''}
     <div class="acts">${b.status === 'baru' ? `<button class="ok" data-bk-act="disahkan" data-id="${esc(b.id)}">Sahkan</button>` : ''}
@@ -940,9 +940,9 @@ $('egBody').addEventListener('click', async e => {
   if (k === 'copy') copyAgent(a);
   if (k === 'approve') confirmDel(`Luluskan ${a.email || 'akaun ini'} sebagai ejen ${a.name}? Pastikan emel ini memang milik ejen tersebut. Selepas diluluskan, mereka boleh melihat harga ejen.`, async () => {
     const { error } = await sb.from('agents').update({ approved_at: new Date().toISOString() }).eq('id', a.id); if (error) throw error;
-    await loadAgents(); if (a.phone) window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, akaun Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda telah diluluskan. Sila log masuk untuk lihat harga ejen:\n${new URL('agent.html', location.href).href}`)}`, '_blank', 'noopener');
+    await loadAgents(); if (a.phone) window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, akaun Portal Ejen ${cfg.name || 'Klang Valley Car Rental'} anda telah diluluskan. Sila log masuk untuk lihat harga ejen:\n${new URL('agent.html', location.href).href}`)}`, '_blank', 'noopener');
     return 'Ejen diluluskan'; });
-  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'RAKAS Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas itu, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`)}`, '_blank', 'noopener');
+  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'Klang Valley Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas itu, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`)}`, '_blank', 'noopener');
   if (k === 'edit') openAgent(a);
   if (k === 'toggle') { const { error } = await sb.from('agents').update({ active: !a.active }).eq('id', a.id); toast(error ? 'Gagal' : a.active ? 'Pautan ejen dinyahaktif' : 'Ejen diaktifkan'); loadAgents(); }
   if (k === 'reset') confirmDel(a.user_id ? `Set semula akaun ${a.name}? Akaun lama (${a.email || ''}) tidak lagi boleh log masuk ke portal. Hantar pautan baharu supaya ejen daftar semula.` : `Tukar pautan ${a.name}? Pautan lama tidak lagi boleh dibuka.`, async () => {
@@ -1389,7 +1389,7 @@ async function sendKycLink(b){
     const { error } = await sb.from('bookings').update({ verify_token: tok }).eq('id', b.id); if (error) return toast('Gagal: ' + error.message);
     b = { ...b, verify_token: tok }; loadBookings();
   }
-  const url = kycUrl(b), nm = cfg.name || 'RAKAS Car Rental', ph = waIntl(b.phone);
+  const url = kycUrl(b), nm = cfg.name || 'Klang Valley Car Rental', ph = waIntl(b.phone);
   const msg = b.verify_status === 'lulus'
     ? `Salam ${b.customer}, dokumen anda untuk tempahan ${b.ref} (${b.car_label}) telah DILULUSKAN ✅\n\nSila buat bayaran melalui pautan ini (FPX / kad / e-wallet):\n${url}\n\nTerima kasih — ${nm}`
     : b.verify_status === 'ditolak'
@@ -1424,7 +1424,7 @@ $('jPayList').addEventListener('click', e => {
   if (w) sendPayWa(p);
 });
 function sendPayWa(p){ const ph = waIntl(p.phone); if (!ph) return toast('Tiada no. telefon');
-  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(`Salam ${p.customer || ''}, ini pautan bayaran ${cfg.name || 'RAKAS Car Rental'}:\n${p.description}\nJumlah: ${rm(p.amount)}\n\n${p.short_url}\n\nBoleh bayar guna FPX, kad atau e-wallet. Terima kasih!`)}`, '_blank', 'noopener'); }
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(`Salam ${p.customer || ''}, ini pautan bayaran ${cfg.name || 'Klang Valley Car Rental'}:\n${p.description}\nJumlah: ${rm(p.amount)}\n\n${p.short_url}\n\nBoleh bayar guna FPX, kad atau e-wallet. Terima kasih!`)}`, '_blank', 'noopener'); }
 function openPay(ctx){
   payCtx = ctx; $('pyErr').textContent = ''; $('pyOut').classList.add('hide'); $('pyForm').classList.remove('hide'); $('pyCreate').classList.remove('hide');
   $('py_amount').value = ctx.amount > 0 ? r2(ctx.amount) : ''; $('py_purpose').value = ctx.purpose || 'penuh'; $('py_desc').value = ctx.description || 'Bayaran sewa kereta';
@@ -1511,7 +1511,7 @@ $('pList').addEventListener('click', e => {
   const r = e.target.closest('[data-pk]'), n = e.target.closest('[data-pno]');
   if (r) { $('pov').classList.add('hide'); if (r.dataset.pk === 'blok') { const b = blocks.find(x => x.id === r.dataset.pid); if (b) saleFromBlock(b); } else { const b = bookings.find(x => x.id === r.dataset.pid); if (b) saleFromBooking(b); } }
   if (n) { const b = blocks.find(x => x.id === n.dataset.pno); if (!b) return;
-    const why = prompt(`Kenapa "${b.label}" bukan jualan syarikat? (cth: kereta rakan, servis, guna sendiri)`, b.label === 'LAIN2' ? 'Tempahan lain-lain / bukan RAKAS' : '');
+    const why = prompt(`Kenapa "${b.label}" bukan jualan syarikat? (cth: kereta rakan, servis, guna sendiri)`, b.label === 'LAIN2' ? 'Tempahan lain-lain / bukan Klang Valley Car Rental' : '');
     if (why === null) return;
     sb.from('car_blocks').update({ no_sale: true, no_sale_reason: why.trim().slice(0, 120) || 'Bukan jualan' }).eq('id', b.id).then(({ error }) => { if (error) return toast('Gagal: ' + error.message); b.no_sale = true; renderOverdue(true); renderPendingSales(); toast('Ditanda bukan jualan'); }); }
 });
@@ -1794,8 +1794,8 @@ $('gLink').onclick = async () => {
   const a = await saveAgreement(); if (!a) return;
   const url = agrLink(a), ph = waIntl(a.customer?.phone);
   const msg = a.self_fill
-    ? `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'RAKAS Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport & lesen memandu\n2. Isi maklumat anda\n3. Semak terma & tandatangan\n\n${url}`
-    : `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'RAKAS Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
+    ? `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'Klang Valley Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport & lesen memandu\n2. Isi maklumat anda\n3. Semak terma & tandatangan\n\n${url}`
+    : `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'Klang Valley Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
   try { await navigator.clipboard.writeText(url); } catch (err) {}
   if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   else prompt('Salin pautan tandatangan:', url);
@@ -1957,7 +1957,7 @@ function opsJobBtns(j, d){
   return insp || remind ? `<div class="rj-ops">${insp}${remind}</div>` : '';
 }
 function remindText(j, d){
-  const out = RTYPE[j.type][2] === 'r-out', when = d === today() ? 'hari ini' : 'esok', co = cfg.name || 'RAKAS Car Rental';
+  const out = RTYPE[j.type][2] === 'r-out', when = d === today() ? 'hari ini' : 'esok', co = cfg.name || 'Klang Valley Car Rental';
   const tm = j.time ? ', ' + t12h(j.time) : '';
   if (out) return `Salam ${j.name || ''}, peringatan dari ${co} 🚗\n\nKereta *${j.car}* akan ${j.type === 'hantar' ? 'dihantar kepada anda' : 'sedia untuk diambil'} *${when} (${dayLong(d)}${tm})*${j.place ? `\n📍 ${j.place}` : ''}\n\nSila sediakan IC & lesen memandu asal. Terima kasih!`;
   const gr = cfg.extend_grace_min ?? 60, hr = hourRate(carById(j.carId), cfg);
@@ -2117,7 +2117,7 @@ $('icSave').onclick = async () => {
 };
 $('icDel').onclick = () => { const r = icEdit; if (r) confirmDel('Padam rekod ini?', async () => { await del('incidents', r.id); $('icov').classList.add('hide'); reloadIncs(); return 'Dipadam'; }); };
 function incWa(r){
-  const c = carById(r.car_id), dt = new Date(r.occurred_at), co = cfg.name || 'RAKAS Car Rental';
+  const c = carById(r.car_id), dt = new Date(r.occurred_at), co = cfg.name || 'Klang Valley Car Rental';
   const what = r.kind === 'saman' ? `saman${r.ref_no ? ' (no. ' + r.ref_no + ')' : ''}` : r.kind === 'kerosakan' ? 'kerosakan' : 'perkara';
   return `Salam ${r.customer || ''}, ini ${co}.\n\nKami menerima ${what} untuk kereta *${carLbl(c)}* pada ${fmtD(ymd(dt))} jam ${t12h(dt.toTimeString().slice(0, 5))}, iaitu dalam tempoh sewaan anda.${r.description ? `\n📝 ${r.description}` : ''}${r.amount ? `\n💰 Jumlah: *${rm(r.amount)}*` : ''}\n\nMengikut perjanjian sewa, caj ini ditanggung oleh penyewa${r.amount ? ' dan boleh ditolak daripada deposit' : ''}. Sila hubungi kami untuk penyelesaian. Terima kasih.`;
 }
@@ -2169,7 +2169,7 @@ function opsUtama(){
 function revRows(mo){
   // hasil sewa sebulan: jualan + job jadual yang belum jadi jualan (ada jumlah)
   const bsi = blockSaleIds(), R = [];
-  sales.filter(s => (s.start_date || '').startsWith(mo)).forEach(s => R.push({ car: s.car_id, total: +s.total || 0, label: (blocks.find(b => b.sale_id === s.id)?.label) || (bookings.find(b => b.sale_id === s.id)?.agent_name) || 'RAKAS', who: s.customer, phone: s.phone }));
+  sales.filter(s => (s.start_date || '').startsWith(mo)).forEach(s => R.push({ car: s.car_id, total: +s.total || 0, label: (blocks.find(b => b.sale_id === s.id)?.label) || (bookings.find(b => b.sale_id === s.id)?.agent_name) || 'Klang Valley Car Rental', who: s.customer, phone: s.phone }));
   blocks.filter(b => !b.sale_id && !b.no_sale && b.total != null && (b.start_date || '').startsWith(mo) && !/^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)).forEach(b => R.push({ car: b.car_id, total: +b.total || 0, label: b.label, who: b.customer, phone: b.phone }));
   return R;
 }
@@ -2211,7 +2211,7 @@ $('ksDel').onclick = () => { const x = ksEdit; if (x) confirmDel('Padam kos ini?
 
 /* ---------- Cetak (laporan & penyata) ---------- */
 function printHtml(title, body){
-  $('printArea').innerHTML = `<div class="pr-head"><img src="${esc(cfg.logo_url || LOGO_DEFAULT)}" alt="" width="56" height="56"><div><b>${esc(cfg.brand_title || cfg.name || 'RAKAS CAR RENTAL')}</b><div>${esc(cfg.address || '')}${cfg.whatsapp ? ' · ' + esc(cfg.whatsapp) : ''}</div></div></div><h1>${esc(title)}</h1>${body}<p class="pr-foot">Dijana ${esc(new Date().toLocaleString('ms-MY'))}</p>`;
+  $('printArea').innerHTML = `<div class="pr-head"><img src="${esc(cfg.logo_url || LOGO_DEFAULT)}" alt="" width="56" height="56"><div><b>${esc(cfg.brand_title || cfg.name || 'KLANG VALLEY CAR RENTAL')}</b><div>${esc(cfg.address || '')}${cfg.whatsapp ? ' · ' + esc(cfg.whatsapp) : ''}</div></div></div><h1>${esc(title)}</h1>${body}<p class="pr-foot">Dijana ${esc(new Date().toLocaleString('ms-MY'))}</p>`;
   document.body.classList.add('printing'); setTimeout(() => { window.print(); }, 50);
 }
 window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
@@ -2239,7 +2239,7 @@ $('flBody').addEventListener('click', e => { const b = e.target.closest('[data-o
 /* ---------- Laporan bulanan pemilik ---------- */
 function monthSum(mo){
   const M = carMonth(mo), R = revRows(mo), rev = r2(R.reduce((a, r) => a + r.total, 0)), cost = r2(M.reduce((a, x) => a + x.cost, 0)), days = M.reduce((a, x) => a + x.days, 0);
-  const lab = new Map(); R.forEach(r => { const k = (r.label || 'RAKAS').toUpperCase(), v = lab.get(k) || { n:0, t:0 }; v.n++; v.t += r.total; lab.set(k, v); });
+  const lab = new Map(); R.forEach(r => { const k = (r.label || 'Klang Valley Car Rental').toUpperCase(), v = lab.get(k) || { n:0, t:0 }; v.n++; v.t += r.total; lab.set(k, v); });
   return { M, rev, cost, net: r2(rev - cost), n: R.length, days, util: M.length ? Math.round(M.reduce((a, x) => a + x.util, 0) / M.length) : 0, lab: [...lab.entries()].sort((a, b) => b[1].t - a[1].t), inc: incs.filter(x => (x.occurred_at || '').startsWith(mo)).length };
 }
 $('lpMonth').value = today().slice(0, 7); $('lpMonth').addEventListener('input', renderLaporan);
@@ -2317,7 +2317,7 @@ const DC_ST = { aktif:['Belum bayar','p-baru'], diterima:['Diterima pelanggan','
 const PAY_M = { tunai:'Tunai', bank:'Pindahan bank', online:'Online', duitnow:'DuitNow QR', lain:'Lain-lain' };
 const docUrl = d => new URL('dokumen.html?k=' + d.token, location.href).href;
 const ownerById = id => owners.find(w => w.id === id);
-const issuerName = d => { const w = d.owner_id && ownerById(d.owner_id); return w ? (w.co_name || w.name) : (cfg.brand_title || cfg.name || 'RAKAS Car Rental'); };
+const issuerName = d => { const w = d.owner_id && ownerById(d.owner_id); return w ? (w.co_name || w.name) : (cfg.brand_title || cfg.name || 'Klang Valley Car Rental'); };
 const docBal = d => r2(Math.max(0, (+d.total || 0) - (+d.paid || 0)));
 async function loadDocs(){
   const { data, error } = await sb.from('documents').select('*').order('created_at', { ascending:false }).limit(1000);
@@ -2387,7 +2387,7 @@ $('dcAddRow').onclick = () => { $('dcRows').insertAdjacentHTML('beforeend', rowH
 function openDoc(d, pre = {}){
   dcEdit = d || null; dcCtx = d ? {} : { source_kind: pre.source_kind || 'manual', source_id: pre.source_id || null, parent_id: pre.parent_id || null, car_id: pre.car_id || null };
   const iss = d ? d.owner_id : (pre.owner_id !== undefined ? pre.owner_id : (carById(pre.car_id)?.owner_id || null));
-  $('dc_issuer').innerHTML = `<option value="">${esc(cfg.brand_title || cfg.name || 'RAKAS Car Rental')} (RAKAS)</option>` + owners.filter(w => w.approved_at || w.id === iss).map(w => `<option value="${esc(w.id)}">🏢 ${esc(w.co_name || w.name)} (rakan armada)</option>`).join('');
+  $('dc_issuer').innerHTML = `<option value="">${esc(cfg.brand_title || cfg.name || 'Klang Valley Car Rental')} (syarikat utama)</option>` + owners.filter(w => w.approved_at || w.id === iss).map(w => `<option value="${esc(w.id)}">🏢 ${esc(w.co_name || w.name)} (rakan armada)</option>`).join('');
   $('dc_issuer').value = iss || ''; $('dc_issuer').disabled = !!d || !!pre.parent_id; dcIssuerNote();
   const x = d || pre, k = x.kind || 'invois';
   $('dc_kind').value = k; $('dc_kind').disabled = !!d;
@@ -2446,7 +2446,7 @@ $('dcList').addEventListener('click', e => {
     return openDoc(null, { ...docCopy(d), kind: 'invois', parent_id: d.id, notes: d.notes }); }
   if (key === 'dcpay') { const op = pays.find(p => p.kind === 'manual' && p.target_id === d.id && p.status === 'dibayar');
     return openDoc(null, { ...docCopy(d), kind: 'resit', parent_id: d.id, paid: docBal(d), pay_method: op ? 'online' : 'tunai', pay_ref: op ? op.payment_id || op.ref : '' }); }
-  if (key === 'dconl') return openPay({ kind:'manual', target_id: d.id, amount: docBal(d), customer: d.customer, phone: d.phone || '', purpose: +d.paid > 0 ? 'baki' : 'penuh', description: `Invois ${d.number} · ${cfg.brand_title || cfg.name || 'RAKAS Car Rental'}` });
+  if (key === 'dconl') return openPay({ kind:'manual', target_id: d.id, amount: docBal(d), customer: d.customer, phone: d.phone || '', purpose: +d.paid > 0 ? 'baki' : 'penuh', description: `Invois ${d.number} · ${cfg.brand_title || cfg.name || 'Klang Valley Car Rental'}` });
 });
 const docCopy = d => ({ customer: d.customer, phone: d.phone, email: d.email, company: d.company, address: d.address, items: d.items, discount: d.discount, deposit: d.deposit,
   source_kind: d.source_kind, source_id: d.source_id, car_id: d.car_id, owner_id: d.owner_id || null });

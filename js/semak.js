@@ -7,9 +7,9 @@ function show(ico, title, txt, cls = ''){ $('kyIco').textContent = ico; $('kyTit
 const dateTxt = v => v.start_date ? `${fmtD(v.start_date)} ${v.start_time || ''} → ${v.end_date ? fmtD(v.end_date) + ' ' + (v.end_time || '') : '?'}` : '—';
 
 async function load(){
-  if (!sb || !/^[a-f0-9]{32}$/.test(TOKEN)) return show('⚠️', 'Pautan tidak sah', 'Sila semak pautan yang diberi atau hubungi RAKAS.', 'warn');
+  if (!sb || !/^[a-f0-9]{32}$/.test(TOKEN)) return show('⚠️', 'Pautan tidak sah', 'Sila semak pautan yang diberi atau hubungi Klang Valley Car Rental.', 'warn');
   const { data, error } = await sb.rpc('kyc_view', { p_token: TOKEN });
-  if (error || !data) return show('⚠️', 'Tempahan tidak dijumpai', 'Pautan ini tidak sah atau telah tamat. Sila hubungi RAKAS.', 'warn');
+  if (error || !data) return show('⚠️', 'Tempahan tidak dijumpai', 'Pautan ini tidak sah atau telah tamat. Sila hubungi Klang Valley Car Rental.', 'warn');
   V = data; have = new Set(V.docs || []); render();
 }
 
@@ -20,23 +20,23 @@ function render(){
     + `<dt>Jumlah</dt><dd>${esc(rm(v.est_total))}${dep ? ` + deposit ${esc(rm(dep))}` : ''}</dd>` + (paid ? `<dt>Sudah dibayar</dt><dd>${esc(rm(paid))}</dd>` : '');
   if (wa) { $('kyWa').href = `https://wa.me/${wa}?text=${encodeURIComponent(`Salam, saya ${v.customer || ''} (tempahan ${v.ref}).`)}`; $('kyWa').classList.remove('hide'); }
   $('kyUp').classList.add('hide'); $('kyPay').classList.add('hide'); clearInterval(poll);
-  if (v.status === 'batal') return show('❌', 'Tempahan dibatalkan', 'Sila hubungi RAKAS jika ini satu kesilapan.', 'bad');
+  if (v.status === 'batal') return show('❌', 'Tempahan dibatalkan', 'Sila hubungi Klang Valley Car Rental jika ini satu kesilapan.', 'bad');
   if (v.verify_status === 'belum' || v.verify_status === 'ditolak') {
     show('🪪', 'Sahkan identiti anda', v.verify_status === 'ditolak'
       ? 'Dokumen anda perlu dihantar semula. Sila muat naik gambar yang lebih jelas.'
-      : 'Untuk keselamatan, sila muat naik 4 dokumen di bawah. Staf RAKAS akan menyemak, kemudian anda boleh membuat bayaran.', v.verify_status === 'ditolak' ? 'warn' : '');
+      : 'Untuk keselamatan, sila muat naik 4 dokumen di bawah. Staf Klang Valley Car Rental akan menyemak, kemudian anda boleh membuat bayaran.', v.verify_status === 'ditolak' ? 'warn' : '');
     if (v.verify_status === 'ditolak' && v.verify_note) $('kyTxt').insertAdjacentHTML('afterend', `<div class="ky-note" id="kyNote"><b>Sebab:</b> ${esc(v.verify_note)}</div>`);
     KINDS.forEach(k => { const s = document.querySelector(`.ky-slot[data-k="${k}"]`); if (have.has(k) && !s.classList.contains('ok')) { s.classList.add('ok'); if (!$('kyPh_' + k).querySelector('img')) $('kyPh_' + k).innerHTML = '<b>✅</b><i>Sudah dimuat naik</i>'; } });
     $('kyUp').classList.remove('hide'); updSend(); return;
   }
   document.getElementById('kyNote')?.remove();
   if (v.verify_status === 'dihantar') {
-    show('⏳', 'Dokumen sedang disemak', 'Terima kasih! Staf RAKAS sedang menyemak dokumen anda. Halaman ini akan dikemas kini secara automatik — atau buka semula pautan ini kemudian.', 'warn');
+    show('⏳', 'Dokumen sedang disemak', 'Terima kasih! Staf Klang Valley Car Rental sedang menyemak dokumen anda. Halaman ini akan dikemas kini secara automatik — atau buka semula pautan ini kemudian.', 'warn');
     poll = setInterval(async () => { const { data } = await sb.rpc('kyc_view', { p_token: TOKEN }); if (data && data.verify_status !== 'dihantar') { V = data; render(); } }, 15000);
     return;
   }
   // lulus
-  if (full <= 0) return show('✅', 'Tempahan disahkan & dibayar', 'Terima kasih! Bayaran anda telah diterima. Staf RAKAS akan menghubungi anda untuk penyerahan kereta.', 'ok');
+  if (full <= 0) return show('✅', 'Tempahan disahkan & dibayar', 'Terima kasih! Bayaran anda telah diterima. Staf Klang Valley Car Rental akan menghubungi anda untuk penyerahan kereta.', 'ok');
   show('✅', 'Dokumen diluluskan', 'Identiti anda telah disahkan. Sila buat bayaran untuk mengesahkan tempahan.', 'ok');
   $('kyPayFull').innerHTML = `💳 Bayar penuh ${esc(rm(full))}`;
   $('kyPayDep').innerHTML = `Bayar deposit sahaja ${esc(rm(dep))}`;

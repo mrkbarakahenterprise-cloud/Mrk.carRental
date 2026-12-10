@@ -50,7 +50,7 @@ $('agAuth').addEventListener('submit', async e => {
   finally { $('aaBtn').disabled = false; }
 });
 
-/* kata laluan sementara (set semula oleh RAKAS) → wajib tukar selepas log masuk */
+/* kata laluan sementara (set semula oleh Klang Valley Car Rental) → wajib tukar selepas log masuk */
 function needPwChange(session){ return !!session?.user?.user_metadata?.must_change_pw; }
 function showPwChange(session){
   ['agLoad','agBad','agApp','agAuth','agPend'].forEach(x => $(x)?.classList.add('hide')); $('agPw').classList.remove('hide');
@@ -73,7 +73,7 @@ $('apRetry').onclick = () => load();
 async function load(){
   const { data, error } = await sbO.rpc('owner_portal_me');
   if (error) { showAuth('Gagal memuatkan data. Cuba lagi.'); return; }
-  if (!data) { await sbO.auth.signOut(); return showAuth('Akaun ini bukan akaun rakan armada. Gunakan pautan jemputan daripada RAKAS untuk mendaftar.'); }
+  if (!data) { await sbO.auth.signOut(); return showAuth('Akaun ini bukan akaun rakan armada. Gunakan pautan jemputan daripada Klang Valley Car Rental untuk mendaftar.'); }
   $('agOut').classList.remove('hide');
   if (data.pending) { showOnly('agPend'); $('agWho').innerHTML = `<b>${esc(data.owner.name)}</b>Menunggu kelulusan`;
     $('apTxt').innerHTML = `Akaun <b>${esc(data.owner.email || '')}</b> telah didaftarkan untuk <b>${esc(data.owner.name)}</b>.`; return; }

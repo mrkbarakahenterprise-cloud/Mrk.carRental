@@ -19,9 +19,9 @@ function render(d){
   const sub = items.reduce((a, i) => a + (+i.q || 0) * (+i.p || 0), 0), disc = +d.discount || 0, dep = +d.deposit || 0, grand = +d.total || (sub - disc + dep);
   const paid = +d.paid || 0, bal = Math.max(0, Math.round((grand - paid) * 100) / 100);
   const pay = d.payment || null, paidOnline = pay && pay.status === 'dibayar';
-  const coName = co.brand || co.name || 'RAKAS Car Rental';
+  const coName = co.brand || co.name || 'Klang Valley Car Rental';
   document.title = `${DOC_T[d.kind]} ${d.number} — ${coName}`;
-  // jenama RAKAS hanya untuk dokumen RAKAS; dokumen rakan guna logo rakan sendiri
+  // jenama Klang Valley Car Rental hanya untuk dokumen Klang Valley Car Rental; dokumen rakan guna logo rakan sendiri
   if (!co.no_default_logo) $('dcHdr').classList.remove('hide');
   const ico = co.logo || (co.no_default_logo ? '' : 'assets/img/favicon.png');
   if (ico) document.querySelector('link[rel=icon]').href = ico;

@@ -8,7 +8,7 @@ function showMine(code){
   if (!code) return;
   const link = shareUrl();
   $('myCode').textContent = code; $('myLink').value = link;
-  const txt = `Sewa kereta di ${cfg.name || 'RAKAS Car Rental'}, harga jelas dan tempah terus melalui WhatsApp: ${link}`;
+  const txt = `Sewa kereta di ${cfg.name || 'Klang Valley Car Rental'}, harga jelas dan tempah terus melalui WhatsApp: ${link}`;
   $('waShare').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
   $('myCard').classList.remove('hide');
   if (!$('cCode').value) $('cCode').value = code;
@@ -17,7 +17,7 @@ async function loadSettings(){
   if (!sb) return;
   const { data } = await sb.from('settings').select('name,aff_points_per_rm,aff_points_per_rm1,aff_enabled').eq('id', 1).maybeSingle();
   cfg = data || {};
-  document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'RAKAS Car Rental');
+  document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Klang Valley Car Rental');
   const per = +cfg.aff_points_per_rm || 1, red = +cfg.aff_points_per_rm1 || 100;
   $('rateRedeem').textContent = red; $('rateStep').textContent = `${red} mata = RM1`;
   $('rateEx').textContent = `+${Math.floor(500 * per).toLocaleString('en-MY')} mata`;
@@ -43,7 +43,7 @@ $('jForm').addEventListener('submit', async e => {
 });
 $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText($('myLink').value); toast('Pautan disalin'); } catch (e) { $('myLink').select(); toast('Tekan lama untuk salin'); } };
 $('nativeShare').onclick = async () => {
-  const r = await shareLink($('myLink').value, cfg.name || 'RAKAS Car Rental', `Sewa kereta di ${cfg.name || 'RAKAS Car Rental'}`);
+  const r = await shareLink($('myLink').value, cfg.name || 'Klang Valley Car Rental', `Sewa kereta di ${cfg.name || 'Klang Valley Car Rental'}`);
   if (r === 'copied') toast('Pautan disalin');
 };
 
@@ -59,7 +59,7 @@ $('cForm').addEventListener('submit', async e => {
   const K = { rujukan:'Rujukan', tebus:'Tebus', manual:'Pelarasan' };
   $('balCard').innerHTML = `<div class="bal-top"><div><div class="small">Hai ${esc(data.name)} · ${esc(data.code)}</div><div class="bal-num">${esc(Number(data.balance).toLocaleString('en-MY'))} <span class="small">mata</span></div></div><div class="bal-rm">Nilai ${esc(rm(data.value_rm))}</div></div>
     ${data.recent.length ? `<ul class="bal-list">${data.recent.map(r => `<li><span>${esc(K[r.kind] || r.kind)}${r.note ? ' · ' + esc(r.note) : ''}<br><span class="small">${esc(fmtD(String(r.created_at).slice(0,10)))}</span></span><span class="p ${r.points >= 0 ? 'pos' : 'neg'}">${r.points >= 0 ? '+' : ''}${esc(r.points)}</span></li>`).join('')}</ul>` : '<p class="small">Belum ada mata. Kongsi pautan anda kepada rakan!</p>'}
-    <p class="small">Untuk tebus: semasa menempah, tandakan "Tebus mata RAKAS" dalam borang tempahan.</p>`;
+    <p class="small">Untuk tebus: semasa menempah, tandakan "Tebus mata Klang Valley Car Rental" dalam borang tempahan.</p>`;
   $('balCard').classList.remove('hide');
   if (!myCode()) { LS.set('rakas-mycode', data.code); showMine(data.code); }
 });

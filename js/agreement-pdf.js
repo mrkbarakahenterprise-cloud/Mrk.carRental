@@ -99,7 +99,7 @@ async function buildAgreementPdf(a, opts = {}){
       p.drawImage(im, { x: 40 + (bw - im.width * sc) / 2, y: top - 20 - im.height * sc, width: im.width * sc, height: im.height * sc });
     }
   }
-  doc.setTitle(`Vehicle Usage Agreement ${a.ref || ''}`); doc.setProducer('RAKAS Car Rental');
+  doc.setTitle(`Vehicle Usage Agreement ${a.ref || ''}`); doc.setProducer('Klang Valley Car Rental');
   return doc.save();
 }
 function savePdf(bytes, name){
