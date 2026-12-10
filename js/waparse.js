@@ -141,4 +141,24 @@ function waParse(text, cars, refDate){
     return r;
   });
 }
-if (typeof module !== 'undefined') module.exports = { WA_TEMPLATE, WA_BLANK, waParse, waDateTime, waPlace, waMatchCar };
+// Permintaan jenis kereta: "Voxy / Serena / similar", "MPV", "7 seater" → model dipadan + kategori
+const WA_CATKW = [
+  [/voxy|noah|serena|innova|avanza|exora|alza|vellfire|alphard|estima|staria|previa|odyssey|stream|sienta|xpander|ertiga|veloz|mpv|7 ?seater|8 ?seater|7 ?tempat|8 ?tempat/i, 'MPV'],
+  [/starex|hiace|urvan|\bvan\b|10 ?seater|11 ?seater|12 ?seater/i, 'Van'],
+  [/hr-?v|cr-?v|cx-?[0-9]|x50|x70|x90|ativa|aruz|x-?trail|fortuner|\bsuv\b|outlander/i, 'SUV'],
+  [/\bcity\b|vios|civic|bezza|saga|persona|almera|cerato|accord|camry|sedan/i, 'Sedan'],
+  [/axia|myvi|kancil|viva|iriz|jazz|yaris|kompak|compact|hatchback|kereta kecil/i, 'Kompak'],
+  [/hilux|triton|ranger|navara|pick ?up|pikap/i, 'Pikap']];
+function waWant(text, cars){
+  const want = String(text || '').trim(), terms = want.split(/\/|,|\bor\b|\batau\b|\bdan\b|&/i).map(x => x.trim()).filter(Boolean);
+  const similar = /similar|sama|setaraf|seumpama|\bany\b|mana2|mana-mana|lain/i.test(want), exact = new Set(), cats = new Set();
+  terms.forEach(t => { if (/similar|sama|setaraf|\bany\b/i.test(t)) return; const k = waNorm(t); if (k.length < 3) return;
+    cars.forEach(c => { if (waNorm(c.brand + c.name).includes(k)) exact.add(c.id); }); });
+  cars.filter(c => exact.has(c.id)).forEach(c => c.category && cats.add(c.category));
+  WA_CATKW.forEach(([re, cat]) => { if (re.test(want)) cats.add(cat); });
+  ['Kompak','Sedan','MPV','SUV','Pikap','Van'].forEach(cat => { if (new RegExp('\\b' + cat + '\\b', 'i').test(want)) cats.add(cat); });
+  const ref = cars.filter(c => exact.has(c.id)).map(c => +c.price), refP = ref.length ? ref.reduce((a, b) => a + b, 0) / ref.length : null;
+  const match = c => !want || exact.has(c.id) || ((similar || !exact.size) && cats.has(c.category));
+  return { want, terms, similar, exact, cats, refP, match, unknown: !!terms.length && !exact.size && !cats.size };
+}
+if (typeof module !== 'undefined') module.exports = { WA_TEMPLATE, WA_BLANK, waParse, waDateTime, waPlace, waMatchCar, waWant };

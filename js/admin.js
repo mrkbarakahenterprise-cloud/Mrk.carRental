@@ -2711,13 +2711,6 @@ $('idMk').onclick = () => { const R = idleCars(); $('idoSub').textContent = `${f
 
 
 /* ---------- Semak kereta kosong daripada mesej pertanyaan ejen / pelanggan ---------- */
-const AV_KW = [
-  [/voxy|noah|serena|innova|avanza|exora|alza|vellfire|alphard|estima|staria|previa|odyssey|stream|sienta|xpander|ertiga|veloz|aruz7|mpv|7 ?seater|8 ?seater|11 ?seater/i, 'MPV'],
-  [/starex|hiace|urvan|van\b|11 ?seat|12 ?seat/i, 'Van'],
-  [/hr-?v|cr-?v|cx-?[0-9]|x50|x70|x90|ativa|aruz|x-?trail|fortuner|suv|rush|outlander/i, 'SUV'],
-  [/city|vios|civic|bezza|saga|persona|almera|cerato|accord|camry|sedan/i, 'Sedan'],
-  [/axia|myvi|kancil|viva|iriz|jazz|yaris|kompak|compact|hatchback|kecil/i, 'Kompak'],
-  [/hilux|triton|ranger|navara|pick ?up|pikap/i, 'Pikap']];
 let avState = null;
 function avParse(){
   const r = waParse($('avText').value.trim(), cars, today())[0]; if (!r) return toast('Mesej tidak dapat dibaca — isi tarikh & jenis kereta sendiri');
@@ -2732,17 +2725,8 @@ function avRun(){
   if (!s || !e) { $('avRes').innerHTML = none('Isi tarikh ambil & pulang.'); $('avInfo').textContent = ''; return; }
   if (e < s) { $('avRes').innerHTML = none('Tarikh pulang sebelum tarikh ambil.'); return; }
   const sp = rentSpan(s, st, e, et, cfg), days = sp.days || 1;
-  // padanan nama: "Voxy / serena / similar" → setiap perkataan
-  const terms = want.split(/\/|,|\bor\b|\batau\b|\bdan\b|&/i).map(x => x.trim()).filter(Boolean);
-  const similar = /similar|sama|setaraf|seumpama|any|mana2|mana-mana|lain/i.test(want);
-  const exact = new Set();
-  terms.forEach(t => { if (/similar|sama|setaraf|any/i.test(t)) return; const k = waNorm(t); if (k.length < 3) return;
-    cars.forEach(c => { if (waNorm(c.brand + c.name).includes(k)) exact.add(c.id); }); });
-  let cats = new Set(cars.filter(c => exact.has(c.id)).map(c => c.category));
-  AV_KW.forEach(([re, cat]) => { if (re.test(want)) cats.add(cat); });
-  CATS.forEach(cat => { if (new RegExp('\\b' + cat + '\\b', 'i').test(want)) cats.add(cat); });
-  const pool = cars.filter(c => c.status !== 'servis' && (exact.has(c.id) || ((similar || !exact.size) && cats.has(c.category)) || (!want)));
-  const ref = cars.filter(c => exact.has(c.id)).map(c => +c.price), refP = ref.length ? ref.reduce((a, b) => a + b, 0) / ref.length : null;
+  const W = waWant(want, cars), exact = W.exact, cats = W.cats, terms = W.terms, refP = W.refP;
+  const pool = cars.filter(c => c.status !== 'servis' && W.match(c));
   const busy = c => carSpans(c.id).filter(x => x.s <= e && x.e > s);
   const freeFrom = (c, b) => { let d = b.reduce((m, x) => x.e > m ? x.e : m, s); for (let i = 0; i < 120; i++) { const hit = carSpans(c.id).find(x => x.s <= d && x.e > d); if (!hit) return d; d = hit.e; } return null; };
   const rows = pool.map(c => { const b = busy(c), q = quote(c, days, s, cfg.long_tiers), xf = sp.xh ? r2(sp.xh * hourRate(c, cfg)) : 0;

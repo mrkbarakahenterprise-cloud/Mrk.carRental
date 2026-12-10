@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612101457">
-<link rel="stylesheet" href="css/agent.css?v=202612101457">
+<link rel="stylesheet" href="css/site.css?v=202612101543">
+<link rel="stylesheet" href="css/agent.css?v=202612101543">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -94,6 +94,15 @@
       <p class="ag-sub">Semak kereta yang ada pada tarikh pelanggan anda. Harga ejen hanya untuk anda: jangan kongsi pautan ini.</p></div>
     </section>
 
+    <section class="ag-paste" id="agPaste">
+      <button type="button" class="ag-paste-h" id="agPasteToggle" aria-expanded="false">📋 <b>Ada pertanyaan pelanggan di WhatsApp?</b> <span>Tampal mesej — tarikh, masa &amp; jenis kereta diisi sendiri</span></button>
+      <div class="ag-paste-b hide" id="agPasteBody">
+        <textarea id="agMsg" rows="5" placeholder="✅ Nama : Rosman&#10;🚘 Jenis kereta: Voxy / Serena / Similar&#10;✅ Tarikh Mula : 25.12.26&#10;🕛 Masa Mula : 10am&#10;✅ Tarikh Tamat : 06/01/27&#10;🕛 Masa Tamat : 6am&#10;📍 Lokasi : KLIA"></textarea>
+        <div class="ag-paste-a"><button type="button" class="btn" id="agMsgClip">📋 Tampal dari clipboard</button><button type="button" class="btn btn-pri" id="agMsgRead">Semak</button></div>
+      </div>
+    </section>
+    <div class="ag-want hide" id="agWant"></div>
+
     <form class="ag-search" id="agForm">
       <div class="fld"><label for="aStart">Tarikh &amp; masa ambil</label><div class="dt"><input id="aStart" type="date" required><select id="aStartT" aria-label="Masa ambil"></select></div></div>
       <div class="fld"><label for="aEnd">Tarikh &amp; masa pulang</label><div class="dt"><input id="aEnd" type="date" required><select id="aEndT" aria-label="Masa pulang"></select></div></div>
@@ -130,8 +139,9 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101457"></script>
-<script src="js/common.js?v=202612101457"></script>
-<script src="js/agent.js?v=202612101457"></script>
+<script src="js/config.js?v=202612101543"></script>
+<script src="js/common.js?v=202612101543"></script>
+<script src="js/waparse.js?v=202612101543"></script>
+<script src="js/agent.js?v=202612101543"></script>
 </body>
 </html>

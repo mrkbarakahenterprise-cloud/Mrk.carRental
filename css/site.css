@@ -400,5 +400,5 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .cars.compact .car .feats li.more{display:inline-flex}
 .cars.compact .car .feats li{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* nama jenama panjang (KLANG VALLEY CAR RENTAL) — muat 2 baris di telefon */
-@media(max-width:520px){.brand-txt b{white-space:normal;font-size:15px;line-height:1.1;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.brand-txt small{margin-top:2px}}
+@media(max-width:520px){.brand-txt b{white-space:normal!important;text-overflow:clip!important;font-size:15px;line-height:1.1;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.brand-txt small{margin-top:2px}}
 @media(max-width:360px){.brand-txt b{font-size:13px}}

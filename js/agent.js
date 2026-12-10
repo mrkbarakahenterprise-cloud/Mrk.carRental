@@ -2,10 +2,10 @@
 const TOKEN = (new URLSearchParams(location.search).get('k') || '').trim();
 // sesi log masuk ejen berasingan daripada panel staf (pelayar yang sama tidak berkongsi akaun)
 const sbA = CONFIG_OK ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { storageKey: 'rakas-ejen-auth' } }) : null;
-const TIMES = []; for (let m = 7*60; m <= 23*60; m += 30) TIMES.push(String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'));
+const TIMES = []; for (let m = 0; m <= 23*60 + 30; m += 30) TIMES.push(String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'));
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 const imgOk = u => /^https:\/\//i.test(u || '');
-let data = null, cars = [], seq = 0, abCar = null, abSent = new Set();
+let data = null, cars = [], seq = 0, abCar = null, abSent = new Set(), want = null, askName = '', askPlace = '';
 
 ['aStartT','aEndT'].forEach(i => { $(i).innerHTML = TIMES.map(t => `<option value="${t}">${t}</option>`).join(''); $(i).value = '10:00'; });
 $('aStart').value = today(); $('aEnd').value = addDays(today(), 1); $('aStart').min = $('aEnd').min = today();
@@ -124,9 +124,11 @@ function busyTxt(c, s){
 }
 function render(){
   const s = span(), cat = $('aCat').value, seats = +$('aSeats').value, only = $('aOnly').checked, q = $('aQ').value.trim().toLowerCase();
+  const W = want ? waWant(want, cars) : null;
   const r = cars.filter(c => (!cat || c.category === cat) && (!seats || +c.seats >= seats) && (!only || c.available)
-    && (!q || (c.brand + ' ' + c.name).toLowerCase().includes(q)))
-    .sort((a, b) => (b.available - a.available) || (+a.agent_price - +b.agent_price));
+    && (!q || (c.brand + ' ' + c.name).toLowerCase().includes(q)) && (!W || W.match(c)))
+    .sort((a, b) => (b.available - a.available) || (W ? (W.exact.has(b.id) - W.exact.has(a.id)) || (W.refP != null ? Math.abs(+a.price - W.refP) - Math.abs(+b.price - W.refP) : 0) : 0) || (+a.agent_price - +b.agent_price));
+  renderWant(W, r);
   const n = cars.filter(c => c.available).length;
   $('agCount').textContent = `${n} daripada ${cars.length} kereta tersedia`;
   $('agDays').textContent = s.days ? `${fmtRange(s)} · ${s.days} hari${s.xh ? ' + ' + s.xh + ' jam' : ''}` : '';
@@ -136,7 +138,7 @@ function render(){
     const badge = c.available ? '<span class="st ok">● Tersedia</span>'
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Tidak tersedia'}${esc(busyTxt(c, s))}</span>`;
     return `<article class="car${c.available ? '' : ' off'}">
-      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${p.q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
+      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${W && W.exact.has(c.id) ? '<span class="want-tag">Diminta</span>' : ''}${p.q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
       <div class="bd">
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
@@ -191,6 +193,7 @@ function openBook(id){
     + (p.profit > 0 ? row('Untung anda', esc(rm(p.profit)), 'disc') : '')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   $('abErr').textContent = ''; $('abGo').disabled = false;
+  if (askName && !$('abName').value) $('abName').value = askName;
   $('abOv').classList.remove('hide'); $('abName').focus();
 }
 $('abGo').onclick = async () => {
@@ -221,4 +224,42 @@ $('aStart').addEventListener('input', () => { $('aEnd').min = $('aStart').value 
 ['aCat','aSeats','aOnly','aQ'].forEach(i => $(i).addEventListener('input', () => data && render()));
 $('agForm').addEventListener('submit', e => { e.preventDefault(); load(); });
 $('apRetry').onclick = () => { $('apRetry').disabled = true; load().finally(() => { $('apRetry').disabled = false; if (!$('agPend').classList.contains('hide')) toast('Masih menunggu kelulusan'); }); };
+
+/* ---------- Tampal mesej pertanyaan pelanggan → isi carian ---------- */
+const tMin = x => +x.slice(0, 2) * 60 + +x.slice(3);
+const nearTime = t => t ? TIMES.reduce((a, b) => Math.abs(tMin(b) - tMin(t)) < Math.abs(tMin(a) - tMin(t)) ? b : a) : null;
+function readAsk(){
+  const r = waParse($('agMsg').value.trim(), cars, today())[0];
+  if (!r || (!r.start_date && !r.carText)) { toast('Mesej tidak dapat dibaca — isi tarikh sendiri di bawah'); return; }
+  if (r.start_date) $('aStart').value = r.start_date < today() ? today() : r.start_date;
+  if (r.end_date) $('aEnd').value = r.end_date;
+  if (r.start_time) $('aStartT').value = nearTime(r.start_time); if (r.end_time) $('aEndT').value = nearTime(r.end_time);
+  want = r.carText || null; askName = r.customer || ''; askPlace = r.out_place || '';
+  $('aCat').value = ''; $('aSeats').value = '0'; $('aQ').value = ''; $('aOnly').checked = false;
+  $('agPasteBody').classList.add('hide'); $('agPasteToggle').setAttribute('aria-expanded', 'false');
+  load().then(() => $('agWant').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+function renderWant(W, list){
+  const box = $('agWant'); if (!W && !askName) { box.classList.add('hide'); return; }
+  const s = span(), ok = list.filter(c => c.available);
+  box.classList.remove('hide');
+  box.innerHTML = `<div><b>${askName ? '👤 ' + esc(askName) + ' · ' : ''}${W ? '🚗 ' + esc(W.want) : 'Semua kereta'}</b>${W && W.cats.size ? ` <span class="small">(${esc([...W.cats].join(', '))}${W.similar ? ' & setaraf' : ''})</span>` : ''}${W && W.unknown ? ' <span class="small bad">— model tiada dalam senarai, cuba "MPV" / "SUV"</span>' : ''}
+    <div class="small">${s.days ? esc(fmtRange(s)) + ` · ${s.days} hari` : ''}${askPlace ? ' · 📍 ' + esc(askPlace) : ''} · <b>${ok.length}</b> kosong</div></div>
+    <div class="ag-want-a">${ok.length ? '<button type="button" class="btn btn-pri" id="agReply">💬 Balas pelanggan</button>' : ''}<button type="button" class="btn" id="agWantX">✕ Kosongkan</button></div>`;
+}
+function replyText(){
+  const s = span(), W = want ? waWant(want, cars) : null, ok = cars.filter(c => c.available && (!W || W.match(c)))
+    .sort((a, b) => (W ? (W.exact.has(b.id) - W.exact.has(a.id)) : 0) || (+a.price - +b.price)).slice(0, 6);
+  return `Salam${askName ? ' ' + askName : ''} 👋 Terima kasih atas pertanyaan.\n📅 ${fmtRange(s)} (*${s.days} hari*${s.xh ? ' + ' + s.xh + ' jam' : ''})\n\n✅ *Kereta tersedia:*\n`
+    + ok.map(c => { const p = prices(c, s); return `🚗 *${c.brand} ${c.name}* — ${rm(p.q.total)}${p.q.lp || p.q.plan !== 'harian' ? ' (dah diskaun)' : ''}${c.deposit ? ` + deposit ${rm(c.deposit)}` : ''}`; }).join('\n')
+    + `\n\nHarga untuk ${s.days} hari${s.xh ? ' termasuk lebih masa' : ''}. Deposit dipulangkan selepas sewa.${askPlace ? `\nCaj hantar ke ${askPlace} dimaklumkan berasingan.` : ''}\nNak saya hold yang mana? 🙂`;
+}
+$('agPasteToggle').onclick = () => { const b = $('agPasteBody'), open = b.classList.toggle('hide') === false; $('agPasteToggle').setAttribute('aria-expanded', open); if (open) $('agMsg').focus(); };
+$('agMsgRead').onclick = readAsk;
+$('agMsg').addEventListener('paste', () => setTimeout(readAsk, 50));
+$('agMsgClip').onclick = async () => { try { $('agMsg').value = await navigator.clipboard.readText(); readAsk(); } catch (e) { toast('Tekan lama pada kotak dan pilih Tampal'); } };
+$('agWant').addEventListener('click', e => {
+  if (e.target.id === 'agReply') window.open('https://wa.me/?text=' + encodeURIComponent(replyText()), '_blank', 'noopener');
+  if (e.target.id === 'agWantX') { want = null; askName = ''; askPlace = ''; $('agMsg').value = ''; $('aOnly').checked = true; render(); }
+});
 start();

@@ -52,3 +52,19 @@
 .ag-auth .bk-err{color:var(--brand);font-weight:700;margin:0;font-size:14px}
 .ag-pend-ico{font-size:44px;line-height:1}
 @media(max-width:560px){.hdr .brand-txt b{font-size:14px;white-space:nowrap}.ag-out{min-height:36px;padding:0 10px;font-size:12px;white-space:nowrap}}
+/* tampal pertanyaan pelanggan */
+.ag-paste{margin:0 0 12px;border:1px dashed var(--brand);border-radius:16px;background:var(--card)}
+.ag-paste-h{width:100%;text-align:left;border:0;background:none;padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit;display:grid;gap:2px}
+.ag-paste-h span{font-size:13px;color:var(--mute)}
+.ag-paste-b{padding:0 16px 14px;display:grid;gap:8px}
+.ag-paste-b textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px}
+.ag-paste-a{display:flex;gap:8px;flex-wrap:wrap}
+.ag-paste-a .btn{min-height:44px;padding:0 16px}
+.ag-paste-a .btn:not(.btn-pri){background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.ag-want{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.ag-want .small{font-size:13px;color:var(--mute)}
+.ag-want .bad{color:var(--brand)}
+.ag-want-a{display:flex;gap:8px}
+.ag-want-a .btn{min-height:42px;padding:0 14px}
+.ag-want-a .btn:not(.btn-pri){background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.want-tag{position:absolute;left:10px;bottom:10px;background:var(--ok);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px}
