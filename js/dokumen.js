@@ -21,7 +21,10 @@ function render(d){
   const pay = d.payment || null, paidOnline = pay && pay.status === 'dibayar';
   const coName = co.brand || co.name || 'RAKAS Car Rental';
   document.title = `${DOC_T[d.kind]} ${d.number} — ${coName}`;
-  if (co.no_default_logo) { document.querySelector('.hdr')?.classList.add('hide'); document.querySelector('link[rel=icon]')?.remove(); }
+  // jenama RAKAS hanya untuk dokumen RAKAS; dokumen rakan guna logo rakan sendiri
+  if (!co.no_default_logo) $('dcHdr').classList.remove('hide');
+  const ico = co.logo || (co.no_default_logo ? '' : 'assets/img/favicon.png');
+  if (ico) document.querySelector('link[rel=icon]').href = ico;
   const wa = waIntl(co.whatsapp);
   $('dcBar').innerHTML = `<button class="btn btn-pri" type="button" id="dcPrint">⬇️ Simpan PDF / Cetak</button>
     ${isI && !isR && d.status !== 'dibayar' && bal > 0 && pay?.url && pay.status === 'menunggu' ? `<a class="btn btn-ok" href="${esc(pay.url)}" target="_blank" rel="noopener">💳 Bayar online ${esc(money(pay.amount))}</a>` : ''}
