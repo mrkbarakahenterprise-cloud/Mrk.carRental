@@ -567,3 +567,7 @@ a.li:hover b{color:var(--brand)}
 .app-x{border:0;background:none;color:#c7cad2;font-size:16px;cursor:pointer;padding:6px}
 .ios-steps{padding-left:22px;display:grid;gap:10px;line-height:1.45}
 .is-app #refreshBtn{display:inline-flex}
+.l-or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px;margin:2px 0}
+.l-or::before,.l-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.g-btn{width:100%;background:#fff!important;color:#1f1f1f!important;border:1px solid #dadce0!important;gap:10px}
+.l-keep{margin:0;color:var(--mute)}

@@ -58,6 +58,7 @@ async function boot(){
 function showLogin(msg){
   $('app').classList.add('hide'); $('nav').classList.add('hide'); $('loginForm').classList.remove('hide');
   if (msg) $('lMsg').textContent = msg;
+  else setTimeout(tryAutoLogin, 300);
 }
 let mode = 'login';
 function setMode(m){
@@ -97,9 +98,28 @@ $('loginForm').addEventListener('submit', async e => {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   $('lBtn').disabled = false;
   if (error) { $('lMsg').textContent = /confirm/i.test(error.message) ? 'Emel belum disahkan. Sila tekan pautan dalam emel pengesahan dahulu.' : 'Emel atau kata laluan salah.'; return; }
+  try { if (window.PasswordCredential) await navigator.credentials.store(new PasswordCredential({ id: email, password, name: email })); } catch (err) {}
   $('lPass').value = ''; boot();
 });
-$('logout').onclick = async () => { await sb.auth.signOut(); showLogin('Anda telah log keluar.'); };
+$('logout').onclick = async () => { try { await navigator.credentials?.preventSilentAccess?.(); } catch (e) {} await sb.auth.signOut(); showLogin('Anda telah log keluar.'); };
+/* Log masuk automatik (kata laluan tersimpan di Chrome/Android) & Google */
+let autoTried = false;
+async function tryAutoLogin(){
+  if (autoTried || mode !== 'login' || !window.PasswordCredential) return; autoTried = true;
+  try {
+    const c = await navigator.credentials.get({ password: true, mediation: 'optional' });
+    if (c && c.password) { $('lEmail').value = c.id; $('lPass').value = c.password; $('loginForm').requestSubmit(); }
+  } catch (e) {}
+}
+async function googleOn(){
+  try { const r = await fetch(window.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/settings', { headers: { apikey: window.SUPABASE_ANON_KEY } }); const j = await r.json(); return !!j?.external?.google; } catch (e) { return false; }
+}
+if (sb) googleOn().then(on => $('lGoogleWrap').classList.toggle('hide', !on));
+$('lGoogle').onclick = async () => {
+  $('lMsg').textContent = 'Membuka Google…';
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+  if (error) $('lMsg').textContent = 'Gagal: ' + error.message;
+};
 
 /* ---------- Navigasi ---------- */
 function route(){
