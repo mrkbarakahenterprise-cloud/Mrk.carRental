@@ -119,7 +119,17 @@ function render(){
 $('bStart').addEventListener('input', () => { $('bEnd').min = $('bStart').value || today(); if ($('bEnd').value && $('bEnd').value < $('bStart').value) $('bEnd').value = ''; render(); });
 ['bEnd','bStartT','bEndT','bLoc','bSeats','sOnly','sSort','sFeat'].forEach(i => $(i).addEventListener('input', render));
 $('bForm').addEventListener('submit', e => { e.preventDefault(); render(); $('kereta').scrollIntoView(); });
+/* paparan ringkas (2 lajur, banyak kereta sekali pandang) atau penuh */
+function setView(v, save){
+  $('list').classList.toggle('compact', v === 'ringkas');
+  document.querySelectorAll('.vtog [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  if (save) try { localStorage.setItem('rakas-view', v); } catch (e) {}
+}
+document.querySelector('.vtog').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view, true); });
+(() => { let v = null; try { v = localStorage.getItem('rakas-view'); } catch (e) {} setView(v || (matchMedia('(max-width:760px)').matches ? 'ringkas' : 'penuh')); })();
 $('list').addEventListener('click', e => {
+  const cp = e.target.closest('.cars.compact article.car');
+  if (cp && !e.target.closest('button, a, .pics')) { const b = cp.querySelector('[data-book]'); if (b) { b.click(); return; } }
   const m = e.target.closest('.feats .more'); if (!m) return;
   const ul = m.parentElement; m.remove(); m.title.split(', ').forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.append(li); });
 });

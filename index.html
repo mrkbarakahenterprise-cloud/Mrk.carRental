@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612101003">
+<link rel="stylesheet" href="css/site.css?v=202612101057">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -108,6 +108,7 @@
       <label><input type="checkbox" id="sOnly" checked> Tersedia sahaja</label>
       <select id="sFeat" aria-label="Tapis ikut ciri"><option value="">Semua ciri</option></select>
       <select id="sSort" aria-label="Susun"><option value="price">Harga: rendah ke tinggi</option><option value="-price">Harga: tinggi ke rendah</option><option value="name">Nama A–Z</option></select>
+      <div class="vtog" role="group" aria-label="Paparan senarai"><button type="button" data-view="ringkas" aria-pressed="false" title="Paparan ringkas — banyak kereta sekali pandang"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><span>Ringkas</span></button><button type="button" data-view="penuh" aria-pressed="false" title="Paparan penuh — semua butiran"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="10" rx="2"/><rect x="3" y="16" width="18" height="2.5" rx="1.2"/><rect x="3" y="20" width="12" height="2" rx="1"/></svg><span>Penuh</span></button></div>
     </div>
   </div>
   <div class="cars" id="list"></div>
@@ -195,8 +196,8 @@
 <a class="fab waLink hide" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101003"></script>
-<script src="js/common.js?v=202612101003"></script>
-<script src="js/public.js?v=202612101003"></script>
+<script src="js/config.js?v=202612101057"></script>
+<script src="js/common.js?v=202612101057"></script>
+<script src="js/public.js?v=202612101057"></script>
 </body>
 </html>
