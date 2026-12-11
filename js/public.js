@@ -78,7 +78,10 @@ function render(){
   if (!loaded) return;
   renderStatic(); renderOffers();
   const loc = $('bLoc').value, st = $('bStart').value, en = $('bEnd').value, seats = +$('bSeats').value,
-        only = $('sOnly').checked, sort = $('sSort').value, feat = $('sFeat').value;
+        sort = $('sSort').value, feat = $('sFeat').value;
+  // tanpa tarikh: tunjuk SEMUA kereta (armada penuh). Bila tarikh dipilih: sorok yang tidak tersedia (boleh matikan).
+  const only = !!st && $('sOnly').checked;
+  $('sOnlyL').classList.toggle('hide', !st);
   const tS = $('bStartT').value, tE = $('bEndT').value;
   let days = 0, xh = 0;
   if (st && en) {
@@ -92,13 +95,15 @@ function render(){
   r.sort((a,b) => sort === 'name' ? byName(a,b) : sort === '-price' ? priceOn(b, st) - priceOn(a, st) : priceOn(a, st) - priceOn(b, st));
 
   const n = r.filter(c => availOn(c, st, en)).length;
-  $('count').textContent = r.length ? `${n} kereta tersedia${st ? ' pada ' + fmtD(st) : ' sekarang'}` : 'Tiada padanan';
+  $('count').textContent = !r.length ? (st ? 'Tiada kereta tersedia untuk tarikh ini — cuba tarikh lain' : 'Tiada padanan')
+    : st ? `${n} kereta tersedia pada ${fmtD(st)}${en ? ' – ' + fmtD(en) : ''}` : `${r.length} kereta dalam armada kami · pilih tarikh untuk semak kekosongan`;
   $('filterTxt').textContent = [loc && 'Cawangan ' + loc, st && 'Ambil ' + fmtD(st) + ', ' + t12(tS), en && 'Pulang ' + fmtD(en) + ', ' + t12(tE), days && days + ' hari'].filter(Boolean).join(' · ');
 
   const coWa = waIntl(cfg.whatsapp);
   $('list').innerHTML = r.length ? r.map(c => {
     const until = busyFor(c, st, en), ok = !until;
     const badge = ok ? '<span class="st ok">● Tersedia</span>'
+      : !st && c.status !== 'servis' ? `<span class="st soon">Tersedia mulai ${esc(fmtD(until))}</span>`
       : `<span class="st ${c.status === 'servis' ? 'sv' : 'no'}">${c.status === 'servis' ? 'Dalam servis' : 'Disewa'} · ada ${esc(fmtD(until))}</span>`;
     const q = quote(c, days || 1, st, cfg.long_tiers);
     const wa = waIntl(c.booking_wa) || coWa;

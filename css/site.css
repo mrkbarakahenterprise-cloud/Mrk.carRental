@@ -417,3 +417,4 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .rvw-ok{color:var(--ok);font-weight:700;font-size:12px}
 .c-rate{display:inline-flex;gap:4px;align-items:center;font-size:13px;font-weight:800;color:#e0a400;margin-top:2px}
 .c-rate span{color:var(--mute);font-weight:500}
+.st.soon{color:#b86e00}

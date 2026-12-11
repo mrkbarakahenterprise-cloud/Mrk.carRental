@@ -1,6 +1,6 @@
 // Service worker — app Panel Staf (skop: admin.html sahaja)
 // Rangkaian dahulu (supaya sentiasa versi terkini), simpanan sebagai sandaran bila luar talian.
-const V = 'staf-202612111342';
+const V = 'staf-202612111541';
 const SHELL = ['admin.html', 'offline-staf.html', 'css/admin.css', 'js/config.js', 'js/common.js', 'js/admin.js', 'assets/app/staf-192.png', 'assets/app/staf-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
