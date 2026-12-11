@@ -1,8 +1,8 @@
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null, affs = [], affPts = [], affOpen = null;
-const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords','price_week','price_month','hour_rate'];
-const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent','price_week','price_month','hour_rate'];
+const CAR_FIELDS = ['brand','name','plate','year','category','transmission','seats','fuel','price','deposit','status','available_from','color','location','notes','odometer','next_service_km','road_tax_expiry','insurance_expiry','image_url','promo_percent','promo_label','promo_start','promo_end','owner_id','booking_wa','base_coords','price_week','price_month','hour_rate','target_days'];
+const NUM = ['year','seats','price','deposit','odometer','next_service_km','promo_percent','price_week','price_month','hour_rate','target_days'];
 const DATE = ['available_from','road_tax_expiry','insurance_expiry','promo_start','promo_end'];
 
 configNotice();
@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed()]);
   booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500);
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -1961,7 +1961,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -3012,6 +3012,154 @@ $('rvPoster').onclick = async () => {
   const text = `⭐ ${$('rv_title').value.trim() || 'Kata pelanggan kami'}\n\nTempah: ${mkSite()}`;
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; a.click(); toast('Poster dimuat turun');
+};
+
+
+/* ---------- Prestasi kereta: untung rugi, sasaran & kos tetap ---------- */
+let fcosts = [], pfRange = 6, pfCar = null, fcEdit = null;
+const FC_KIND = { loan:'🏦 Loan bank', insurans:'🛡️ Insurans', cukai:'📄 Cukai jalan', rizab:'🔧 Rizab penyelenggaraan', pajak:'🤝 Pajak pemilik', komisen:'🤝 Komisen pemilik', lain:'📍 Lain-lain' };
+const FC_FREQ = { hari:'/hari', bulan:'/bulan', tahun:'/tahun', peratus:'% hasil' };
+const HEALTH = { ok:['🟢','Sihat','h-ok'], warn:['🟡','Perlu perhatian','h-warn'], bad:['🔴','Tidak sihat','h-bad'], new:['⚪','Data belum cukup','h-new'] };
+async function loadFixed(){ const { data } = await sb.from('car_fixed_costs').select('*').order('created_at'); fcosts = data || []; renderPrestasi(); }
+const monthsBack = n => { const t = today().slice(0, 7), [y, m] = t.split('-').map(Number); return [...Array(n)].map((_, i) => { const d = new Date(y, m - 1 - (n - 1 - i), 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }); };
+const dim = mo => new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate();
+// kos tetap (ditanggung syarikat / pemilik) untuk satu bulan — dibahagi ikut hari aktif
+function fixedFor(carId, mo, rev, who = 'syarikat'){
+  const a = mo + '-01', nd = dim(mo), z = addDays(a, nd - 1), out = {};
+  let tot = 0;
+  fcosts.filter(f => f.car_id === carId && f.borne_by === who).forEach(f => {
+    const s = f.start_date && f.start_date > a ? f.start_date : a, e = f.end_date && f.end_date < z ? f.end_date : z; if (e < s) return;
+    const d = nDays(s, addDays(e, 1)), amt = +f.amount || 0;
+    const v = f.freq === 'hari' ? amt * d : f.freq === 'bulan' ? amt * d / nd : f.freq === 'tahun' ? amt * d / 365 : amt / 100 * rev * d / nd;
+    out[f.kind] = (out[f.kind] || 0) + v; tot += v;
+  });
+  return { tot: r2(tot), by: out };
+}
+// satu kereta, satu bulan — dari sudut syarikat
+function carPL(c, mo, R, E){
+  const rev = r2(R.filter(r => r.car === c.id).reduce((a, r) => a + r.total, 0)), varc = r2(E.filter(x => x.car_id === c.id).reduce((a, x) => a + (+x.amount || 0), 0));
+  const w = c.owner_id && owners.find(o => o.id === c.owner_id), share = w ? (+w.share_percent || 0) / 100 : 0;
+  const fx = fixedFor(c.id, mo, rev), days = daysRented(c.id, mo);
+  // kereta rakan: kos harian dicaj kepada rakan → syarikat simpan (100% − bahagian rakan)
+  const payout = w ? r2(rev * share - varc) : 0, profit = w ? r2(rev * (1 - share) - fx.tot) : r2(rev - varc - fx.tot);
+  return { mo, rev, varc, payout, fixed: fx.tot, fixedBy: fx.by, days, profit, owner: w };
+}
+function carPerf(c, months){
+  // tarikh mula beroperasi = paling awal antara didaftar & sewaan pertama
+  const first = [ (c.created_at || '').slice(0, 10), ...sales.filter(x => x.car_id === c.id).map(x => x.start_date), ...blocks.filter(x => x.car_id === c.id).map(x => x.start_date) ].filter(Boolean).sort()[0] || today();
+  const created = first.slice(0, 7), M = months.filter(m => m >= created);
+  const rows = M.map(mo => carPL(c, mo, revRows(mo), exps.filter(x => (x.spent_on || '').startsWith(mo))));
+  const sum = k => r2(rows.reduce((a, r) => a + r[k], 0)), n = rows.length || 1;
+  const rev = sum('rev'), varc = sum('varc'), fixed = sum('fixed'), payout = sum('payout'), profit = sum('profit'), days = rows.reduce((a, r) => a + r.days, 0);
+  const target = +c.target_days || 15, avgDays = Math.round(days / n * 10) / 10, ach = target ? avgDays / target : 1;
+  const w = c.owner_id && owners.find(o => o.id === c.owner_id), share = w ? (+w.share_percent || 0) / 100 : 0;
+  const rate = days ? rev / days : +c.price || 0, margin = w ? rate * (1 - share) : rate - (days ? varc / days : 0);
+  const fixedM = fixed / n, be = margin > 0 ? Math.ceil(fixedM / margin) : null;
+  const ageDays = nDays(first, today());
+  const young = ageDays < 90, lossM = rows.filter(r => r.profit < 0).length, hasFixed = fcosts.some(f => f.car_id === c.id);
+  let health = young && months.length > 1 ? 'new' : profit < 0 || ach < .5 ? 'bad' : ach < .9 || lossM >= Math.ceil(n / 2) ? 'warn' : 'ok';
+  // bulan semasa belum habis — jangan terus label "tidak sihat"
+  if (months.length === 1 && months[0] === today().slice(0, 7) && health === 'bad') health = 'warn';
+  // cadangan berasaskan peraturan — setiap satu ada sebab
+  const S = [], pct = x => Math.round(x * 100);
+  const loan = fcosts.find(f => f.car_id === c.id && f.kind === 'loan' && f.borne_by === 'syarikat'), pajak = fcosts.some(f => f.car_id === c.id && ['pajak','komisen'].includes(f.kind) && f.borne_by === 'syarikat');
+  if (young && months.length > 1) S.push(['📊', 'Pantau dahulu', `Kereta baru (${ageDays} hari) — tunggu sekurang-kurangnya 3 bulan sebelum buat keputusan.`]);
+  if (!young || months.length === 1) {
+    if (w && (ach < .5 || profit <= 0)) S.push(['↩️', 'Pertimbang pulangkan kepada pemilik', `Purata ${avgDays}/${target} hari sebulan (${pct(ach)}% sasaran); syarikat hanya dapat ${rm(profit)} dalam tempoh ini.`]);
+    if (!w && pajak && profit < 0) S.push(['🤝', 'Rundingkan semula pajak / pulangkan', `Bayaran pajak/komisen menyebabkan rugi ${rm(-profit)} dalam tempoh ini.`]);
+    if (!w && !pajak && profit < 0 && n >= 3) S.push(['💰', loan ? 'Pertimbang jual (loan berat)' : 'Pertimbang jual / keluarkan', `Rugi ${rm(-profit)} dalam ${n} bulan${loan ? `; loan ${rm(loan.amount)}${FC_FREQ[loan.freq]}${loan.end_date ? ' hingga ' + fmtD(loan.end_date) : ''}` : ''}.`]);
+    if (ach < .9 && margin > 0 && !(w && ach < .5)) S.push(['📣', 'Tingkatkan promosi / harga promo', `Hanya ${pct(ach)}% sasaran — guna popup "kereta kosong" & poster, atau beri harga promo pada hari kosong.`]);
+    if (ach >= 1.2) S.push(['📈', 'Permintaan tinggi — naikkan harga / tambah unit', `Purata ${avgDays} hari sebulan (${pct(ach)}% sasaran). Cuba naikkan harga 5–10%.`]);
+    if (rev && varc / rev > .3) S.push(['🔧', 'Kos baiki/servis tinggi', `Kos harian ${pct(varc / rev)}% daripada hasil — semak keadaan kereta.`]);
+    if (be != null && be > target) S.push(['🎯', 'Sasaran terlalu rendah', `Perlu disewa sekurang-kurangnya ${be} hari sebulan untuk tutup kos tetap ${rm(r2(fixedM))}/bulan.`]);
+    if (!S.length && health === 'ok') S.push(['✅', 'Kekalkan', `Capai ${pct(ach)}% sasaran dan untung ${rm(profit)}.`]);
+  }
+  if (!hasFixed && !w) S.push(['ℹ️', 'Isi kos tetap', 'Belum ada loan / insurans / cukai jalan direkod — untung sebenar mungkin lebih rendah.']);
+  return { c, rows, rev, varc, fixed, payout, profit, days, avgDays, target, ach, be, health, S, n, owner: w, fixedM: r2(fixedM) };
+}
+document.getElementById('pfRange').addEventListener('click', e => { const b = e.target.closest('[data-pr]'); if (!b) return; pfRange = +b.dataset.pr; renderPrestasi(); });
+let pfData = [];
+function renderPrestasi(){
+  if (!$('pfList') || !cars.length) return;
+  document.querySelectorAll('[data-pr]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.pr === pfRange));
+  const months = monthsBack(pfRange), order = { bad:0, warn:1, new:2, ok:3 };
+  pfData = cars.filter(c => c.status !== 'jual').map(c => carPerf(c, months)).sort((a, b) => order[a.health] - order[b.health] || a.profit - b.profit);
+  const T = k => r2(pfData.reduce((a, x) => a + x[k], 0)), cnt = h => pfData.filter(x => x.health === h).length;
+  const bad = cnt('bad'); $('pfBadge').textContent = bad; $('pfBadge').classList.toggle('hide', !bad);
+  const lbl = pfRange === 1 ? 'bulan ini' : pfRange + ' bulan';
+  $('pfStats').innerHTML = `<div class="stat g"><b>${esc(rm(T('rev')))}</b>Hasil sewa (${lbl})</div><div class="stat r"><b>${esc(rm(T('varc')))}</b>Kos harian</div><div class="stat r"><b>${esc(rm(T('fixed')))}</b>Kos tetap</div>
+    <div class="stat y"><b>${esc(rm(T('payout')))}</b>Bayaran rakan</div><div class="stat ${T('profit') < 0 ? 'r' : 'g'}"><b>${esc(rm(T('profit')))}</b>Untung bersih syarikat</div>
+    <div class="stat"><b>${Math.round(pfData.reduce((a, x) => a + Math.min(x.ach, 1.5), 0) / (pfData.length || 1) * 100)}%</b>Purata capai sasaran</div>`;
+  $('pfHealth').innerHTML = ['bad','warn','ok','new'].map(h => `<span class="pf-chip ${HEALTH[h][2]}">${HEALTH[h][0]} ${cnt(h)} ${HEALTH[h][1]}</span>`).join('');
+  $('pfList').innerHTML = pfData.map((x, i) => { const H = HEALTH[x.health], pc = Math.min(100, Math.round(x.ach * 100));
+    return `<article class="pf-card ${H[2]}" data-pf="${i}" tabindex="0" role="button" aria-label="Perincian ${esc(carLbl(x.c))}">
+      <div class="pf-top"><div><b>${esc(x.c.brand)} ${esc(x.c.name)}</b> <span class="small">${esc(x.c.plate)}</span>${x.owner ? ` <span class="pill p-agent">🏢 ${esc(x.owner.co_name || x.owner.name)}</span>` : ''}</div><span class="pf-badge">${H[0]} ${H[1]}</span></div>
+      <div class="pf-bar" title="Purata hari disewa sebulan berbanding sasaran"><i style="width:${pc}%"></i><span>${x.avgDays} / ${x.target} hari sebulan · ${Math.round(x.ach * 100)}%</span></div>
+      <div class="pf-nums"><div><small>Hasil</small><b>${esc(rm(x.rev))}</b></div><div><small>Kos harian</small><b>${esc(rm(x.varc))}</b></div><div><small>Kos tetap</small><b>${esc(rm(x.fixed))}</b></div><div><small>${x.owner ? 'Bayaran rakan' : 'Pulang modal'}</small><b>${x.owner ? esc(rm(x.payout)) : x.be != null ? x.be + ' hari/bln' : '—'}</b></div><div><small>Untung</small><b class="${x.profit < 0 ? 'neg' : 'pos'}">${esc(rm(x.profit))}</b></div></div>
+      <ul class="pf-sug">${x.S.slice(0, 3).map(s => `<li><span>${s[0]}</span><div><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`).join('')}</ul></article>`; }).join('');
+}
+$('pfList').addEventListener('click', e => { const c = e.target.closest('[data-pf]'); if (c) openPf(pfData[+c.dataset.pf].c); });
+$('pfList').addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('[data-pf]'); if (c) openPf(pfData[+c.dataset.pf].c); } });
+function openPf(c){
+  pfCar = c; const x = carPerf(c, monthsBack(12)), H = HEALTH[x.health];
+  $('pfTitle').textContent = `${c.brand} ${c.name} (${c.plate})`;
+  $('pfSum').innerHTML = `<p class="pf-s ${H[2]}">${H[0]} <b>${H[1]}</b> · 12 bulan: hasil ${esc(rm(x.rev))}, untung <b class="${x.profit < 0 ? 'neg' : 'pos'}">${esc(rm(x.profit))}</b> · purata ${x.avgDays}/${x.target} hari sebulan${x.be != null && !x.owner ? ` · pulang modal ${x.be} hari/bulan` : ''}</p>
+    <ul class="pf-sug">${x.S.map(s => `<li><span>${s[0]}</span><div><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div></li>`).join('')}</ul>`;
+  $('pfMonths').innerHTML = [...x.rows].reverse().map(r => `<tr><td data-l="Bulan">${esc(monthName(r.mo))}</td><td class="num" data-l="Hari">${r.days}<span class="small">/${x.target}</span></td><td class="num" data-l="Hasil">${esc(rm(r.rev))}</td><td class="num" data-l="Kos harian">${esc(rm(r.varc))}</td><td class="num" data-l="Bayaran rakan">${r.owner ? esc(rm(r.payout)) : '—'}</td><td class="num" data-l="Kos tetap">${esc(rm(r.fixed))}</td><td class="num" data-l="Untung"><b class="${r.profit < 0 ? 'neg' : 'pos'}">${esc(rm(r.profit))}</b></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Tiada data.</td></tr>';
+  $('pf_target').value = c.target_days || 15; fcReset(); renderFc(); $('pfov').classList.remove('hide');
+}
+function renderFc(){
+  const L = fcosts.filter(f => f.car_id === pfCar.id), mo = today().slice(0, 7);
+  $('fcList').innerHTML = L.length ? L.map(f => { const act = (!f.end_date || f.end_date >= today()) && (!f.start_date || f.start_date <= addDays(today(), 31));
+    return `<div class="li fc-li ${act ? '' : 'fc-off'}"><div><b>${esc(FC_KIND[f.kind])}</b>${f.label ? ` · ${esc(f.label)}` : ''} <span class="pill ${f.borne_by === 'pemilik' ? 'p-agent' : ''}">${f.borne_by === 'pemilik' ? 'pemilik' : 'syarikat'}</span>
+      <div class="small">${f.freq === 'peratus' ? esc(+f.amount) + '% daripada hasil' : esc(rm(f.amount)) + FC_FREQ[f.freq]}${f.start_date ? ' · mula ' + esc(fmtD(f.start_date)) : ''}${f.end_date ? ' · tamat ' + esc(fmtD(f.end_date)) : ''}${act ? '' : ' · tidak aktif'}</div></div>
+      <div class="acts"><button type="button" data-fce="${esc(f.id)}">Sunting</button><button type="button" class="del" data-fcd="${esc(f.id)}">Padam</button></div></div>`; }).join('')
+    : none('Belum ada kos tetap. Tambah loan, insurans, cukai jalan atau pajak di bawah.');
+  const f = fixedFor(pfCar.id, mo, 0); $('fcList').insertAdjacentHTML('beforeend', f.tot ? `<p class="small fc-tot">Anggaran kos tetap syarikat bulan ini: <b>${esc(rm(f.tot))}</b> (tidak termasuk komisen % hasil)</p>` : '');
+}
+function fcReset(){ fcEdit = null; $('fcForm').reset(); $('fc_freq').value = 'bulan'; $('fc_borne').value = pfCar?.owner_id ? 'pemilik' : 'syarikat'; $('fcSave').textContent = '+ Tambah kos tetap'; $('fcCancel').classList.add('hide'); $('fcErr').textContent = ''; fcFreqUi(); }
+function fcFreqUi(){ $('fcAmtL').textContent = $('fc_freq').value === 'peratus' ? 'Peratus (%)' : 'Jumlah (RM)'; }
+$('fc_freq').addEventListener('change', fcFreqUi);
+// pilihan lalai yang munasabah ikut jenis
+$('fc_kind').addEventListener('change', () => { const k = $('fc_kind').value; if (fcEdit) return; $('fc_freq').value = { loan:'bulan', insurans:'tahun', cukai:'tahun', rizab:'hari', pajak:'bulan', komisen:'peratus', lain:'bulan' }[k]; fcFreqUi(); });
+$('fcCancel').onclick = fcReset;
+$('fcList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-fce]'), dl = e.target.closest('[data-fcd]');
+  if (ed) { const f = fcosts.find(x => x.id === ed.dataset.fce); if (!f) return; fcEdit = f;
+    $('fc_kind').value = f.kind; $('fc_label').value = f.label || ''; $('fc_amount').value = f.amount; $('fc_freq').value = f.freq; $('fc_start').value = f.start_date || ''; $('fc_end').value = f.end_date || ''; $('fc_borne').value = f.borne_by;
+    $('fcSave').textContent = 'Simpan perubahan'; $('fcCancel').classList.remove('hide'); fcFreqUi(); $('fc_amount').focus(); }
+  if (dl) confirmDel('Padam kos tetap ini?', async () => { await del('car_fixed_costs', dl.dataset.fcd); await loadFixed(); renderFc(); openPf(pfCar); return 'Dipadam'; });
+});
+$('fcSave').onclick = async () => {
+  if (!$('fcForm').reportValidity()) return;
+  const o = { car_id: pfCar.id, kind: $('fc_kind').value, label: $('fc_label').value.trim() || null, amount: +$('fc_amount').value, freq: $('fc_freq').value,
+    start_date: $('fc_start').value || null, end_date: $('fc_end').value || null, borne_by: $('fc_borne').value };
+  if (o.freq === 'peratus' && o.amount > 100) return $('fcErr').textContent = 'Peratus mesti 0–100.';
+  if (o.start_date && o.end_date && o.end_date < o.start_date) return $('fcErr').textContent = 'Tarikh tamat sebelum tarikh mula.';
+  const { error } = fcEdit ? await sb.from('car_fixed_costs').update(o).eq('id', fcEdit.id) : await sb.from('car_fixed_costs').insert(o);
+  if (error) return $('fcErr').textContent = 'Gagal: ' + error.message;
+  toast('Kos tetap disimpan'); await loadFixed(); openPf(pfCar);
+};
+$('pfTgSave').onclick = async () => {
+  const v = Math.round(+$('pf_target').value); if (!(v >= 1 && v <= 31)) return toast('Sasaran 1–31 hari');
+  const { error } = await sb.from('cars').update({ target_days: v }).eq('id', pfCar.id); if (error) return toast('Gagal: ' + error.message);
+  pfCar.target_days = v; const c = cars.find(x => x.id === pfCar.id); if (c) c.target_days = v; toast('Sasaran disimpan'); renderPrestasi(); openPf(pfCar);
+};
+// Analisis AI — ringkasan & keutamaan tindakan (dengan sandaran peraturan)
+$('pfAi').onclick = async () => {
+  if (!pfData.length) return;
+  const b = $('pfAi'); b.disabled = true; b.textContent = '✨ AI sedang menganalisis…';
+  const list = pfData.slice(0, 25).map(x => `${x.c.brand} ${x.c.name} (${x.c.plate})${x.owner ? ' [kereta rakan]' : ''}: status ${HEALTH[x.health][1]}, purata ${x.avgDays}/${x.target} hari sebulan, hasil RM${x.rev}, kos harian RM${x.varc}, kos tetap RM${x.fixed}, untung syarikat RM${x.profit}${x.be != null ? `, pulang modal ${x.be} hari/bln` : ''}; cadangan sistem: ${x.S.map(s => s[1]).join('; ')}`).join('\n');
+  const prompt = `Anda penganalisis perniagaan sewa kereta di Klang Valley. Berdasarkan data ${pfRange} bulan di bawah, tulis dalam Bahasa Melayu ringkas (maksimum 180 patah perkataan): 1) 3 kereta yang paling perlu tindakan dan tindakan khusus (jual / pulangkan kepada pemilik / rundingkan pajak / naikkan harga / promosi), 2) 2 kereta prestasi terbaik, 3) satu cadangan untuk naikkan untung keseluruhan. Guna nombor daripada data sahaja, jangan reka angka. Guna senarai bertitik.\n\n${list}`;
+  let out = '';
+  try { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+    const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: prompt }] }) });
+    clearTimeout(tm); if (r.ok) out = ((await r.json())?.choices?.[0]?.message?.content || '').trim(); } catch (e) {}
+  if (!out) { const act = pfData.filter(x => ['bad','warn'].includes(x.health)).slice(0, 5), top = [...pfData].filter(x => x.health === 'ok').sort((a, c) => c.profit - a.profit).slice(0, 2);
+    if (pfData.every(x => x.health === 'new')) out = 'Kebanyakan kereta baru direkod dalam sistem (kurang 3 bulan) — data belum cukup untuk cadangan jual / pulangkan. Pilih "Bulan ini" untuk lihat prestasi semasa, dan pastikan kos tetap (loan, insurans, cukai jalan) & sasaran setiap kereta diisi.';
+    else out = `Perlu tindakan:\n${act.map(x => `• ${x.c.brand} ${x.c.name} (${x.c.plate}) — ${x.S[0]?.[1] || HEALTH[x.health][1]}: ${x.S[0]?.[2] || ''}`).join('\n') || '• Tiada — semua kereta sihat.'}\n\nPrestasi terbaik:\n${top.map(x => `• ${x.c.brand} ${x.c.name} — untung ${rm(x.profit)}, ${Math.round(x.ach * 100)}% sasaran`).join('\n') || '• —'}`; }
+  $('pfAiOut').innerHTML = `<div class="pf-ai-txt">${esc(out).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}</div><p class="small">Cadangan ini panduan sahaja — semak angka sebelum buat keputusan.</p>`;
+  b.disabled = false; b.textContent = '✨ Analisis AI';
 };
 
 boot();

@@ -645,3 +645,35 @@ a.li:hover b{color:var(--brand)}
 .more-run small{color:#d3e3ff!important}
 .more-run .nbadge{color:#1f6feb!important}
 .rj-type{line-height:1.15;text-align:center;max-width:100%}
+/* prestasi kereta */
+.pf-health{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.pf-chip{padding:6px 12px;border-radius:99px;font-weight:700;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.pf-ai-out:empty{display:none}
+.pf-ai-txt{line-height:1.55;font-size:14px}
+#pfList{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.pf-card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;display:grid;gap:10px}
+.pf-card:hover,.pf-card:focus-visible{box-shadow:var(--shadow);outline:none}
+.pf-card.h-ok{border-left-color:#2f9e44}.pf-card.h-warn{border-left-color:#f08c00}.pf-card.h-bad{border-left-color:#e03131}.pf-card.h-new{border-left-color:#adb5bd}
+.pf-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pf-badge{font-size:12px;font-weight:800;white-space:nowrap}
+.pf-bar{position:relative;height:24px;border-radius:8px;background:var(--soft);overflow:hidden}
+.pf-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#f08c00,#2f9e44);opacity:.35}
+.h-bad .pf-bar i{background:#e03131}
+.pf-bar span{position:relative;font-size:12px;font-weight:700;padding:0 8px;line-height:24px}
+.pf-nums{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}
+.pf-nums small{display:block;font-size:10px;color:var(--mute);font-weight:700;text-transform:uppercase}
+.pf-nums b{font-size:13px}
+.pos{color:#2f9e44}.neg{color:#e03131}
+.pf-sug{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pf-sug li{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:10px;padding:8px}
+.pf-sug b{display:block;font-size:13px}.pf-sug small{display:block;font-size:12px;color:var(--mute);line-height:1.4}
+.pf-modal{width:min(820px,100%)}
+.pf-h{margin:16px 0 8px}
+.pf-s{margin:0 0 8px}
+.pf-tg{gap:8px;align-items:center}
+.pf-tg input{width:80px;min-height:40px}
+.fc-form{margin-top:10px;background:var(--soft);border-radius:12px;padding:12px}
+.fc-btns{display:flex;gap:6px;align-items:flex-end;justify-content:flex-end}
+.fc-off{opacity:.55}
+.fc-tot{margin:6px 0 0}
+@media(max-width:600px){#pfList{grid-template-columns:1fr}.pf-nums{grid-template-columns:repeat(3,1fr)}}

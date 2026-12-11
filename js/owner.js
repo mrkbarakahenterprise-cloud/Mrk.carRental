@@ -81,7 +81,7 @@ async function load(){
   $('agWho').innerHTML = `<b>${esc(D.owner.name)}</b>Rakan armada`;
   $('owHi').textContent = 'Selamat datang, ' + D.owner.name;
   $('owSub').textContent = `${D.cars.length} kereta · bahagian anda ${+D.owner.share_percent}% daripada hasil sewa${D.owner.bank_name ? ` · bayaran ke ${D.owner.bank_name} ${D.owner.bank_account || ''}` : ''}`;
-  render(); renderKos(); if (typeof odInit === "function") odInit();
+  render(); renderKos(); loadOfc(); if (typeof odInit === "function") odInit();
 }
 const imgOk = u => /^https:\/\//i.test(u || '');
 const monthName = m => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });
@@ -91,24 +91,24 @@ function render(){
   const ms = D.sales.filter(s => (s.start_date || '').startsWith(mo));
   const rev = r2(ms.reduce((a, s) => a + (+s.total || 0), 0)), days = ms.reduce((a, s) => a + (+s.days || 0), 0);
   const dim = new Date(+mo.slice(0, 4), +mo.slice(5, 7), 0).getDate(), util = D.cars.length ? Math.round(days / (D.cars.length * dim) * 100) : 0;
-  const ex = (D.expenses || []).filter(e => (e.spent_on || '').startsWith(mo)), kos = r2(ex.reduce((a, e) => a + (+e.amount || 0), 0)), pay = r2(rev * share), net = r2(pay - kos);
+  const ex = (D.expenses || []).filter(e => (e.spent_on || '').startsWith(mo)), kos = r2(ex.reduce((a, e) => a + (+e.amount || 0), 0)), pay = r2(rev * share), fixT = typeof ofcMonth === 'function' && typeof ofc !== 'undefined' ? r2(D.cars.reduce((a, c) => a + ofcMonth(c.id, mo), 0)) : 0, net = r2(pay - kos - fixT);
   $('owMonthTxt').textContent = '· ' + monthName(mo); $('owKosTxt').textContent = '· ' + monthName(mo);
   $('owStats').innerHTML = `<div class="ow-stat g"><small>Hasil sewa kereta anda</small><b>${esc(rm(rev))}</b><span>${esc(monthName(mo))}</span></div>
     <div class="ow-stat y"><small>Bahagian anda (${esc(+D.owner.share_percent)}%)</small><b>${esc(rm(pay))}</b><span>sebelum tolak kos</span></div>
     <div class="ow-stat r"><small>Kos kereta</small><b>− ${esc(rm(kos))}</b><span>${ex.length} rekod</span></div>
-    <div class="ow-stat net"><small>Bersih untuk anda</small><b class="${net < 0 ? 'neg' : ''}">${esc(rm(net))}</b><span>bahagian − kos</span></div>
+    <div class="ow-stat net"><small>Bersih untuk anda</small><b class="${net < 0 ? 'neg' : ''}">${esc(rm(net))}</b><span>bahagian − kos${fixT ? ` − kos tetap ${esc(rm(fixT))}` : ''}</span></div>
     <div class="ow-stat"><small>Sewaan</small><b>${ms.length}</b><span>${days} hari disewa</span></div>
     <div class="ow-stat"><small>Kadar guna</small><b>${util}%</b><span>hari disewa ÷ hari kereta</span></div>`;
   $('owCars').innerHTML = D.cars.length ? D.cars.map(c => {
     const cs = ms.filter(s => s.car_id === c.id), cr = r2(cs.reduce((a, s) => a + (+s.total || 0), 0)), cd = cs.reduce((a, s) => a + (+s.days || 0), 0);
-    const ck = r2(ex.filter(e => e.car_id === c.id).reduce((a, e) => a + (+e.amount || 0), 0)), cn = r2(cr * share - ck);
+    const ck = r2(ex.filter(e => e.car_id === c.id).reduce((a, e) => a + (+e.amount || 0), 0)), cf = typeof ofc !== 'undefined' ? ofcMonth(c.id, mo) : 0, cn = r2(cr * share - ck - cf);
     const busy = D.busy.filter(b => b.car_id === c.id), now = busy.find(b => b.start_date <= td && b.end_date > td), next = busy.filter(b => b.start_date > td).slice(0, 3);
     const exp = [['road_tax_expiry', 'Cukai jalan'], ['insurance_expiry', 'Insurans']].map(([k, l]) => c[k] && c[k] <= addDays(td, 30) ? `<span class="ow-warn">${l} tamat ${esc(fmtD(c[k]))}</span>` : '').join('');
     return `<article class="ow-car">
       <div class="ow-ph">${imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="" loading="lazy">` : carSvg(c.category, c.color)}<span class="st ${now ? 'no' : 'ok'}">${now ? `● Disewa hingga ${esc(fmtD(addDays(now.end_date, -1)))}` : '● Tersedia hari ini'}</span></div>
       <div class="ow-bd">
         <h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${esc(c.plate)} · ${esc(rm(c.price))}/hari</div>
-        <div class="ow-nums"><div><small>Sewaan</small><b>${cs.length}</b></div><div><small>Hari</small><b>${cd}</b></div><div><small>Hasil</small><b>${esc(rm(cr))}</b></div><div><small>Bahagian anda</small><b class="pay">${esc(rm(r2(cr * share)))}</b></div><div><small>Kos</small><b class="kos">${ck ? '− ' + esc(rm(ck)) : '—'}</b></div><div><small>Bersih</small><b class="${cn < 0 ? 'neg' : 'pay'}">${esc(rm(cn))}</b></div></div>
+        <div class="ow-nums"><div><small>Sewaan</small><b>${cs.length}</b></div><div><small>Hari</small><b>${cd}</b></div><div><small>Hasil</small><b>${esc(rm(cr))}</b></div><div><small>Bahagian anda</small><b class="pay">${esc(rm(r2(cr * share)))}</b></div><div><small>Kos</small><b class="kos">${ck || cf ? '− ' + esc(rm(r2(ck + cf))) : '—'}</b></div><div><small>Bersih</small><b class="${cn < 0 ? 'neg' : 'pay'}">${esc(rm(cn))}</b></div></div>
         ${next.length ? `<div class="ow-next"><small>Tempahan akan datang</small>${next.map(b => `<span>${esc(fmtD(b.start_date))} – ${esc(fmtD(addDays(b.end_date, -1)))}</span>`).join('')}</div>` : '<div class="ow-next"><small>Tiada tempahan akan datang lagi</small></div>'}
         ${exp}
       </div></article>`; }).join('') : '<p class="empty">Belum ada kereta didaftarkan di bawah nama anda.</p>';
@@ -141,5 +141,28 @@ $('owKos').addEventListener('click', async e => {
   const w = window.open('', '_blank'); const { data } = await sbO.storage.from('inspections').createSignedUrl(r.receipt, 600);
   if (data?.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { w?.close(); toast('Resit tidak dapat dibuka'); }
 });
+/* Kos tetap pemilik (loan, insurans, cukai) — rekod peribadi rakan */
+let ofc = [];
+const OF_KIND = { loan:'🏦 Loan bank', insurans:'🛡️ Insurans', cukai:'📄 Cukai jalan', rizab:'🔧 Rizab', lain:'📍 Lain-lain', pajak:'🤝 Pajak', komisen:'🤝 Komisen' }, OF_FREQ = { hari:'/hari', bulan:'/bulan', tahun:'/tahun', peratus:'% hasil' };
+async function loadOfc(){ const { data } = await sbO.from('car_fixed_costs').select('*').eq('borne_by', 'pemilik').order('created_at'); ofc = data || []; render(); renderKos(); renderOfc(); }
+function ofcMonth(carId, mo){
+  const a = mo + '-01', nd = new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate(), z = addDays(a, nd - 1);
+  return r2(ofc.filter(f => f.car_id === carId && f.freq !== 'peratus').reduce((t, f) => { const s = f.start_date && f.start_date > a ? f.start_date : a, e = f.end_date && f.end_date < z ? f.end_date : z; if (e < s) return t;
+    const d = Math.round((pd(e) - pd(s)) / 864e5) + 1, m = +f.amount || 0; return t + (f.freq === 'hari' ? m * d : f.freq === 'bulan' ? m * d / nd : m * d / 365); }, 0));
+}
+function renderOfc(){
+  if (!D) return;
+  $('of_car').innerHTML = D.cars.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.plate)})</option>`).join('');
+  $('owFc').innerHTML = ofc.length ? ofc.map(f => { const c = D.cars.find(x => x.id === f.car_id);
+    return `<div class="of-li"><div><b>${esc(OF_KIND[f.kind] || f.kind)}</b> · ${esc(c ? c.name + ' (' + c.plate + ')' : '—')}${f.label ? ' · ' + esc(f.label) : ''}<div class="small">${esc(rm(f.amount))}${OF_FREQ[f.freq]}${f.end_date ? ' · tamat ' + esc(fmtD(f.end_date)) : ''}</div></div><button type="button" class="btn sm" data-ofd="${esc(f.id)}">Padam</button></div>`; }).join('')
+    : '<p class="empty">Belum ada kos tetap. Tambah loan, insurans atau cukai jalan untuk lihat untung bersih sebenar.</p>';
+}
+$('ofForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const o = { car_id: $('of_car').value, kind: $('of_kind').value, amount: +$('of_amount').value, freq: $('of_freq').value, end_date: $('of_end').value || null, label: $('of_label').value.trim() || null, borne_by: 'pemilik' };
+  const { error } = await sbO.from('car_fixed_costs').insert(o); if (error) return toast('Gagal: ' + error.message);
+  $('ofForm').reset(); toast('Kos tetap disimpan'); loadOfc();
+});
+$('owFc').addEventListener('click', async e => { const b = e.target.closest('[data-ofd]'); if (!b || !confirm('Padam kos tetap ini?')) return; await sbO.from('car_fixed_costs').delete().eq('id', b.dataset.ofd); loadOfc(); });
 $('owMonth').addEventListener('input', () => { render(); renderKos(); });
 start();

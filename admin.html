@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612111706">
+<link rel="stylesheet" href="css/admin.css?v=202612111734">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,6 +79,7 @@
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
   <a href="#dokumen" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Invois &amp; resit<span class="nbadge hide" id="dcBadge"></span></a>
+  <a href="#prestasi" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Prestasi kereta<span class="nbadge hide" id="pfBadge"></span></a>
   <a href="#kos" class="m-more"><svg class="ico"><use href="#i-tool"/></svg>Kos kereta</a>
   <a href="#laporan" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Laporan</a>
   <div class="ngrp m-more">Pelanggan</div>
@@ -258,6 +259,16 @@
   </div>
 
   <!-- KOS KERETA -->
+  <!-- PRESTASI KERETA: untung rugi, sasaran, kos tetap -->
+  <div id="pPrestasi" class="hide">
+    <div class="bar"><div><h2>Prestasi kereta</h2><div class="sub">Untung rugi sebenar setiap kereta selepas kos harian, kos tetap (loan, insurans, cukai jalan) &amp; bayaran pemilik — berbanding sasaran hari disewa.</div></div>
+      <div class="row"><div class="seg-s" id="pfRange"><button type="button" data-pr="1">Bulan ini</button><button type="button" data-pr="3">3 bulan</button><button type="button" data-pr="6" aria-pressed="true">6 bulan</button><button type="button" data-pr="12">12 bulan</button></div></div></div>
+    <div class="stats" id="pfStats"></div>
+    <div class="pf-health" id="pfHealth"></div>
+    <div class="panel pf-ai"><div class="panel-h"><h3 class="h">🤖 Cadangan</h3><button type="button" class="btn sm" id="pfAi">✨ Analisis AI</button></div><div id="pfAiOut" class="pf-ai-out"></div></div>
+    <div id="pfList"></div>
+  </div>
+
   <div id="pKos" class="hide">
     <div class="bar"><div><h2>Kos kereta</h2><div class="sub">Servis, tayar, baiki, cuci — untuk kira untung bersih setiap kereta.</div></div><div class="row"><input type="month" id="ksMonth" aria-label="Bulan"><button class="btn pri" id="ksNew">+ Kos baru</button></div></div>
     <div class="stats" id="ksStats"></div>
@@ -397,6 +408,7 @@
     <div class="f"><label for="f_price">Harga sehari (RM)</label><input id="f_price" type="number" min="0" step="0.01" required></div>
     <div class="f"><label for="f_price_week">Harga seminggu / 7 hari (RM)</label><input id="f_price_week" type="number" min="0" step="0.01" placeholder="Kosong = tiada pakej"></div>
     <div class="f"><label for="f_price_month">Harga sebulan / 30 hari (RM)</label><input id="f_price_month" type="number" min="0" step="0.01" placeholder="Kosong = tiada pakej"></div>
+    <div class="f"><label for="f_target_days">Sasaran disewa (hari / bulan) *</label><input id="f_target_days" type="number" min="1" max="31" step="1" required placeholder="cth 15"><span class="small">Untuk semak prestasi kereta</span></div>
     <div class="f"><label for="f_hour_rate">Caj lebih masa (RM / jam)</label><input id="f_hour_rate" type="number" min="0" step="0.5" placeholder="Kosong = kadar lalai syarikat"></div>
     <div class="f"><label for="f_deposit">Deposit (RM)</label><input id="f_deposit" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="f_agent">Harga ejen sehari (RM)</label><input id="f_agent" type="number" min="0" step="0.01"><small class="hint" id="f_agentHint">Kosong = auto ikut diskaun ejen</small></div>
@@ -909,6 +921,30 @@
   <div class="mfoot"><button class="btn" type="button" data-close="riov">Batal</button><button class="btn ok" type="button" id="riGo">💬 Hantar pautan</button></div>
 </div></div>
 
+<!-- Perincian prestasi kereta + kos tetap -->
+<div class="ov hide" id="pfov"><div class="modal pf-modal" role="dialog" aria-modal="true" aria-labelledby="pfTitle">
+  <h3 id="pfTitle">Prestasi kereta</h3>
+  <div id="pfSum"></div>
+  <h4 class="pf-h">📅 Bulan demi bulan</h4>
+  <div class="tbl-wrap"><table class="stack pf-tbl"><thead><tr><th>Bulan</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Kos harian</th><th class="num">Bayaran rakan</th><th class="num">Kos tetap</th><th class="num">Untung</th></tr></thead><tbody id="pfMonths"></tbody></table></div>
+  <h4 class="pf-h">🎯 Sasaran</h4>
+  <div class="row pf-tg"><label for="pf_target">Sasaran disewa</label><input id="pf_target" type="number" min="1" max="31" step="1"><span>hari / bulan</span><button type="button" class="btn sm" id="pfTgSave">Simpan</button></div>
+  <h4 class="pf-h">🏦 Kos tetap <span class="small">(loan, insurans, cukai jalan, rizab, pajak / komisen)</span></h4>
+  <div id="fcList"></div>
+  <form id="fcForm" class="fgrid fc-form">
+    <div class="f"><label for="fc_kind">Jenis</label><select id="fc_kind"><option value="loan">🏦 Loan bank</option><option value="insurans">🛡️ Insurans</option><option value="cukai">📄 Cukai jalan</option><option value="rizab">🔧 Rizab penyelenggaraan</option><option value="pajak">🤝 Pajak kepada pemilik (tetap)</option><option value="komisen">🤝 Komisen pemilik (% hasil)</option><option value="lain">📍 Lain-lain (GPS, parking…)</option></select></div>
+    <div class="f"><label for="fc_label">Nama / nota</label><input id="fc_label" maxlength="80" placeholder="cth Maybank, 5 tahun"></div>
+    <div class="f"><label for="fc_amount" id="fcAmtL">Jumlah (RM)</label><input id="fc_amount" type="number" min="0" step="0.01" required></div>
+    <div class="f"><label for="fc_freq">Setiap</label><select id="fc_freq"><option value="bulan">bulan</option><option value="tahun">tahun</option><option value="hari">hari</option><option value="peratus">% daripada hasil</option></select></div>
+    <div class="f"><label for="fc_start">Mula</label><input id="fc_start" type="date"></div>
+    <div class="f"><label for="fc_end">Tamat (cth loan habis)</label><input id="fc_end" type="date"></div>
+    <div class="f"><label for="fc_borne">Ditanggung oleh</label><select id="fc_borne"><option value="syarikat">Syarikat</option><option value="pemilik">Pemilik kereta (rakan)</option></select></div>
+    <div class="f fc-btns"><button type="button" class="btn" id="fcCancel">Batal</button><button type="button" class="btn pri" id="fcSave">+ Tambah kos tetap</button></div>
+  </form>
+  <p class="bk-err" id="fcErr" role="alert"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="pfov">Tutup</button></div>
+</div></div>
+
 <div id="printArea" class="print-area"></div>
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
@@ -917,14 +953,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612111706"></script>
-<script src="js/common.js?v=202612111706"></script>
+<script src="js/config.js?v=202612111734"></script>
+<script src="js/common.js?v=202612111734"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612111706"></script>
-<script src="js/idscan.js?v=202612111706"></script>
-<script src="js/waparse.js?v=202612111706"></script>
-<script src="js/admin.js?v=202612111706"></script>
-<script src="js/blur.js?v=202612111706"></script>
-<script src="js/staf-app.js?v=202612111706"></script>
+<script src="js/agreement-pdf.js?v=202612111734"></script>
+<script src="js/idscan.js?v=202612111734"></script>
+<script src="js/waparse.js?v=202612111734"></script>
+<script src="js/admin.js?v=202612111734"></script>
+<script src="js/blur.js?v=202612111734"></script>
+<script src="js/staf-app.js?v=202612111734"></script>
 </body>
 </html>

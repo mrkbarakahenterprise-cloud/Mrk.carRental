@@ -94,3 +94,6 @@
 .ow-tbl tfoot th{text-align:left;border-top:2px solid var(--line);padding-top:8px}
 .ow-tbl tfoot .num{text-align:right}
 @media(max-width:760px){.ow-stats{grid-template-columns:1fr 1fr}}
+.of-form{margin:12px 0 8px;background:var(--soft);border-radius:12px;padding:12px}
+.of-li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.of-li:last-child{border-bottom:0}

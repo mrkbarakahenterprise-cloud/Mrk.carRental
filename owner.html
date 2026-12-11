@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612111706">
-<link rel="stylesheet" href="css/agent.css?v=202612111706">
-<link rel="stylesheet" href="css/owner.css?v=202612111706">
+<link rel="stylesheet" href="css/site.css?v=202612111734">
+<link rel="stylesheet" href="css/agent.css?v=202612111734">
+<link rel="stylesheet" href="css/owner.css?v=202612111734">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -104,6 +104,18 @@
     <div class="ow-panel"><div id="owTrend"></div></div>
     <h2 class="ow-h">Senarai sewaan <span id="owMonthTxt"></span></h2>
     <div class="ow-panel"><div id="owSales"></div></div>
+    <h2 class="ow-h">Kos tetap kereta anda <span class="small">(loan, insurans, cukai jalan…)</span></h2>
+    <div class="ow-panel"><div id="owFc"></div>
+      <form id="ofForm" class="fgrid of-form">
+        <div class="f"><label for="of_car">Kereta</label><select id="of_car" required></select></div>
+        <div class="f"><label for="of_kind">Jenis</label><select id="of_kind"><option value="loan">🏦 Loan bank</option><option value="insurans">🛡️ Insurans</option><option value="cukai">📄 Cukai jalan</option><option value="rizab">🔧 Rizab penyelenggaraan</option><option value="lain">📍 Lain-lain</option></select></div>
+        <div class="f"><label for="of_amount">Jumlah (RM)</label><input id="of_amount" type="number" min="0" step="0.01" required></div>
+        <div class="f"><label for="of_freq">Setiap</label><select id="of_freq"><option value="bulan">bulan</option><option value="tahun">tahun</option><option value="hari">hari</option></select></div>
+        <div class="f"><label for="of_end">Tamat (pilihan)</label><input id="of_end" type="date"></div>
+        <div class="f"><label for="of_label">Nota</label><input id="of_label" maxlength="80" placeholder="cth Maybank"></div>
+        <div class="f full"><button type="submit" class="btn btn-pri">+ Tambah kos tetap</button></div>
+      </form>
+      <p class="small">Kos tetap ini untuk rekod anda sendiri — membantu anda nampak untung bersih sebenar setiap kereta. Ia tidak ditolak daripada bayaran kami kepada anda.</p></div>
     <h2 class="ow-h">Kos kereta <span id="owKosTxt"></span></h2>
     <div class="ow-panel"><div id="owKos"></div></div>
     <p class="ag-sub2 small" style="margin-top:14px">Hasil = sewa kereta sahaja (tidak termasuk deposit &amp; caj penghantaran). Bayaran anda = hasil × bahagian anda. Kos kereta (servis, tayar, cuci, baiki dll.) yang direkod oleh pihak kami ditolak daripada bayaran anda. Maklumat pelanggan tidak dipaparkan untuk privasi.</p>
@@ -168,9 +180,9 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612111706"></script>
-<script src="js/common.js?v=202612111706"></script>
-<script src="js/owner.js?v=202612111706"></script>
-<script src="js/owner-docs.js?v=202612111706"></script>
+<script src="js/config.js?v=202612111734"></script>
+<script src="js/common.js?v=202612111734"></script>
+<script src="js/owner.js?v=202612111734"></script>
+<script src="js/owner-docs.js?v=202612111734"></script>
 </body>
 </html>

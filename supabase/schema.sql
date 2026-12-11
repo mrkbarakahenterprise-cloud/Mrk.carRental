@@ -1322,3 +1322,8 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 
 -- Kos kereta rakan armada dicaj automatik (trigger expense_owner_flag), rakan nampak kos & resit sendiri
 -- (lihat migrasi expenses_auto_owner: trigger car_expenses_owner, polisi owner_receipts_read, owner_portal_me.expenses)
+
+-- Kos tetap & sasaran kereta (migrasi fixed_costs_targets)
+--   cars.target_days (sasaran hari disewa sebulan, lalai 15)
+--   car_fixed_costs: loan / insurans / cukai / rizab / pajak / komisen / lain; freq hari|bulan|tahun|peratus; borne_by syarikat|pemilik
+--   rakan armada boleh urus kos tetap kereta sendiri (sentiasa borne_by = pemilik)
