@@ -2498,6 +2498,7 @@ $('dc_kind').addEventListener('change', () => { dcKindUi(); if (!dcEdit && $('dc
 $('dcRows').addEventListener('input', dcCalc); ['dc_disc','dc_dep'].forEach(i => $(i).addEventListener('input', dcCalc));
 $('dcRows').addEventListener('click', e => { if (e.target.closest('.dc-x')) { e.target.closest('.dc-row').remove(); if (!$('dcRows').children.length) $('dcRows').insertAdjacentHTML('beforeend', rowHtml()); dcCalc(); } });
 $('dcAddRow').onclick = () => { $('dcRows').insertAdjacentHTML('beforeend', rowHtml()); $('dcRows').lastElementChild.querySelector('.dc-d').focus(); };
+$('dcQuick').addEventListener('click', e => { const b = e.target.closest('[data-dq]'); if (!b) return; $('dc_paid').value = b.dataset.dq; $('dc_notes').value = b.dataset.dn; $('dcQuick').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 function openDoc(d, pre = {}){
   dcEdit = d || null; dcCtx = d ? {} : { source_kind: pre.source_kind || 'manual', source_id: pre.source_id || null, parent_id: pre.parent_id || null, car_id: pre.car_id || null };
   const iss = d ? d.owner_id : (pre.owner_id !== undefined ? pre.owner_id : (carById(pre.car_id)?.owner_id || null));
@@ -2515,6 +2516,11 @@ function openDoc(d, pre = {}){
   $('dcTitle').textContent = d ? `${DC_T[d.kind]} ${d.number}` : DC_T[k] + ' baru';
   $('dcCancel').classList.toggle('hide', !d); $('dcErr').textContent = ''; dcKindUi(); dcCalc();
   if (k === 'resit' && !d && pre.paid == null) $('dc_paid').value = dcCalc().total;
+  const par = k === 'resit' && !d && pre.parent_id && docs.find(z => z.id === pre.parent_id), dep = +par?.deposit || 0, bal = par ? docBal(par) : 0;
+  $('dcQuick').classList.toggle('hide', !par);
+  $('dcQuick').innerHTML = par ? [dep && !(+par.paid) && dep < bal ? `<button type="button" data-dq="${dep}" data-dn="Bayaran deposit keselamatan bagi invois ${esc(par.number)}. Baki sewa dibayar semasa / sebelum kereta diserahkan.">🔒 Deposit sahaja ${esc(rm(dep))}</button>` : '',
+    `<button type="button" data-dq="${bal}" data-dn="${+par.paid ? `Bayaran baki bagi invois ${esc(par.number)}.` : `Bayaran penuh bagi invois ${esc(par.number)}.`}">✅ ${+par.paid ? 'Baki' : 'Bayaran penuh'} ${esc(rm(bal))}</button>`].join('') : '';
+  if (par && +par.paid) $('dc_notes').value = `Bayaran baki bagi invois ${par.number}.`;
   $('dcov').classList.remove('hide');
 }
 ['Q','I','R'].forEach((s, i) => $('dcNew' + s).onclick = () => openDoc(null, { kind: ['sebutharga','invois','resit'][i] }));

@@ -682,3 +682,6 @@ a.li:hover b{color:var(--brand)}
 #jMode label:has(input:checked){border-color:var(--red,#d7263d);background:rgba(215,38,61,.08)}
 #jMode input{accent-color:var(--red,#d7263d);margin:0;width:18px!important;height:18px!important;min-height:0!important;padding:0!important;flex:none}
 #jMode label{flex:1 1 0;white-space:nowrap;justify-content:center;min-width:0}
+.dc-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dc-quick button{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--soft);color:var(--ink);font-weight:600}
+.dc-quick button.on{border-color:var(--red,#d7263d);background:rgba(215,38,61,.1)}
