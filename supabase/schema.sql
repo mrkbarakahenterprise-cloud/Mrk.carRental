@@ -1318,3 +1318,4 @@ update storage.buckets set allowed_mime_types = array['image/jpeg','image/png','
 --   RPC: review_invite, review_submit (anon), reviews_public (anon, yang lulus sahaja)
 -- =====================================================================
 alter table public.settings add column if not exists google_review_url text;
+alter table public.settings add column if not exists short_url text;  -- cth https://tinyurl.com/KlangValleyCarRental (dipakai dalam ayat marketing)

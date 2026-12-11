@@ -2670,7 +2670,7 @@ function idleDaily(n = 0){
 /* ---------- Cadangan marketing untuk kereta kosong (templat + AI) ---------- */
 const MK_CAT = { MPV:'keluarga besar, kenduri & balik kampung', SUV:'percutian keluarga & jalan jauh', Sedan:'urusan kerja & tetamu korporat', Kompak:'pelajar, harian & jimat minyak', Van:'rombongan & pindah barang', Pikap:'angkut barang & kerja lapangan' };
 const mkWa = () => waIntl(cfg.whatsapp || '') || '';
-const mkSite = () => siteBase() + 'index.html';
+const mkSite = () => cfg.short_url || siteBase() + 'index.html';
 function mkPick(R, n = 6){
   // utamakan kereta paling lama kosong, kemudian variasi kategori
   const seen = new Set(), out = [];
@@ -2954,7 +2954,7 @@ $('rvPoster').onclick = async () => {
   if (!$('rv_consent').checked) return toast('Perlu kebenaran pelanggan dahulu');
   const bl = await rvPosterMake(); if (!bl) return toast('Gagal jana poster');
   const f = new File([bl], 'testimoni-klang-valley-car-rental.jpg', { type: 'image/jpeg' });
-  const text = `⭐ ${$('rv_title').value.trim() || 'Kata pelanggan kami'}\n\nTempah: ${siteBase()}index.html`;
+  const text = `⭐ ${$('rv_title').value.trim() || 'Kata pelanggan kami'}\n\nTempah: ${mkSite()}`;
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; a.click(); toast('Poster dimuat turun');
 };
