@@ -635,3 +635,9 @@ a.li:hover b{color:var(--brand)}
 .more-hero b{display:block;font-size:16px;color:#fff}
 .more-hero small{display:block;font-size:12px;color:#ffd7dc;font-weight:500}
 .more-hero .nbadge{background:#fff;color:#d7263d}
+.mk-ad-a{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.mk-ad-a .btn{width:100%;justify-content:center}
+.mk-wa{background:#25d366!important;color:#06381c!important;border-color:#25d366!important}
+.mk-fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}
+.mk-pos{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
+@media(min-width:700px){.mk-ad-a{grid-template-columns:repeat(4,auto);justify-content:start}}

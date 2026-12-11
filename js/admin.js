@@ -2688,7 +2688,7 @@ function mkTemplates(){
   const cta = `📲 WhatsApp: ${wa ? 'wa.me/' + wa : '(nombor syarikat)'}\n🌐 Semak & tempah: ${mkSite()}`;
   const ads = [];
   ads.push({ t: '🔥 Promo hujung minggu', x: `🔥 *KERETA READY HUJUNG MINGGU NI!* 🔥\n\nNak jalan-jalan, balik kampung atau ada majlis? ${co} masih ada kereta kosong:\n\n${(wkCars.length ? mkPick({ cars: wkCars }) : P).map(x => line(x)).join('\n')}\n\n✅ Kereta bersih & diservis\n✅ Boleh hantar ke rumah / hotel\n✅ Deposit dipulangkan\n\n${cta}\n\n⏳ Slot terhad — siapa cepat dia dapat!` });
-  ads.push({ t: '⚡ Flash deal (diskaun)', x: `⚡ *FLASH DEAL — ${full.length || P.length} KERETA SAHAJA* ⚡\n\nTempah sebelum ${dShort(end)} ${fmtD(end).slice(0, 5)} & jimat sehingga *15%*:\n\n${(full.length ? mkPick({ cars: full }) : P).map(x => line(x, x.all ? 15 : 10)).join('\n')}\n\n🎁 Sewa 3 hari ke atas? Tanya harga istimewa!\n\n${cta}\n\n#SewaKereta #KlangValley #KeretaSewa` });
+  ads.push({ t: '⚡ Flash deal (diskaun)', x: `⚡ *FLASH DEAL — ${full.length || P.length} KERETA SAHAJA* ⚡\n\nTempah sebelum ${HARI[pd(end).getDay()]} ${fmtD(end).slice(0, 5)} & jimat sehingga *15%*:\n\n${(full.length ? mkPick({ cars: full }) : P).map(x => line(x, x.all ? 15 : 10)).join('\n')}\n\n🎁 Sewa 3 hari ke atas? Tanya harga istimewa!\n\n${cta}\n\n#SewaKereta #KlangValley #KeretaSewa` });
   ads.push({ t: '🤝 Soft sell (group kawan)', x: `Assalamualaikum & hai semua 👋\n\nKalau ada kawan / family yang cari *kereta sewa sekitar Klang Valley* minggu ni, boleh rujuk saya ya 🙏\n\nAda ${cats.slice(0, 3).join(', ') || 'pelbagai jenis'} — harga dari *RM${Math.min(...R.cars.map(x => mkPrice(x)))}/hari*. Kereta bersih, boleh hantar ke lokasi.\n\n${cta}\n\nTerima kasih yang share! 😊` });
   const tips = [];
   if (wkCars.length) tips.push(`<b>${wkCars.length} kereta kosong hujung minggu</b> — post ayat "Promo hujung minggu" pada Khamis malam / Jumaat pagi (waktu orang rancang cuti).`);
@@ -2714,12 +2714,59 @@ let mkCur = null;
 function mkRender(data){
   mkCur = data || mkTemplates();
   $('mkTips').innerHTML = mkCur.tips.map(t => `<li>${t}</li>`).join('');
-  $('mkAds').innerHTML = mkCur.ads.map((a, i) => `<article class="mk-ad"><div class="mk-ad-h"><b>${esc(a.t)}</b><span><button type="button" class="btn sm" data-mkc="${i}">Salin</button><button type="button" class="btn sm ok" data-mkw="${i}">📤 Kongsi</button></span></div><pre>${esc(a.x)}</pre></article>`).join('');
+  $('mkAds').innerHTML = mkCur.ads.map((a, i) => `<article class="mk-ad"><div class="mk-ad-h"><b>${esc(a.t)}</b></div><pre>${esc(a.x)}</pre>
+    <div class="mk-ad-a"><button type="button" class="btn sm" data-mk="copy" data-i="${i}">📋 Salin</button><button type="button" class="btn sm mk-wa" data-mk="wa" data-i="${i}">💬 WhatsApp</button><button type="button" class="btn sm mk-fb" data-mk="fb" data-i="${i}">📘 Facebook</button><button type="button" class="btn sm mk-pos" data-mk="poster" data-i="${i}">🖼️ Poster + kongsi</button></div></article>`).join('');
 }
-$('mkAds').addEventListener('click', e => {
-  const c = e.target.closest('[data-mkc]'), w = e.target.closest('[data-mkw]'); const a = mkCur?.ads[+(c || w)?.dataset[c ? 'mkc' : 'mkw']]; if (!a) return;
-  if (c) navigator.clipboard.writeText(a.x).then(() => toast('Ayat disalin — tampal di group / status'), () => toast('Gagal salin'));
-  if (w) window.open('https://wa.me/?text=' + encodeURIComponent(a.x), '_blank', 'noopener');
+// Facebook tidak faham *tebal* / ~potong~ WhatsApp → tukar ke teks biasa
+const fbText = t => String(t).replace(/~(RM[\d,.]+)~\s*\*?(RM[\d,.]+)\*?(\/hari)?/g, '$2$3 (asal $1)').replace(/[*~_]/g, '');
+const isPhone = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function copyTxt(t){ try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
+// Poster promosi 1080×1350 (FB / IG / Status) daripada senarai kereta kosong
+async function mkPoster(ad){
+  const R = idleCars(), co = cfg.brand_title || 'KLANG VALLEY CAR RENTAL', W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const img = u => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#15181e'); g.addColorStop(1, '#3a0d17'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const lg = await img(LOGO_DEFAULT); if (lg) x.drawImage(lg, W / 2 - 90, 50, 180, 180);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 62px system-ui, sans-serif';
+  const head = (ad.x.split('\n').find(l => /[A-Za-z]{3}/.test(l)) || 'KERETA READY!').replace(/[*~_]/g, '').replace(/^[^\p{L}\d]+/u, '').trim().slice(0, 44);
+  const lines = []; let l = ''; head.split(/\s+/).forEach(w => { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > W - 120 && l) { lines.push(l); l = w; } else l = t; }); if (l) lines.push(l);
+  lines.slice(0, 2).forEach((s, i) => x.fillText(s.toUpperCase(), W / 2, 315 + i * 70));
+  let y = 315 + Math.min(lines.length, 2) * 70 + 10;
+  x.font = '600 34px system-ui, sans-serif'; x.fillStyle = '#f2b705'; x.fillText(`📅 ${fmtD(R.a).slice(0, 5)} – ${fmtD(addDays(R.z, -1)).slice(0, 5)} · Slot terhad!`, W / 2, y); y += 40;
+  const full = R.cars.filter(r => r.all), wk = R.cars.filter(r => !r.all && r.wkFree.length);
+  const P = mkPick(/Flash/i.test(ad.t) && full.length ? { cars: full } : /hujung minggu/i.test(ad.t) && wk.length ? { cars: wk } : R, 5), disc = /~RM/.test(ad.x);
+  const fit = (t, max) => { while (x.measureText(t).width > max && t.length > 4) t = t.slice(0, -2).trim() + '…'; return t; };
+  P.forEach((r, i) => { const yy = y + 30 + i * 118, p = mkPrice(r), np = disc && r.all ? Math.floor(p * .85) : disc ? Math.floor(p * .9) : p;
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.roundRect ? x.roundRect(70, yy, W - 140, 100, 22) : x.rect(70, yy, W - 140, 100); x.fill();
+    x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '800 40px system-ui, sans-serif'; x.fillText(fit(`${r.c.brand} ${r.c.name}`.replace(/\s*\(.*\)$/, ''), W - 140 - 330), 105, yy + 50);
+    x.font = '500 26px system-ui, sans-serif'; x.fillStyle = '#9aa0ab'; x.fillText(r.c.category || '', 105, yy + 84);
+    x.textAlign = 'right'; if (np < p) { x.font = '600 28px system-ui, sans-serif'; x.fillStyle = '#9aa0ab'; const t = `RM${p}`; x.fillText(t, W - 105, yy + 40); const tw = x.measureText(t).width; x.fillRect(W - 105 - tw, yy + 31, tw, 3); }
+    x.font = '900 46px system-ui, sans-serif'; x.fillStyle = '#ff4d63'; x.fillText(`RM${np}`, W - 165, yy + (np < p ? 84 : 66)); x.font = '600 24px system-ui, sans-serif'; x.fillStyle = '#fff'; x.fillText('/hari', W - 105, yy + (np < p ? 84 : 66)); });
+  x.textAlign = 'center'; x.fillStyle = '#d7263d'; x.fillRect(0, H - 190, W, 190);
+  x.fillStyle = '#fff'; x.font = '900 46px system-ui, sans-serif'; x.fillText('TEMPAH SEKARANG', W / 2, H - 125);
+  x.font = '700 34px system-ui, sans-serif'; x.fillText(`WhatsApp ${cfg.whatsapp || ''}`.trim(), W / 2, H - 78);
+  x.font = '500 28px system-ui, sans-serif'; x.fillText((cfg.short_url || '').replace(/^https?:\/\//, '') || co, W / 2, H - 36);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+}
+$('mkAds').addEventListener('click', async e => {
+  const b = e.target.closest('[data-mk]'); if (!b) return; const a = mkCur?.ads[+b.dataset.i]; if (!a) return; const k = b.dataset.mk;
+  if (k === 'copy') return toast(await copyTxt(a.x) ? 'Ayat disalin — tampal di group / status' : 'Gagal salin');
+  if (k === 'wa') return window.open('https://wa.me/?text=' + encodeURIComponent(a.x), '_blank', 'noopener');
+  const fb = fbText(a.x);
+  if (k === 'fb') {
+    // Facebook tidak benarkan ayat diisi automatik — ayat disalin dahulu, staf tampal dalam post
+    const ok = await copyTxt(fb);
+    if (isPhone() && navigator.share) { toast(ok ? 'Ayat disalin ✓ — pilih Facebook, kemudian TAMPAL (paste) ayat' : 'Pilih Facebook'); try { await navigator.share({ text: fb, url: mkSite() }); } catch (err) {} return; }
+    toast(ok ? 'Ayat disalin ✓ — tampal (Ctrl+V) dalam kotak post Facebook' : 'Salin ayat dahulu');
+    return window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(mkSite()), '_blank', 'noopener,width=640,height=640');
+  }
+  if (k === 'poster') {
+    b.disabled = true; b.textContent = '🖼️ Menjana…';
+    const bl = await mkPoster(a); b.disabled = false; b.textContent = '🖼️ Poster + kongsi'; if (!bl) return toast('Gagal jana poster');
+    const f = new File([bl], 'promo-klang-valley-car-rental.jpg', { type: 'image/jpeg' }), ok = await copyTxt(fb);
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { toast(ok ? 'Ayat disalin ✓ — pilih Facebook / Instagram / WhatsApp, kemudian tampal ayat' : 'Pilih aplikasi'); try { await navigator.share({ files: [f], text: fb }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    const u = URL.createObjectURL(bl), dl = document.createElement('a'); dl.href = u; dl.download = f.name; dl.click(); toast('Poster dimuat turun' + (ok ? ' & ayat disalin' : ''));
+  }
 });
 $('mkAi').onclick = async () => {
   const R = idleCars(); if (!R.cars.length) return toast('Tiada kereta kosong');
