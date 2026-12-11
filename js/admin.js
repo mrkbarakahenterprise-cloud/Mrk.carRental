@@ -471,7 +471,7 @@ function renderJualan(){
   $('jBars').innerHTML = arr.length ? arr.map(x => `<div class="brow"><span>${esc(x.l)}</span><div class="btrack"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><b>${esc(rm(x.v))} · ${x.n}×</b></div>`).join('') : '<p class="small">Tiada sewaan bulan ini.</p>';
   $('jBody').innerHTML = r.length ? r.map(s => `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(s.car_label)}</td><td>${esc(s.customer)}${s.phone ? `<br><span class="small">${esc(s.phone)}</span>` : ''}${s.referral_code ? `<br><span class="small">Rujukan: ${esc(s.referral_code)}</span>` : ''}${s.points_redeemed ? `<br><span class="small">Tebus ${esc(s.points_redeemed)} mata</span>` : ''}</td><td class="num">${esc(s.days)}</td><td class="num"><b>${esc(Number(s.total||0).toFixed(2))}</b>${+s.delivery_fee || +s.deposit ? `<div class="small">${+s.delivery_fee ? 'hantar ' + esc(rm(s.delivery_fee)) : ''}${+s.delivery_fee && +s.deposit ? ' · ' : ''}${+s.deposit ? 'dep ' + esc(rm(s.deposit)) + ' (' + esc(DEP_ST[s.deposit_status] || '') + ')' : ''}</div>` : ''}</td>
     <td><select data-pay="${esc(s.id)}" aria-label="Status bayaran">${PAY.map(p => `<option${s.payment===p?' selected':''}>${p}</option>`).join('')}</select></td>
-    <td><div class="acts">${payOn && s.payment !== 'Dibayar' ? `<button data-spay="${esc(s.id)}">💳</button>` : ''}<button data-sdoc="${esc(s.id)}" title="Invois / resit">🧾</button><button data-srv="${esc(s.id)}" title="Minta ulasan">⭐</button><button class="del" data-sdl="${esc(s.id)}">Padam</button></div>${+s.paid_amount ? `<div class="small">online ${esc(rm(s.paid_amount))}</div>` : ''}</td></tr>`).join('')
+    <td><div class="acts">${payOn && s.payment !== 'Dibayar' ? `<button data-spay="${esc(s.id)}">💳</button>` : ''}<button data-sed="${esc(s.id)}" title="Sunting">✏️ Sunting</button><button data-sdoc="${esc(s.id)}" title="Invois / resit">🧾</button><button data-srv="${esc(s.id)}" title="Minta ulasan">⭐</button><button class="del" data-sdl="${esc(s.id)}">Padam</button></div>${+s.paid_amount ? `<div class="small">online ${esc(rm(s.paid_amount))}</div>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">Tiada rekod untuk bulan ini. Tekan “Rekod sewaan”.</td></tr>`;
 }
 $('jMonth').addEventListener('input', renderJualan);
@@ -509,8 +509,10 @@ function autoSale(){
 ['jCar','jStart','jEnd'].forEach(i => $(i).addEventListener('change', autoSale));
 ['jDeliv','jRunFee','jDep'].forEach(i => $(i).addEventListener('input', calcSale));
 $('jAdd').addEventListener('click', () => { pendingBooking = null; pendingBlock = null; });
+let saleEdit = null;
 $('jAdd').onclick = () => {
   if (!cars.length) return toast('Tambah kereta dahulu');
+  saleEdit = null; $('sTitle').textContent = 'Rekod sewaan'; $('jSave').textContent = 'Simpan';
   $('sfForm').reset(); $('jRefInfo').textContent = ''; $('jPtsInfo').textContent = ''; renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
   autoSale();
   $('sov').classList.remove('hide'); $('jCust').focus();
@@ -523,6 +525,13 @@ $('jSave').onclick = async () => {
   const o = {referral_code: refC || null, redeem_code: k.pts ? redC : null, points_redeemed: k.pts || 0, car_id:c.id, car_label:carLbl(c), customer:$('jCust').value.trim(), phone:$('jPhone').value.trim(), start_date:$('jStart').value, end_date:$('jEnd').value,
     days:k.d, rate:k.rate, extra:k.ex, discount:k.di, total:k.t, payment:$('jPay').value, method:$('jMethod').value, notes:$('jNotes').value.trim(),
     delivery_fee:k.dl, runner_fee:k.rf, runner_name:$('jRunner').value.trim() || null, deposit:k.dp, deposit_status: k.dp > 0 ? 'dipegang' : 'tiada'};
+  if (saleEdit) {
+    const old = sales.find(x => x.id === saleEdit);
+    if (old && +old.deposit === k.dp) delete o.deposit_status;
+    const { error } = await sb.from('sales').update(o).eq('id', saleEdit);
+    if (error) return toast('Gagal simpan: ' + error.message);
+    saleEdit = null; $('sov').classList.add('hide'); toast('Sewaan dikemas kini: ' + rm(o.total)); await loadSales(); loadAff(); return;
+  }
   const ins = await sb.from('sales').insert(o).select('id').single(); const error = ins.error;
   if (error) return toast('Gagal simpan: ' + error.message);
   if (pendingBooking) { await sb.from('bookings').update({ status:'selesai', sale_id: ins.data?.id || null }).eq('id', pendingBooking); pendingBooking = null; loadBookings(); }
@@ -533,6 +542,16 @@ $('jSave').onclick = async () => {
 $('jBody').addEventListener('click', e => { const b = e.target.closest('[data-spay]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.spay); if (!s) return;
   openPay({ kind:'jualan', target_id: s.id, amount: r2((+s.total || 0) + (+s.delivery_fee || 0) - (+s.paid_amount || 0)), customer: s.customer, phone: s.phone, purpose: 'baki', description: `Sewa ${s.car_label} ${fmtD(s.start_date)} – ${fmtD(s.end_date)}` }); });
 $('jBody').addEventListener('click', e => { const v = e.target.closest('[data-srv]'); if (v) { const s = sales.find(x => x.id === v.dataset.srv); if (s) rvInvite({ customer: s.customer, phone: s.phone, car_id: s.car_id, car_label: s.car_label, source_kind: 'jualan', source_id: s.id }); return; } const b = e.target.closest('[data-sdoc]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.sdoc); if (s) docFor(s.payment === 'Dibayar' ? 'resit' : 'invois', 'jualan', s); });
+$('jBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-sed]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.sed); if (!s) return;
+  $('sfForm').reset(); renderSelects(); pendingBooking = null; pendingBlock = null;
+  if (s.car_id && ![...$('jCar').options].some(o => o.value === s.car_id)) $('jCar').add(new Option(s.car_label, s.car_id));
+  const v = { jCar:s.car_id, jCust:s.customer, jPhone:s.phone, jStart:s.start_date, jEnd:s.end_date, jRate:s.rate, jExtra:+s.extra||'', jDisc:+s.discount||'', jDeliv:+s.delivery_fee||'', jRunFee:+s.runner_fee||'', jRunner:s.runner_name, jDep:+s.deposit||'', jPay:s.payment, jMethod:s.method, jRef:s.referral_code, jRedeemCode:s.redeem_code, jRedeemPts:+s.points_redeemed||'', jNotes:s.notes };
+  Object.entries(v).forEach(([k, x]) => { if ($(k)) $(k).value = x ?? ''; });
+  $('jMark').checked = false; $('jNoteAuto').textContent = 'Menyunting rekod sedia ada — harga tidak dikira semula secara automatik kecuali anda tukar kereta/tarikh.';
+  saleEdit = s.id; $('sTitle').textContent = 'Sunting sewaan'; $('jSave').textContent = 'Simpan perubahan';
+  salePtsInfo(); calcSale(); $('sov').classList.remove('hide');
+});
 $('jBody').addEventListener('change', async e => {
   const s = e.target.closest('[data-pay]'); if (!s) return;
   const { error } = await sb.from('sales').update({payment:s.value}).eq('id', s.dataset.pay);
