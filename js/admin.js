@@ -1270,6 +1270,12 @@ $('jdTable').addEventListener('click', e => {
 let jlCtx = null;
 $('jdTable').addEventListener('keydown', e => { const cr = e.target.closest('[data-jcar]'); if (cr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openJobList({ car: cr.dataset.jcar }); } });
 $('jdLegend').addEventListener('click', e => { const b = e.target.closest('[data-jlab]'); if (b) openJobList({ label: b.dataset.jlab }); });
+/* Hari sewa ikut jam (24 jam = 1 hari) bila masa ambil & pulang ada; jika tiada, ikut tarikh. e = tarikh tamat eksklusif */
+function blkSpan(r, s, e){
+  if (r?.start_time && r?.end_time) { const sp = rentSpan(s, String(r.start_time).slice(0, 5), addDays(e, -1), String(r.end_time).slice(0, 5), cfg); if (!sp.bad && sp.days) return { days: sp.days, xh: sp.xh }; }
+  return { days: nDays(s, e), xh: 0 };
+}
+const spanTxt = x => `${x.days} hari${x.xh ? ` + ${x.xh} jam` : ''}`;
 function jobsFor(ctx){
   if (ctx.car) return carSpans(ctx.car).map(sp => ({ ...sp, car: cars.find(c => c.id === ctx.car) }));
   return blocks.filter(b => b.label === ctx.label).map(b => ({ s: b.start_date, e: b.end_date, label: b.label, kind:'blok', ref: b, car: cars.find(c => c.id === b.car_id) }))
@@ -1287,7 +1293,7 @@ function renderJobList(){
   const val = j => j.kind === 'blok' ? (+j.ref.total || 0) : j.kind === 'jualan' ? (+j.ref.total || 0) : (+j.ref.est_total || 0);
   const mo = jdMonth, inMo = all.filter(j => j.s.slice(0, 7) === mo || addDays(j.e, -1).slice(0, 7) === mo);
   const offL = /^(OFF|SERVIS|BELUM MULA)$/i;
-  const daysIn = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => { const s = j.s < `${mo}-01` ? `${mo}-01` : j.s, eMo = addDays(`${mo}-01`, new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate()), e = j.e > eMo ? eMo : j.e; return a + Math.max(0, nDays(s, e)); }, 0);
+  const daysIn = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => { const s = j.s < `${mo}-01` ? `${mo}-01` : j.s, eMo = addDays(`${mo}-01`, new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate()), e = j.e > eMo ? eMo : j.e; return a + Math.max(0, s === j.s && e === j.e ? blkSpan(j.ref, s, e).days : nDays(s, e)); }, 0);
   const sumMo = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => a + val(j), 0);
   const monthName = new Date(+mo.slice(0, 4), +mo.slice(5) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });
   $('jlTitle').innerHTML = car ? `🚗 ${esc(car.brand)} ${esc(car.name)} <span class="small">${esc(car.plate)}</span>` : `<i class="jl-dot" style="background:${labelColor(ctx.label)}"></i> ${esc(ctx.label)}`;
@@ -1300,7 +1306,7 @@ function renderJobList(){
   $('jlList').innerHTML = L.length ? L.map(j => { const r = j.ref, kindTxt = j.kind === 'jualan' ? 'Jualan' : j.kind === 'tempahan' ? 'Tempahan web' : '';
     return `<div class="li jl-item" data-jlk="${j.kind}" data-jlid="${esc(r.id)}" role="button" tabindex="0">
       <div class="jl-l"><b>${car ? `<i class="jl-dot" style="background:${j.kind === 'blok' ? labelColor(j.label) : j.kind === 'jualan' ? '#2b8a3e' : '#1f6feb'}"></i>${esc(j.label)}` : `${esc(j.car ? j.car.brand + ' ' + j.car.name : '?')} <span class="small">${esc(j.car?.plate || '')}</span>`}</b>
-        <div class="small">📅 ${esc(fmtD(j.s))}${r.start_time ? ' ' + esc(r.start_time) : ''} → ${esc(fmtD(addDays(j.e, -1)))}${r.end_time ? ' ' + esc(r.end_time) : ''} · ${nDays(j.s, j.e)} hari${kindTxt ? ' · ' + kindTxt : ''}</div>
+        <div class="small">📅 ${esc(fmtD(j.s))}${r.start_time ? ' ' + esc(r.start_time) : ''} → ${esc(fmtD(addDays(j.e, -1)))}${r.end_time ? ' ' + esc(r.end_time) : ''} · ${spanTxt(blkSpan(r, j.s, j.e))}${kindTxt ? ' · ' + kindTxt : ''}</div>
         ${r.customer ? `<div class="small">👤 ${esc(r.customer)}${r.phone ? ' · ' + esc(r.phone) : ''}</div>` : ''}
         ${j.kind === 'blok' && where(r) ? `<div class="small">📍 ${esc(where(r))}</div>` : ''}
         ${r.runner_name ? `<div class="small">🛵 ${esc(r.runner_name)}</div>` : ''}</div>
@@ -1351,7 +1357,7 @@ function saleFromBlock(b){
   $('jCust').value = b.customer || b.label || ''; $('jPhone').value = b.phone || '';
   $('jStart').value = b.start_date; $('jEnd').value = endD > b.start_date ? endD : addDays(b.start_date, 1);
   autoSale();
-  const d = Math.max(1, nDays($('jStart').value, $('jEnd').value));
+  const d = Math.max(1, blkSpan(b, b.start_date, b.end_date).days);
   if (b.total != null) { $('jRate').value = r2(b.total / d); $('jExtra').value = 0; $('jDisc').value = 0; }
   if ($('jMark')) $('jMark').checked = false;
   $('jDeliv').value = +b.delivery_fee || 0; $('jDep').value = +b.deposit || 0; $('jRunFee').value = +b.runner_fee || 0;
@@ -2575,7 +2581,7 @@ function docFor(kind, srcKind, x){
     const sum = r2(items.reduce((a, i) => a + i.q * i.p, 0) - disc), want = +x.est_total || 0;
     if (want && Math.abs(want - sum) >= 0.01) { if (want > sum) items.push({ d: 'Pelarasan harga', q: 1, p: r2(want - sum) }); else disc = r2(disc + sum - want); }
   } else if (srcKind === 'jadual') {
-    const last = addDays(x.end_date, -1), days = nDays(x.start_date, x.end_date);
+    const last = addDays(x.end_date, -1), days = blkSpan(x, x.start_date, x.end_date).days;
     items.push({ d: `Sewa ${lbl}\n${fmtD(x.start_date)}${x.start_time ? ' ' + t12h(x.start_time) : ''} → ${fmtD(last)}${x.end_time ? ' ' + t12h(x.end_time) : ''}`, q: days, p: r2((+x.total || 0) / days) });
     if (+x.delivery_fee) items.push({ d: 'Caj penghantaran' + (x.out_place && x.out_mode === 'hantar' ? ` — ${x.out_place}` : ''), q: 1, p: +x.delivery_fee });
     dep = +x.deposit || 0;
