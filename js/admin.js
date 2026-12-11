@@ -876,8 +876,10 @@ $('refreshBtn').onclick = async () => { await Promise.all([loadCars(), loadSales
 
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
-  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide'));
-  $('moreSheet').innerHTML = items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
+  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide') && el.getAttribute('href') !== '#ulasan');
+  // pintasan utama di atas menu Lagi
+  const rvN = +$('rvBadge').textContent || 0;
+  $('moreSheet').innerHTML = `<a href="#ulasan" class="more-hero"><span class="mh-ico">⭐</span><span><b>Ulasan pelanggan</b><small>Jemput, semak &amp; terbit ulasan</small></span>${rvN ? `<span class="nbadge">${rvN}</span>` : ''}</a>` + items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
     ? `<a href="${esc(el.getAttribute('href'))}"${el.target ? ' target="_blank"' : ''}>${el.innerHTML}</a>`
     : `<button type="button" data-act="${esc(el.id)}">${el.innerHTML}</button>`).join('');
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
