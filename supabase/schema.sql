@@ -1327,3 +1327,6 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 --   cars.target_days (sasaran hari disewa sebulan, lalai 15)
 --   car_fixed_costs: loan / insurans / cukai / rizab / pajak / komisen / lain; freq hari|bulan|tahun|peratus; borne_by syarikat|pemilik
 --   rakan armada boleh urus kos tetap kereta sendiri (sentiasa borne_by = pemilik)
+
+-- doc_number_monthly (12/12/2026): nombor dokumen ikut bulan, cth INV-2612-001 / RS-2612-001 / QT-2612-001
+-- (doc_counters.yr kini menyimpan YYMM). Jika staf isi nombor sendiri, ia digunakan (huruf besar, unik per pengeluar).

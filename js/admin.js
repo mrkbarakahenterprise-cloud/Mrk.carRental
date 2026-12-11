@@ -2506,7 +2506,7 @@ function openDoc(d, pre = {}){
   $('dc_issuer').value = iss || ''; $('dc_issuer').disabled = !!d || !!pre.parent_id; dcIssuerNote();
   const x = d || pre, k = x.kind || 'invois';
   $('dc_kind').value = k; $('dc_kind').disabled = !!d;
-  $('dc_issue').value = x.issue_date || today(); $('dc_cust').value = x.customer || ''; $('dc_phone').value = x.phone || ''; $('dc_co').value = x.company || '';
+  $('dc_issue').value = x.issue_date || today(); $('dc_no').value = d ? d.number || '' : ''; $('dc_cust').value = x.customer || ''; $('dc_phone').value = x.phone || ''; $('dc_co').value = x.company || '';
   $('dc_email').value = x.email || ''; $('dc_addr').value = x.address || ''; $('dc_notes').value = x.notes || '';
   $('dc_disc').value = x.discount ?? 0; $('dc_dep').value = x.deposit ?? 0;
   $('dc_due').value = x.due_date || (d ? '' : addDays(today(), k === 'sebutharga' ? 7 : 3));
@@ -2531,12 +2531,13 @@ $('dcSave').onclick = async () => {
   if (c.total < 0) { $('dcErr').textContent = 'Diskaun melebihi jumlah.'; return; }
   const v = id => $(id).value.trim() || null;
   const o = { ...c, customer: $('dc_cust').value.trim(), phone: v('dc_phone'), company: v('dc_co'), email: v('dc_email'), address: v('dc_addr'), notes: v('dc_notes'), issue_date: $('dc_issue').value, due_date: k === 'resit' ? null : v('dc_due') };
+  const no = $('dc_no').value.trim().toUpperCase(); if (no) o.number = no; else if (dcEdit) { $('dcErr').textContent = 'No. dokumen tidak boleh kosong.'; return; }
   if (k === 'resit') Object.assign(o, { paid: r2(+$('dc_paid').value || 0), pay_method: $('dc_pm').value, pay_ref: v('dc_pref'), status: 'dibayar' });
   if (k === 'resit' && !(o.paid > 0)) { $('dcErr').textContent = 'Isi jumlah diterima.'; return; }
   $('dcSave').disabled = true;
   const r = dcEdit ? await sb.from('documents').update(o).eq('id', dcEdit.id).select().single() : await sb.from('documents').insert({ kind: k, ...dcCtx, owner_id: $('dc_issuer').value || null, ...o }).select().single();
   $('dcSave').disabled = false;
-  if (r.error) { $('dcErr').textContent = 'Gagal: ' + r.error.message; return; }
+  if (r.error) { $('dcErr').textContent = /documents_number_uq|duplicate/i.test(r.error.message) ? 'No. dokumen ini sudah digunakan — guna nombor lain atau kosongkan untuk auto.' : 'Gagal: ' + r.error.message; return; }
   // resit daripada invois → kemas kini baki invois
   const par = k === 'resit' && !dcEdit && dcCtx.parent_id && docs.find(x => x.id === dcCtx.parent_id);
   if (par) { const paid = r2((+par.paid || 0) + o.paid); await sb.from('documents').update({ paid, status: paid >= +par.total ? 'dibayar' : 'aktif' }).eq('id', par.id); }
