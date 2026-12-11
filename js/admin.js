@@ -475,14 +475,19 @@ function renderJualan(){
     : `<tr><td colspan="7" class="empty">Tiada rekod untuk bulan ini. Tekan “Rekod sewaan”.</td></tr>`;
 }
 $('jMonth').addEventListener('input', renderJualan);
+const jPkgOn = () => document.querySelector('input[name=jMode]:checked')?.value === 'pakej';
+function jModeSet(pk){ document.querySelector(`input[name=jMode][value=${pk ? 'pakej' : 'hari'}]`).checked = true; $('jRateF').classList.toggle('hide', pk); $('jPkgF').classList.toggle('hide', !pk); $('jRate').required = !pk; $('jPkg').required = pk; }
+document.querySelectorAll('input[name=jMode]').forEach(r => r.addEventListener('change', () => { const pk = jPkgOn(); if (pk && !+$('jPkg').value && $('jStart').value && $('jEnd').value) $('jPkg').value = r2(nDays($('jStart').value, $('jEnd').value) * (+$('jRate').value || 0)) || ''; jModeSet(pk); calcSale(); }));
 function calcSale(){
+  const st0 = $('jStart').value, en0 = $('jEnd').value, pk = jPkgOn(), pkg = +$('jPkg').value || 0;
+  if (pk && st0 && en0 && en0 >= st0) { const dd = nDays(st0, en0); $('jRate').value = r2(pkg / dd); $('jPkgInfo').textContent = pkg ? `≈ ${rm(pkg / dd)} sehari untuk ${dd} hari (hanya rujukan)` : ''; }
   const st = $('jStart').value, en = $('jEnd').value, rate = +$('jRate').value||0, ex = +$('jExtra').value||0, di = +$('jDisc').value||0;
   if (!st || !en) { $('jTotal').textContent = 'Pilih tarikh untuk kira jumlah'; return null; }
   if (en < st) { $('jTotal').textContent = 'Tarikh pulang mesti selepas tarikh ambil'; return null; }
   const pts = Math.max(0, Math.floor(+$('jRedeemPts').value || 0)), ptsRm = r2(pts / (+cfg.aff_points_per_rm1 || 100));
-  const d = nDays(st, en), t = r2(d*rate + ex - di - ptsRm);
+  const d = nDays(st, en), base = pk ? pkg : d*rate, t = r2(base + ex - di - ptsRm);
   const dl = +$('jDeliv').value || 0, rf = +$('jRunFee').value || 0, dp = +$('jDep').value || 0;
-  $('jTotal').innerHTML = `<div>Hasil sewa: ${esc(`${d} hari × ${rm(rate)}${ex ? ' + '+rm(ex) : ''}${di ? ' − '+rm(di) : ''}${ptsRm ? ` − ${rm(ptsRm)} (${pts} mata)` : ''}`)} = <b>${esc(rm(t))}</b></div>`
+  $('jTotal').innerHTML = `<div>Hasil sewa: ${esc(`${pk ? `Pakej ${d} hari ${rm(pkg)}` : `${d} hari × ${rm(rate)}`}${ex ? ' + '+rm(ex) : ''}${di ? ' − '+rm(di) : ''}${ptsRm ? ` − ${rm(ptsRm)} (${pts} mata)` : ''}`)} = <b>${esc(rm(t))}</b></div>`
     + (dl || rf ? `<div class="small">Penghantaran: kutip ${esc(rm(dl))} − upah runner ${esc(rm(rf))} = ${esc(rm(dl - rf))}</div>` : '')
     + (dp ? `<div class="small">Deposit dipegang: ${esc(rm(dp))} (dipulang kemudian)</div>` : '')
     + `<div class="small">Pelanggan bayar sekarang: <b>${esc(rm(t + dl + dp))}</b></div>`;
@@ -501,6 +506,7 @@ function salePtsInfo(){
 function autoSale(){
   const c = cars.find(x => x.id === $('jCar').value); if (!c) return calcSale();
   const st = $('jStart').value, en = $('jEnd').value, d = st && en && en >= st ? nDays(st, en) : 1;
+  if (jPkgOn()) return calcSale();
   const q = quote(c, d, st, cfg.long_tiers);
   $('jRate').value = q.rate; $('jDisc').value = q.ld || 0;
   $('jNoteAuto').textContent = [q.promo ? `Harga promosi${c.promo_label ? ' ' + c.promo_label : ''} -${pctTxt(c.promo_percent)}% digunakan.` : '', q.lp ? `Diskaun sewa panjang ${q.lp}% (${rm(q.ld)}) dimasukkan dalam Diskaun.` : ''].filter(Boolean).join(' ');
@@ -513,7 +519,7 @@ let saleEdit = null;
 $('jAdd').onclick = () => {
   if (!cars.length) return toast('Tambah kereta dahulu');
   saleEdit = null; $('sTitle').textContent = 'Rekod sewaan'; $('jSave').textContent = 'Simpan';
-  $('sfForm').reset(); $('jRefInfo').textContent = ''; $('jPtsInfo').textContent = ''; renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
+  $('sfForm').reset(); jModeSet(false); $('jRefInfo').textContent = ''; $('jPtsInfo').textContent = ''; renderSelects(); $('jStart').value = today(); $('jEnd').value = addDays(today(), 1);
   autoSale();
   $('sov').classList.remove('hide'); $('jCust').focus();
 };
@@ -548,6 +554,8 @@ $('jBody').addEventListener('click', e => {
   if (s.car_id && ![...$('jCar').options].some(o => o.value === s.car_id)) $('jCar').add(new Option(s.car_label, s.car_id));
   const v = { jCar:s.car_id, jCust:s.customer, jPhone:s.phone, jStart:s.start_date, jEnd:s.end_date, jRate:s.rate, jExtra:+s.extra||'', jDisc:+s.discount||'', jDeliv:+s.delivery_fee||'', jRunFee:+s.runner_fee||'', jRunner:s.runner_name, jDep:+s.deposit||'', jPay:s.payment, jMethod:s.method, jRef:s.referral_code, jRedeemCode:s.redeem_code, jRedeemPts:+s.points_redeemed||'', jNotes:s.notes };
   Object.entries(v).forEach(([k, x]) => { if ($(k)) $(k).value = x ?? ''; });
+  { const ptsRm = r2((+s.points_redeemed || 0) / (+cfg.aff_points_per_rm1 || 100)), base = r2((+s.total || 0) - (+s.extra || 0) + (+s.discount || 0) + ptsRm);
+    const pk = Math.abs(base - (+s.days || 0) * (+s.rate || 0)) > 0.009; jModeSet(pk); $('jPkg').value = pk ? base : ''; }
   $('jMark').checked = false; $('jNoteAuto').textContent = 'Menyunting rekod sedia ada — harga tidak dikira semula secara automatik kecuali anda tukar kereta/tarikh.';
   saleEdit = s.id; $('sTitle').textContent = 'Sunting sewaan'; $('jSave').textContent = 'Simpan perubahan';
   salePtsInfo(); calcSale(); $('sov').classList.remove('hide');

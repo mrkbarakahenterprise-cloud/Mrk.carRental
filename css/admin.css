@@ -677,3 +677,8 @@ a.li:hover b{color:var(--brand)}
 .fc-off{opacity:.55}
 .fc-tot{margin:6px 0 0}
 @media(max-width:600px){#pfList{grid-template-columns:1fr}.pf-nums{grid-template-columns:repeat(3,1fr)}}
+#jMode{display:flex;gap:6px;flex-wrap:wrap}
+#jMode label{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+#jMode label:has(input:checked){border-color:var(--red,#d7263d);background:rgba(215,38,61,.08)}
+#jMode input{accent-color:var(--red,#d7263d);margin:0;width:18px!important;height:18px!important;min-height:0!important;padding:0!important;flex:none}
+#jMode label{flex:1 1 0;white-space:nowrap;justify-content:center;min-width:0}
