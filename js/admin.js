@@ -804,6 +804,7 @@ function bkCard(b){
     <div class="acts">${b.status === 'baru' ? `<button class="ok" data-bk-act="disahkan" data-id="${esc(b.id)}">Sahkan</button>` : ''}
       ${b.status === 'baru' || b.status === 'disahkan' ? `<button class="pri-s" data-bk-act="sale" data-id="${esc(b.id)}">Jadikan jualan</button><button class="del" data-bk-act="batal" data-id="${esc(b.id)}">Batal</button>` : ''}
       ${b.status === 'batal' ? `<button data-bk-act="baru" data-id="${esc(b.id)}">Pulihkan</button>` : ''}
+      ${b.status === 'selesai' ? `<button class="del" data-bk-act="batal" data-id="${esc(b.id)}">Batal / buang</button>` : ''}
       ${b.status !== 'batal' ? `<button data-bk-act="agr" data-id="${esc(b.id)}">${agrs.some(a => a.booking_id === b.id && a.status !== 'batal') ? 'Lihat perjanjian' : 'Perjanjian'}</button>` : ''}
       ${b.status !== 'batal' && b.status !== 'selesai' ? (b.verify_status === 'dihantar' || (b.verify_docs || []).length ? `<button class="${b.verify_status === 'dihantar' ? 'ok' : ''}" data-bk-act="kyc" data-id="${esc(b.id)}">🪪 Semak dokumen</button>` : '')
         + `<button data-bk-act="kyclink" data-id="${esc(b.id)}">${b.verify_status === 'lulus' ? '📨 Pautan bayar ke pelanggan' : '📨 Pautan pengesahan'}</button>` : ''}
@@ -849,7 +850,7 @@ $('bkList').addEventListener('click', async e => {
   const act = btn.dataset.bkAct;
   if (act === 'disahkan') { if (await setBkStatus(b.id, 'disahkan')) toast(`${b.ref} disahkan`); }
   if (act === 'baru') { if (await setBkStatus(b.id, 'baru')) toast(`${b.ref} dipulihkan`); }
-  if (act === 'batal') confirmDel(`Batalkan tempahan ${b.ref} (${b.customer})?`, async () => { const ok = await setBkStatus(b.id, 'batal'); if (!ok) throw new Error('gagal'); });
+  if (act === 'batal') confirmDel(`Batalkan tempahan ${b.ref} (${b.customer})?${b.status === 'selesai' ? ' Ia akan hilang daripada Tugasan runner. Rekod jualan (jika ada) tidak dipadam — padam di Jualan jika perlu.' : ''}`, async () => { const ok = await setBkStatus(b.id, 'batal'); if (!ok) throw new Error('gagal'); });
   if (act === 'sale') saleFromBooking(b);
   if (act === 'agr') agreementFromBooking(b);
   if (act === 'kyc') openKyc(b);
