@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612111541">
+<link rel="stylesheet" href="css/admin.css?v=202612111653">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -74,6 +74,7 @@
   <a href="#jadual"><svg class="ico"><use href="#i-cal"/></svg>Jadual</a>
   <a href="#tempahan"><svg class="ico"><use href="#i-inbox"/></svg>Tempahan<span class="nbadge hide" id="bkBadge"></span></a>
   <a href="#perjanjian" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Perjanjian<span class="nbadge hide" id="agBadge"></span></a>
+  <a href="#runner" class="m-more"><svg class="ico"><use href="#i-car"/></svg>Tugasan runner<span class="nbadge hide" id="runBadge"></span></a>
   <a href="#serah" class="m-more"><svg class="ico"><use href="#i-cam"/></svg>Serah &amp; pulang</a>
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
@@ -114,16 +115,6 @@
         <div class="row"><div class="seg-s" id="idRange"><button type="button" data-idr="7" aria-pressed="true">7 hari</button><button type="button" data-idr="minggu" aria-pressed="false">Minggu ini</button><button type="button" data-idr="14" aria-pressed="false">14 hari</button></div></div></div>
       <div id="idSum"></div><div id="idList"></div>
       <div class="acts"><button class="ok" type="button" id="idWa">📤 Hantar ke WhatsApp</button><button type="button" id="idCopy">Salin</button><button type="button" id="idMk">💡 Idea & ayat marketing</button></div>
-    </div>
-    <div class="panel run-panel" id="uRun">
-      <div class="run-head">
-        <h3 class="h">🚚 Tugasan runner</h3>
-        <div class="run-days" role="group" aria-label="Pilih hari"><button type="button" class="chipf" data-rday="0">Hari ini</button><button type="button" class="chipf" data-rday="1">Esok</button><input type="date" id="rDate" aria-label="Pilih tarikh lain"></div>
-        <div class="run-acts"><button type="button" class="btn sm" id="rWa">📤 WhatsApp senarai</button><button type="button" class="btn sm" id="rCopy">Salin</button></div>
-      </div>
-      <p class="run-sum" id="rSum"></p>
-      <div id="rList"></div>
-      <datalist id="rRunners"></datalist>
     </div>
     <div class="dash">
       <div class="panel"><div class="panel-h"><h3 class="h">🚗 Keluar hari ini</h3><span class="small" id="uOutN"></span></div><div id="uOut"></div></div>
@@ -289,6 +280,20 @@
   </div>
 
   <!-- SAMAN & ROSAK -->
+  <!-- TUGASAN RUNNER -->
+  <div id="pRunner" class="hide">
+    <div class="bar"><div><h2>Tugasan runner</h2><div class="sub">Hantar, ambil &amp; pulang kereta mengikut hari — tetapkan runner, rekod serah/pulang &amp; ingatkan pelanggan.</div></div></div>
+    <div class="panel run-panel" id="uRun">
+      <div class="run-head">
+        <div class="run-days" role="group" aria-label="Pilih hari"><button type="button" class="chipf" data-rday="0">Hari ini</button><button type="button" class="chipf" data-rday="1">Esok</button><input type="date" id="rDate" aria-label="Pilih tarikh lain"></div>
+        <div class="run-acts"><button type="button" class="btn sm" id="rWa">📤 WhatsApp senarai</button><button type="button" class="btn sm" id="rCopy">Salin</button></div>
+      </div>
+      <p class="run-sum" id="rSum"></p>
+      <div id="rList"></div>
+      <datalist id="rRunners"></datalist>
+    </div>
+  </div>
+
   <div id="pUlasan" class="hide">
     <div class="bar"><div><h2>Ulasan pelanggan</h2><div class="sub">Ulasan yang diluluskan dipaparkan di laman pelanggan. Muka dalam gambar wajib dikaburkan.</div></div>
       <div class="row"><button class="btn" id="rvInvNew">📨 Jemput ulasan</button><button class="btn pri" id="rvNew">+ Tambah ulasan</button></div></div>
@@ -912,14 +917,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612111541"></script>
-<script src="js/common.js?v=202612111541"></script>
+<script src="js/config.js?v=202612111653"></script>
+<script src="js/common.js?v=202612111653"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612111541"></script>
-<script src="js/idscan.js?v=202612111541"></script>
-<script src="js/waparse.js?v=202612111541"></script>
-<script src="js/admin.js?v=202612111541"></script>
-<script src="js/blur.js?v=202612111541"></script>
-<script src="js/staf-app.js?v=202612111541"></script>
+<script src="js/agreement-pdf.js?v=202612111653"></script>
+<script src="js/idscan.js?v=202612111653"></script>
+<script src="js/waparse.js?v=202612111653"></script>
+<script src="js/admin.js?v=202612111653"></script>
+<script src="js/blur.js?v=202612111653"></script>
+<script src="js/staf-app.js?v=202612111653"></script>
 </body>
 </html>

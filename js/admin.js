@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -876,10 +876,11 @@ $('refreshBtn').onclick = async () => { await Promise.all([loadCars(), loadSales
 
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
-  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide') && el.getAttribute('href') !== '#ulasan');
+  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide') && !['#ulasan','#runner'].includes(el.getAttribute('href')));
   // pintasan utama di atas menu Lagi
   const rvN = +$('rvBadge').textContent || 0;
-  $('moreSheet').innerHTML = `<a href="#ulasan" class="more-hero"><span class="mh-ico">⭐</span><span><b>Ulasan pelanggan</b><small>Jemput, semak &amp; terbit ulasan</small></span>${rvN ? `<span class="nbadge">${rvN}</span>` : ''}</a>` + items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
+  const runN = +$('runBadge').textContent || 0;
+  $('moreSheet').innerHTML = `<a href="#runner" class="more-hero more-run"><span class="mh-ico">🚚</span><span><b>Tugasan runner</b><small>Hantar, ambil &amp; pulang hari ini</small></span>${runN ? `<span class="nbadge">${runN}</span>` : ''}</a><a href="#ulasan" class="more-hero"><span class="mh-ico">⭐</span><span><b>Ulasan pelanggan</b><small>Jemput, semak &amp; terbit ulasan</small></span>${rvN ? `<span class="nbadge">${rvN}</span>` : ''}</a>` + items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
     ? `<a href="${esc(el.getAttribute('href'))}"${el.target ? ' target="_blank"' : ''}>${el.innerHTML}</a>`
     : `<button type="button" data-act="${esc(el.id)}">${el.innerHTML}</button>`).join('');
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
@@ -1083,6 +1084,8 @@ function renderRunner(){
   document.querySelectorAll('[data-rday]').forEach(b => b.setAttribute('aria-pressed', !$('rDate').value && +b.dataset.rday === rDay));
   const done = J.filter(j => mk(j).done_at).length, out = J.filter(j => RTYPE[j.type][2] === 'r-out').length;
   $('rSum').innerHTML = `<b>${esc(pd(d).toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long' }))}</b> · ${J.length} tugasan${J.length ? ` · ${out} keluar · ${J.length - out} masuk · <span class="${done === J.length ? 'ok' : ''}">${done} siap</span>` : ''}`;
+  { const td = today(), Jt = d === td ? J : runnerJobs(td), left = Jt.filter(j => !(rMarks.get(j.key + '|' + td) || {}).done_at).length;
+    $('runBadge').textContent = left; $('runBadge').classList.toggle('hide', !left); }
   $('rRunners').innerHTML = [...new Set([...rMarks.values()].map(r => r.runner).filter(Boolean))].map(r => `<option>${esc(r)}</option>`).join('');
   $('rList').innerHTML = J.length ? J.map(j => { const m = mk(j), t = RTYPE[j.type], wa = waIntl(j.phone);
     return `<article class="rjob ${t[2]}${m.done_at ? ' done' : ''}">

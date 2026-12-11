@@ -641,3 +641,6 @@ a.li:hover b{color:var(--brand)}
 .mk-fb{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}
 .mk-pos{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
 @media(min-width:700px){.mk-ad-a{grid-template-columns:repeat(4,auto);justify-content:start}}
+.more-sheet a.more-hero.more-run{background:linear-gradient(135deg,#1f6feb,#123d84)}
+.more-run small{color:#d3e3ff!important}
+.more-run .nbadge{color:#1f6feb!important}
