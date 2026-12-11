@@ -106,7 +106,7 @@ function render(){
     return `<article class="car">
       <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
       <div class="bd">
-        <div><h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div><h3>${esc(c.brand)} ${esc(c.name)}</h3>${revData?.cars?.[c.id] ? `<div class="c-rate" title="${esc(revData.cars[c.id].n)} ulasan">★ ${esc(revData.cars[c.id].avg)} <span>(${esc(revData.cars[c.id].n)})</span></div>` : ''}<div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
         ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 4).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 4 ? `<li class="more" title="${esc(featList(c).slice(4).join(', '))}">+${featList(c).length - 4} lagi</li>` : ''}</ul>` : ''}
         ${addonList(c).length ? `<div class="addon-line">+ Add-on: ${addonList(c).map(a => esc(a.name)).join(', ')}</div>` : ''}
@@ -362,8 +362,20 @@ async function loadPartners(){
   $('pRasmi').classList.toggle('hide', !r.length);
   document.querySelector('.partners')?.classList.toggle('hide', !n.length && !r.length);
 }
+/* Ulasan pelanggan (yang diluluskan staf sahaja) */
+var revData = null;
+async function loadReviews(){
+  const { data, error } = await sb.rpc('reviews_public'); if (error || !data || !+data.count) return;
+  revData = data; render();
+  const st = n => '★'.repeat(n) + '<span class="off">' + '★'.repeat(5 - n) + '</span>';
+  $('rvwAvg').innerHTML = `<b>★ ${esc(data.avg)}</b><span>${esc(data.count)} ulasan</span>`;
+  $('rvwList').innerHTML = data.items.map(r => `<figure class="rvw-card">${r.photos?.[0] ? `<img src="${esc(r.photos[0])}" alt="Gambar daripada ${esc(r.name)}" loading="lazy">` : ''}
+    <figcaption><div class="rvw-st" aria-label="${r.rating} bintang">${st(r.rating)}</div>${r.title ? `<h3>“${esc(r.title)}”</h3>` : ''}${r.body ? `<p>${esc(r.body)}</p>` : ''}
+    <div class="rvw-by"><b>${esc(r.name)}</b>${r.verified ? ' <span class="rvw-ok">✔ Penyewa disahkan</span>' : ''}<span>${[r.car, r.date ? fmtD(r.date) : ''].filter(Boolean).map(esc).join(' · ')}</span></div></figcaption></figure>`).join('');
+  $('ulasan').classList.remove('hide');
+}
 if (sb) {
-  loadSettings(); loadCars(); loadPartners(); showRefBar(); payEnabled();
+  loadSettings(); loadCars(); loadPartners(); loadReviews(); showRefBar(); payEnabled();
   sb.channel('cars-public').on('postgres_changes', {event:'*', schema:'public', table:'cars'}, loadCars).subscribe();
 } else {
   $('count').textContent = 'Senarai kereta belum disambung.';

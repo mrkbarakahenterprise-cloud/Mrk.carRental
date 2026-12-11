@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612101625">
+<link rel="stylesheet" href="css/admin.css?v=202612111035">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -82,6 +82,7 @@
   <a href="#laporan" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Laporan</a>
   <div class="ngrp m-more">Pelanggan</div>
   <a href="#pelanggan" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Pelanggan</a>
+  <a href="#ulasan" class="m-more"><svg class="ico"><use href="#i-star"/></svg>Ulasan pelanggan<span class="nbadge hide" id="rvBadge"></span></a>
   <a href="#insiden" class="m-more"><svg class="ico"><use href="#i-alert"/></svg>Saman &amp; rosak<span class="nbadge hide" id="inBadge"></span></a>
   <div class="ngrp m-more">Armada</div>
   <a href="#kereta" class="m-more"><svg class="ico"><use href="#i-car"/></svg>Kereta</a>
@@ -288,6 +289,13 @@
   </div>
 
   <!-- SAMAN & ROSAK -->
+  <div id="pUlasan" class="hide">
+    <div class="bar"><div><h2>Ulasan pelanggan</h2><div class="sub">Ulasan yang diluluskan dipaparkan di laman pelanggan. Muka dalam gambar wajib dikaburkan.</div></div>
+      <div class="row"><button class="btn" id="rvInvNew">📨 Jemput ulasan</button><button class="btn pri" id="rvNew">+ Tambah ulasan</button></div></div>
+    <div class="stats" id="rvStats"></div>
+    <div class="panel"><div class="chipbar" id="rvTabs"></div><div id="rvList"></div></div>
+  </div>
+
   <div id="pInsiden" class="hide">
     <div class="bar"><div><h2>Saman &amp; kerosakan</h2><div class="sub">Masukkan tarikh &amp; masa — sistem cari siapa yang guna kereta ketika itu.</div></div><button class="btn pri" id="icNew">+ Rekod baru</button></div>
     <div class="panel"><div id="icList"></div></div>
@@ -347,6 +355,7 @@
       <div class="panel-h"><h3 class="h">🧾 Sebut harga, invois &amp; resit</h3><span class="small">Dipaparkan pada setiap dokumen</span></div>
       <form class="settings" id="dsForm">
         <div class="f"><label for="dsSsm">No. SSM syarikat</label><input id="dsSsm" maxlength="40" placeholder="cth 202301012345 (1501234-X)"></div>
+        <div class="f full"><label for="dsGoogle">Pautan ulasan Google (pilihan)</label><input id="dsGoogle" type="url" maxlength="300" placeholder="https://g.page/r/.../review"><span class="small">Pelanggan yang beri 4–5 ⭐ dijemput tulis ulasan di Google juga.</span></div>
         <div class="f"><label for="dsSigner">Nama penandatangan</label><input id="dsSigner" maxlength="80" placeholder="cth Pengurus, Klang Valley Car Rental"></div>
         <div class="f"><label for="dsBank">Bank</label><input id="dsBank" maxlength="60" placeholder="cth Maybank"></div>
         <div class="f"><label for="dsAcc">No. akaun</label><input id="dsAcc" maxlength="40" inputmode="numeric"></div>
@@ -551,7 +560,7 @@
   </form>
   <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
   <p class="bk-err" id="jErr" role="alert"></p>
-  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><button class="btn hide" type="button" id="jDoc">🧾 Invois</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><button class="btn hide" type="button" id="jDoc">🧾 Invois</button><button class="btn hide" type="button" id="jRv">⭐ Minta ulasan</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
 </div></div>
 
 <!-- Tampal mesej WhatsApp -->
@@ -859,6 +868,42 @@
   <div class="mfoot"><button class="btn" type="button" data-close="avov">Tutup</button><button class="btn" type="button" id="avCopy">Salin jawapan</button><button class="btn ok" type="button" id="avWa">💬 Balas WhatsApp</button></div>
 </div></div>
 
+<!-- Ulasan pelanggan -->
+<div class="ov hide" id="rvov"><div class="modal rv-modal" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <h3 id="rvTitle">Ulasan</h3>
+  <form id="rvForm" class="fgrid">
+    <div class="f"><label for="rv_cust">Nama pelanggan</label><input id="rv_cust" maxlength="120"></div>
+    <div class="f"><label for="rv_disp">Nama dipaparkan</label><input id="rv_disp" maxlength="60" placeholder="cth: Rosman A."></div>
+    <div class="f"><label for="rv_car">Kereta</label><select id="rv_car"></select></div>
+    <div class="f"><span class="lbl">Bintang</span><div class="rv-star-in" id="rvStarIn" role="radiogroup" aria-label="Bintang"></div></div>
+    <div class="f full" id="rvOrigF"><span class="lbl">Kata-kata asal pelanggan</span><blockquote class="rv-orig" id="rvOrig"></blockquote></div>
+    <div class="f full"><label for="rv_body" id="rvBodyL">Ulasan (dipaparkan)</label><textarea id="rv_body" rows="4" maxlength="1500"></textarea>
+      <div class="row rv-ai"><button type="button" class="btn sm" id="rvAiFix">✨ Kemas ejaan (AI)</button><button type="button" class="btn sm" id="rvAiTitle">✨ Cadang tajuk (AI)</button><span class="small">AI hanya betulkan ejaan — maksud pelanggan dikekalkan.</span></div></div>
+    <div class="f full"><label for="rv_title">Tajuk pendek (pilihan)</label><input id="rv_title" maxlength="120" placeholder="cth: Kereta bersih, hantar tepat masa!"></div>
+    <div class="f full"><span class="lbl">Gambar (muka dikaburkan)</span>
+      <div class="rv-up" id="rvUploads"></div>
+      <div class="rv-ph" id="rvPhotos"></div>
+      <label class="btn sm" for="rv_file">📷 Tambah gambar</label><input type="file" id="rv_file" accept="image/*" class="vh"></div>
+    <label class="f full chk"><input type="checkbox" id="rv_consent"> Pelanggan beri kebenaran ulasan &amp; gambar dipaparkan</label>
+    <label class="f chk"><input type="checkbox" id="rv_feat"> ⭐ Sorot di atas</label>
+    <label class="f chk"><input type="checkbox" id="rv_ver"> ✔ Penyewa disahkan</label>
+  </form>
+  <p class="bk-err" id="rvErr" role="alert"></p>
+  <div class="mfoot"><button class="btn del hide" type="button" id="rvDel">Padam</button><button class="btn hide" type="button" id="rvReject">Tolak</button><span style="flex:1"></span><button class="btn hide" type="button" id="rvPoster">🖼️ Poster</button><button class="btn" type="button" id="rvSave">Simpan</button><button class="btn ok" type="button" id="rvApprove">✓ Lulus &amp; terbit</button></div>
+</div></div>
+
+<!-- Jemput ulasan -->
+<div class="ov hide" id="riov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="riTitle">
+  <h3 id="riTitle">📨 Jemput pelanggan beri ulasan</h3>
+  <form id="riForm" class="fgrid">
+    <div class="f"><label for="ri_cust">Nama pelanggan</label><input id="ri_cust" maxlength="120" required></div>
+    <div class="f"><label for="ri_phone">No. WhatsApp</label><input id="ri_phone" maxlength="30" inputmode="tel"></div>
+    <div class="f full"><label for="ri_car">Kereta disewa</label><select id="ri_car"></select></div>
+  </form>
+  <p class="bk-err" id="riErr" role="alert"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="riov">Batal</button><button class="btn ok" type="button" id="riGo">💬 Hantar pautan</button></div>
+</div></div>
+
 <div id="printArea" class="print-area"></div>
 <div class="ov hide" id="cov"><div class="modal" role="alertdialog" aria-modal="true">
   <h3>Padam?</h3><p class="warnbox" id="cMsg"></p>
@@ -867,13 +912,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612101625"></script>
-<script src="js/common.js?v=202612101625"></script>
+<script src="js/config.js?v=202612111035"></script>
+<script src="js/common.js?v=202612111035"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612101625"></script>
-<script src="js/idscan.js?v=202612101625"></script>
-<script src="js/waparse.js?v=202612101625"></script>
-<script src="js/admin.js?v=202612101625"></script>
-<script src="js/staf-app.js?v=202612101625"></script>
+<script src="js/agreement-pdf.js?v=202612111035"></script>
+<script src="js/idscan.js?v=202612111035"></script>
+<script src="js/waparse.js?v=202612111035"></script>
+<script src="js/admin.js?v=202612111035"></script>
+<script src="js/blur.js?v=202612111035"></script>
+<script src="js/staf-app.js?v=202612111035"></script>
 </body>
 </html>

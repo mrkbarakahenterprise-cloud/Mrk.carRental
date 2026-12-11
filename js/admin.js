@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews()]);
   booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500);
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -471,7 +471,7 @@ function renderJualan(){
   $('jBars').innerHTML = arr.length ? arr.map(x => `<div class="brow"><span>${esc(x.l)}</span><div class="btrack"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><b>${esc(rm(x.v))} · ${x.n}×</b></div>`).join('') : '<p class="small">Tiada sewaan bulan ini.</p>';
   $('jBody').innerHTML = r.length ? r.map(s => `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(s.car_label)}</td><td>${esc(s.customer)}${s.phone ? `<br><span class="small">${esc(s.phone)}</span>` : ''}${s.referral_code ? `<br><span class="small">Rujukan: ${esc(s.referral_code)}</span>` : ''}${s.points_redeemed ? `<br><span class="small">Tebus ${esc(s.points_redeemed)} mata</span>` : ''}</td><td class="num">${esc(s.days)}</td><td class="num"><b>${esc(Number(s.total||0).toFixed(2))}</b>${+s.delivery_fee || +s.deposit ? `<div class="small">${+s.delivery_fee ? 'hantar ' + esc(rm(s.delivery_fee)) : ''}${+s.delivery_fee && +s.deposit ? ' · ' : ''}${+s.deposit ? 'dep ' + esc(rm(s.deposit)) + ' (' + esc(DEP_ST[s.deposit_status] || '') + ')' : ''}</div>` : ''}</td>
     <td><select data-pay="${esc(s.id)}" aria-label="Status bayaran">${PAY.map(p => `<option${s.payment===p?' selected':''}>${p}</option>`).join('')}</select></td>
-    <td><div class="acts">${payOn && s.payment !== 'Dibayar' ? `<button data-spay="${esc(s.id)}">💳</button>` : ''}<button data-sdoc="${esc(s.id)}" title="Invois / resit">🧾</button><button class="del" data-sdl="${esc(s.id)}">Padam</button></div>${+s.paid_amount ? `<div class="small">online ${esc(rm(s.paid_amount))}</div>` : ''}</td></tr>`).join('')
+    <td><div class="acts">${payOn && s.payment !== 'Dibayar' ? `<button data-spay="${esc(s.id)}">💳</button>` : ''}<button data-sdoc="${esc(s.id)}" title="Invois / resit">🧾</button><button data-srv="${esc(s.id)}" title="Minta ulasan">⭐</button><button class="del" data-sdl="${esc(s.id)}">Padam</button></div>${+s.paid_amount ? `<div class="small">online ${esc(rm(s.paid_amount))}</div>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">Tiada rekod untuk bulan ini. Tekan “Rekod sewaan”.</td></tr>`;
 }
 $('jMonth').addEventListener('input', renderJualan);
@@ -532,7 +532,7 @@ $('jSave').onclick = async () => {
 };
 $('jBody').addEventListener('click', e => { const b = e.target.closest('[data-spay]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.spay); if (!s) return;
   openPay({ kind:'jualan', target_id: s.id, amount: r2((+s.total || 0) + (+s.delivery_fee || 0) - (+s.paid_amount || 0)), customer: s.customer, phone: s.phone, purpose: 'baki', description: `Sewa ${s.car_label} ${fmtD(s.start_date)} – ${fmtD(s.end_date)}` }); });
-$('jBody').addEventListener('click', e => { const b = e.target.closest('[data-sdoc]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.sdoc); if (s) docFor(s.payment === 'Dibayar' ? 'resit' : 'invois', 'jualan', s); });
+$('jBody').addEventListener('click', e => { const v = e.target.closest('[data-srv]'); if (v) { const s = sales.find(x => x.id === v.dataset.srv); if (s) rvInvite({ customer: s.customer, phone: s.phone, car_id: s.car_id, car_label: s.car_label, source_kind: 'jualan', source_id: s.id }); return; } const b = e.target.closest('[data-sdoc]'); if (!b) return; const s = sales.find(x => x.id === b.dataset.sdoc); if (s) docFor(s.payment === 'Dibayar' ? 'resit' : 'invois', 'jualan', s); });
 $('jBody').addEventListener('change', async e => {
   const s = e.target.closest('[data-pay]'); if (!s) return;
   const { error } = await sb.from('sales').update({payment:s.value}).eq('id', s.dataset.pay);
@@ -781,6 +781,7 @@ function bkCard(b){
       ${b.status !== 'batal' && b.status !== 'selesai' ? (b.verify_status === 'dihantar' || (b.verify_docs || []).length ? `<button class="${b.verify_status === 'dihantar' ? 'ok' : ''}" data-bk-act="kyc" data-id="${esc(b.id)}">🪪 Semak dokumen</button>` : '')
         + `<button data-bk-act="kyclink" data-id="${esc(b.id)}">${b.verify_status === 'lulus' ? '📨 Pautan bayar ke pelanggan' : '📨 Pautan pengesahan'}</button>` : ''}
       ${payOn && b.status !== 'batal' && b.status !== 'selesai' ? `<button data-bk-act="pay" data-id="${esc(b.id)}">💳 Pautan bayaran</button>` : ''}
+      ${['disahkan','selesai'].includes(b.status) ? `<button data-bk-act="rv" data-id="${esc(b.id)}">⭐ Minta ulasan</button>` : ''}
       ${b.status !== 'batal' ? `<button data-bk-act="doc" data-id="${esc(b.id)}">🧾 ${b.status === 'baru' ? 'Sebut harga' : 'Invois'}</button>` : ''}
       <button data-bk-act="note" data-id="${esc(b.id)}">Nota</button></div>
   </article>`;
@@ -827,6 +828,7 @@ $('bkList').addEventListener('click', async e => {
   if (act === 'kyc') openKyc(b);
   if (act === 'kyclink') sendKycLink(b);
   if (act === 'pay') openPay({ kind:'tempahan', target_id: b.id, amount: r2((+b.est_total || 0) + (+b.deposit || 0) - (+b.paid_amount || 0)), customer: b.customer, phone: b.phone, description: `Tempahan ${b.ref} · ${b.car_label || ''}` });
+  if (act === 'rv') return rvInvite({ customer: b.customer, phone: b.phone, car_id: b.car_id, car_label: b.car_label, source_kind: 'tempahan', source_id: b.id });
   if (act === 'doc') return docFor(b.status === 'baru' ? 'sebutharga' : 'invois', 'tempahan', b);
   if (act === 'note') { $('nTitle').textContent = `Nota tempahan ${b.ref}`; $('nText').value = b.staff_note || ''; $('nov').dataset.id = b.id; $('nov').classList.remove('hide'); $('nText').focus(); }
 });
@@ -881,7 +883,7 @@ function buildMore(){
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
 }
 function updateMoreBadge(){
-  const n = ['appBadge','reqBadge','agBadge','egBadge','inBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
+  const n = ['appBadge','reqBadge','agBadge','egBadge','inBadge','rvBadge','dcBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
   $('moreBadge').textContent = n; $('moreBadge').classList.toggle('hide', !n);
 }
 $('moreBtn').onclick = () => { buildMore(); const open = $('moreSheet').classList.toggle('hide') === false; $('moreBtn').setAttribute('aria-expanded', open); };
@@ -1220,7 +1222,7 @@ function openBlock(b, pre = {}){
   $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd();
   $('jInfo').textContent = b?.source === 'sheet' ? 'Diimport daripada Google Sheet.' : b?.source === 'whatsapp' ? 'Dicipta daripada mesej WhatsApp.' : '';
   $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
-  $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
+  $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jRv').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
 }
 $('jdAdd').onclick = () => openBlock(null);
 $('jdTable').addEventListener('click', e => {
@@ -1954,7 +1956,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -2558,14 +2560,14 @@ $('jDoc').onclick = () => { const b = jdEdit; if (!b) return; $('jov').classList
 /* ---------- Tetapan dokumen ---------- */
 function loadDocSettings(){
   $('dsSsm').value = cfg.ssm_no || ''; $('dsSigner').value = cfg.signer_name || ''; $('dsBank').value = cfg.bank_name || ''; $('dsAcc').value = cfg.bank_account || '';
-  $('dsHolder').value = cfg.bank_holder || ''; $('dsTerms').value = cfg.doc_terms || '';
+  $('dsHolder').value = cfg.bank_holder || ''; $('dsTerms').value = cfg.doc_terms || ''; $('dsGoogle').value = cfg.google_review_url || '';
   $('dsStampPrev').src = cfg.stamp_url || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="140" height="80"%3E%3Crect width="140" height="80" fill="%23f1f3f5"/%3E%3Ctext x="70" y="44" font-size="11" text-anchor="middle" fill="%23999"%3ETiada cop%3C/text%3E%3C/svg%3E';
   $('dsForm').querySelectorAll('input,textarea,button,label.btn').forEach(el => { el.disabled = !isOwner; });
 }
 $('dsForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!isOwner) return toast('Hanya pemilik boleh ubah');
   const v = id => $(id).value.trim() || null;
-  const { error } = await sb.from('settings').update({ ssm_no: v('dsSsm'), signer_name: v('dsSigner'), bank_name: v('dsBank'), bank_account: v('dsAcc'), bank_holder: v('dsHolder'), doc_terms: v('dsTerms') }).eq('id', 1);
+  const { error } = await sb.from('settings').update({ ssm_no: v('dsSsm'), signer_name: v('dsSigner'), bank_name: v('dsBank'), bank_account: v('dsAcc'), bank_holder: v('dsHolder'), doc_terms: v('dsTerms'), google_review_url: v('dsGoogle') }).eq('id', 1);
   toast(error ? 'Gagal simpan: ' + error.message : 'Maklumat dokumen disimpan'); if (!error) loadSettings();
 });
 // cop: buang latar putih supaya nampak seperti cop sebenar
@@ -2787,6 +2789,173 @@ $('avRes').addEventListener('click', e => { const b = e.target.closest('[data-av
   $('avov').classList.add('hide'); location.hash = 'jadual';
   setTimeout(() => { openBlock(null, { car: r.c.id, date: S.s }); $('j_end').value = S.e; $('j_stime').value = S.st; $('j_etime').value = S.et; $('j_customer').value = S.name || ''; $('j_total').value = r.total;
     if (+r.c.deposit) $('j_deposit').value = +r.c.deposit; if (S.place) { $('j_omode').value = 'hantar'; $('j_oplace').value = S.place; jPlaceUpd(); } if (S.raw) $('j_note').value = S.raw.slice(0, 300); }, 150); });
+
+
+/* ---------- Ulasan pelanggan ---------- */
+let revs = [], rvFilter = 'menunggu', rvEdit = null, rvPhotos = [], rvRate = 5;
+const RV_ST = { dijemput:['Menunggu pelanggan isi','p-baru'], menunggu:['Perlu disemak','p-baru'], lulus:['Diterbitkan','p-disahkan'], tolak:['Ditolak','p-batal'] };
+const stars = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
+const rvUrl = r => siteBase() + 'ulasan.html?k=' + r.token;
+const rvShort = n => { const w = String(n || '').trim().split(/\s+/).filter(x => !/^(bin|binti|bt|b|a\/l|a\/p)$/i.test(x)); const t = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); return w.length > 1 ? `${t(w[0])} ${w[1].charAt(0).toUpperCase()}.` : t(w[0] || ''); };
+async function loadReviews(){ const { data } = await sb.from('reviews').select('*').order('created_at', { ascending:false }).limit(500); revs = data || []; renderReviews(); }
+$('rvTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { rvFilter = b.dataset.f; renderReviews(); } });
+function renderReviews(){
+  if (!$('rvList')) return;
+  const pend = revs.filter(r => r.status === 'menunggu').length, pub = revs.filter(r => r.status === 'lulus');
+  $('rvBadge').textContent = pend; $('rvBadge').classList.toggle('hide', !pend); updateMoreBadge();
+  const avg = pub.length ? Math.round(pub.reduce((a, r) => a + r.rating, 0) / pub.length * 10) / 10 : 0;
+  $('rvStats').innerHTML = `<div class="stat y"><b>${avg ? '⭐ ' + avg : '—'}</b>Purata (${pub.length} diterbitkan)</div><div class="stat r"><b>${pend}</b>Perlu disemak</div><div class="stat"><b>${revs.filter(r => r.status === 'dijemput').length}</b>Jemputan belum diisi</div>`;
+  const T = [['menunggu','Perlu disemak'],['lulus','Diterbitkan'],['dijemput','Dijemput'],['tolak','Ditolak']];
+  $('rvTabs').innerHTML = T.map(([k, l]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${rvFilter === k}">${l} <b>${revs.filter(r => r.status === k).length}</b></button>`).join('');
+  const L = revs.filter(r => r.status === rvFilter);
+  $('rvList').innerHTML = L.length ? L.map(r => { const st = RV_ST[r.status], ph = (r.photos || []).length + (r.uploads || []).length;
+    return `<div class="li rv-li"><div><b>${r.rating ? `<span class="rv-st">${stars(r.rating)}</span> ` : ''}${esc(r.display_name || r.customer || 'Pelanggan')}</b> <span class="pill ${st[1]}">${esc(st[0])}</span>${r.featured ? ' <span class="pill">⭐ disorot</span>' : ''}
+      <div class="small">${esc(r.car_label || carLbl(carById(r.car_id)) || '—')} · ${esc(fmtD((r.submitted_at || r.created_at).slice(0, 10)))}${ph ? ` · 📷 ${ph}` : ''}${r.source === 'staf' ? ' · dimasukkan staf' : ''}</div>
+      ${r.title ? `<div><b>"${esc(r.title)}"</b></div>` : ''}${r.body_clean || r.body ? `<div class="small rv-q">${esc((r.body_clean || r.body).slice(0, 180))}</div>` : ''}</div>
+      <div class="acts">${r.status === 'dijemput' ? `${r.phone ? `<button data-rvwa="${esc(r.id)}">💬 Hantar semula</button>` : ''}<button data-rvcp="${esc(r.id)}">Salin pautan</button><button class="del" data-rvx="${esc(r.id)}">Padam</button>`
+        : `<button class="${r.status === 'menunggu' ? 'ok' : ''}" data-rved="${esc(r.id)}">${r.status === 'menunggu' ? 'Semak & lulus' : 'Buka'}</button>`}</div></div>`; }).join('')
+    : none({ menunggu:'Tiada ulasan menunggu semakan.', lulus:'Belum ada ulasan diterbitkan.', dijemput:'Tiada jemputan tertunggak. Tekan "📨 Jemput ulasan" selepas kereta dipulangkan.', tolak:'Tiada.' }[rvFilter]);
+}
+function rvInviteText(r){
+  const co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental';
+  return `Salam ${r.customer || ''} 👋\n\nTerima kasih kerana menyewa ${r.car_label ? '*' + r.car_label + '* ' : ''}bersama ${co}! 🙏\n\nSudi luangkan 1 minit beri ulasan? Boleh sertakan gambar percutian anda juga 📸\n⭐ ${rvUrl(r)}\n\nUlasan anda sangat membantu kami. Terima kasih!`;
+}
+async function rvInvite(o){
+  const row = { customer: o.customer || null, phone: o.phone || null, car_id: o.car_id || null, car_label: o.car_label || (o.car_id ? carLbl(carById(o.car_id)) : null),
+    source_kind: o.source_kind || null, source_id: o.source_id || null, verified: !!o.source_kind, status: 'dijemput' };
+  const ex = o.source_id && revs.find(r => r.source_id === o.source_id && r.status !== 'tolak');
+  const r = ex || (await sb.from('reviews').insert(row).select().single()).data;
+  if (!r) return toast('Gagal cipta jemputan');
+  await loadReviews();
+  const wa = waIntl(r.phone);
+  if (wa) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(rvInviteText(r))}`, '_blank', 'noopener');
+  else navigator.clipboard.writeText(rvInviteText(r)).then(() => toast('Tiada no. telefon — mesej jemputan disalin'), () => toast(rvUrl(r)));
+}
+$('rvInvNew').onclick = () => { $('ri_car').innerHTML = carOpts(); $('ri_cust').value = ''; $('ri_phone').value = ''; $('riErr').textContent = ''; $('riov').classList.remove('hide'); $('ri_cust').focus(); };
+$('riGo').onclick = async () => { if (!$('riForm').reportValidity()) return; $('riov').classList.add('hide'); await rvInvite({ customer: $('ri_cust').value.trim(), phone: $('ri_phone').value.trim(), car_id: $('ri_car').value || null }); };
+$('jRv').onclick = () => { const b = jdEdit; if (!b) return; $('jov').classList.add('hide'); rvInvite({ customer: b.customer || b.label, phone: b.phone, car_id: b.car_id, source_kind: 'jadual', source_id: b.id }); };
+$('rvList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const k = Object.keys(b.dataset)[0], r = revs.find(x => x.id === b.dataset[k]); if (!r) return;
+  if (k === 'rved') openReview(r);
+  if (k === 'rvwa') window.open(`https://wa.me/${waIntl(r.phone)}?text=${encodeURIComponent(rvInviteText(r))}`, '_blank', 'noopener');
+  if (k === 'rvcp') navigator.clipboard.writeText(rvUrl(r)).then(() => toast('Pautan disalin'));
+  if (k === 'rvx') confirmDel('Padam jemputan ini?', async () => { await del('reviews', r.id); loadReviews(); return 'Dipadam'; });
+});
+function rvStarsIn(){ $('rvStarIn').innerHTML = [1,2,3,4,5].map(n => `<button type="button" role="radio" aria-checked="${n === rvRate}" aria-label="${n} bintang" data-n="${n}" class="${n <= rvRate ? 'on' : ''}">★</button>`).join(''); }
+$('rvStarIn').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { rvRate = +b.dataset.n; rvStarsIn(); } });
+function rvPhotosUi(){
+  $('rvPhotos').innerHTML = rvPhotos.map((p, i) => `<div class="rv-thumb"><img src="${esc(p)}" alt="Gambar ${i + 1}"><button type="button" data-rm="${i}" aria-label="Buang">✕</button></div>`).join('');
+}
+$('rvPhotos').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { rvPhotos.splice(+b.dataset.rm, 1); rvPhotosUi(); } });
+async function rvPublishBlob(blob){
+  const id = rvEdit?.id || 'baru', path = `reviews/${id}/${Date.now()}.jpg`;
+  const up = await sb.storage.from('site-assets').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (up.error) throw up.error;
+  return sb.storage.from('site-assets').getPublicUrl(path).data.publicUrl;
+}
+async function rvBlurAndAdd(src){
+  if (rvPhotos.length >= 4) return toast('Maksimum 4 gambar');
+  try { const bl = await blurPhoto(src); if (!bl) return; $('rvErr').textContent = 'Memuat naik…'; rvPhotos.push(await rvPublishBlob(bl)); rvPhotosUi(); $('rvErr').textContent = ''; }
+  catch (err) { $('rvErr').textContent = 'Gagal: ' + (err.message || err); }
+}
+$('rv_file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) rvBlurAndAdd(f); });
+async function rvUploadsUi(r){
+  const U = r?.uploads || []; if (!U.length) { $('rvUploads').innerHTML = ''; return; }
+  const { data } = await sb.storage.from('review-uploads').createSignedUrls(U, 900);
+  $('rvUploads').innerHTML = `<p class="small">📥 Gambar daripada pelanggan (belum diterbitkan) — tekan untuk kaburkan muka &amp; guna:</p><div class="rv-ph">${(data || []).map((x, i) => x.signedUrl ? `<button type="button" class="rv-thumb rv-pend" data-up="${i}"><img src="${esc(x.signedUrl)}" alt="Gambar pelanggan ${i + 1}"><span>🙈 Kabur & guna</span></button>` : '').join('')}</div>`;
+  $('rvUploads').dataset.urls = JSON.stringify((data || []).map(x => x.signedUrl));
+}
+$('rvUploads').addEventListener('click', async e => {
+  const b = e.target.closest('[data-up]'); if (!b) return;
+  const u = JSON.parse($('rvUploads').dataset.urls || '[]')[+b.dataset.up]; if (!u) return;
+  try { const blob = await (await fetch(u)).blob(); await rvBlurAndAdd(blob); b.classList.add('used'); } catch (err) { toast('Gambar tidak dapat dibuka'); }
+});
+function openReview(r){
+  rvEdit = r || null; rvPhotos = [...(r?.photos || [])]; rvRate = r?.rating || 5;
+  $('rvTitle').textContent = r ? `Ulasan · ${r.display_name || r.customer || 'Pelanggan'}` : 'Tambah ulasan (dimasukkan staf)';
+  $('rv_car').innerHTML = carOpts(); $('rv_car').value = r?.car_id || '';
+  $('rv_cust').value = r?.customer || ''; $('rv_disp').value = r?.display_name || (r?.customer ? rvShort(r.customer) : '');
+  const fromCust = r?.source === 'pelanggan' && r?.body;
+  $('rvOrigF').classList.toggle('hide', !fromCust); $('rvOrig').textContent = r?.body || '';
+  $('rv_body').value = r?.body_clean || r?.body || ''; $('rvBodyL').textContent = fromCust ? 'Ulasan dipaparkan (boleh kemas ejaan — kekalkan maksud)' : 'Kata-kata pelanggan (salin dari WhatsApp / FB)';
+  $('rv_title').value = r?.title || ''; $('rv_consent').checked = !!r?.consent; $('rv_feat').checked = !!r?.featured; $('rv_ver').checked = r ? !!r.verified : false;
+  $('rvDel').classList.toggle('hide', !r); $('rvReject').classList.toggle('hide', !r || r.status === 'tolak'); $('rvPoster').classList.toggle('hide', !r);
+  $('rvApprove').textContent = r?.status === 'lulus' ? 'Simpan & kekal terbit' : '✓ Lulus & terbit';
+  $('rvErr').textContent = ''; rvStarsIn(); rvPhotosUi(); $('rvUploads').innerHTML = ''; rvUploadsUi(r);
+  $('rvov').classList.remove('hide');
+}
+$('rvNew').onclick = () => openReview(null);
+async function rvSave(status){
+  const body = $('rv_body').value.trim(), consent = $('rv_consent').checked;
+  if (status === 'lulus') {
+    if (!body && !rvPhotos.length) return $('rvErr').textContent = 'Isi ulasan atau tambah gambar sebelum terbit.';
+    if (!consent) return $('rvErr').textContent = 'Perlu kebenaran pelanggan sebelum diterbitkan.';
+  }
+  const car = $('rv_car').value || null, o = { customer: $('rv_cust').value.trim() || null, display_name: $('rv_disp').value.trim() || null, car_id: car, car_label: car ? carLbl(carById(car)) : (rvEdit?.car_label || null),
+    rating: rvRate, title: $('rv_title').value.trim() || null, photos: rvPhotos, consent, featured: $('rv_feat').checked, verified: $('rv_ver').checked };
+  if (!rvEdit || rvEdit.source === 'staf') o.body = body || null; else o.body_clean = body && body !== rvEdit.body ? body : null;
+  if (status) o.status = status; if (status === 'lulus' && rvEdit?.status !== 'lulus') o.approved_at = new Date().toISOString();
+  const r = rvEdit ? await sb.from('reviews').update(o).eq('id', rvEdit.id).select().single() : await sb.from('reviews').insert({ ...o, source: 'staf', status: status || 'menunggu', submitted_at: new Date().toISOString() }).select().single();
+  if (r.error) return $('rvErr').textContent = 'Gagal: ' + r.error.message;
+  // gambar asal pelanggan dibuang selepas disemak (privasi)
+  if ((status === 'lulus' || status === 'tolak') && rvEdit?.uploads?.length) { await sb.storage.from('review-uploads').remove(rvEdit.uploads); await sb.from('reviews').update({ uploads: [] }).eq('id', rvEdit.id); }
+  $('rvov').classList.add('hide'); toast(status === 'lulus' ? 'Ulasan diterbitkan ✓' : status === 'tolak' ? 'Ulasan ditolak' : 'Disimpan'); loadReviews();
+}
+$('rvSave').onclick = () => rvSave(null);
+$('rvApprove').onclick = () => rvSave('lulus');
+$('rvReject').onclick = () => rvSave('tolak');
+$('rvDel').onclick = () => { const r = rvEdit; if (r) confirmDel('Padam ulasan ini?', async () => { if (r.uploads?.length) await sb.storage.from('review-uploads').remove(r.uploads); await del('reviews', r.id); $('rvov').classList.add('hide'); loadReviews(); return 'Dipadam'; }); };
+// AI: kemas ejaan sahaja / cadang tajuk daripada kata-kata pelanggan
+async function aiText(prompt){
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+  try { const r = await fetch('https://text.pollinations.ai/openai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: prompt }] }) });
+    if (!r.ok) throw 0; const j = await r.json(); return (j?.choices?.[0]?.message?.content || '').trim(); }
+  catch (e) { return ''; } finally { clearTimeout(tm); }
+}
+const tidy = t => String(t).replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').replace(/([,.!?])(?=[^\s\d.,!?])/g, '$1 ').replace(/\bdpt\b/gi, 'dapat').replace(/\bjgk\b/gi, 'juga').replace(/\bsgt\b/gi, 'sangat').replace(/\bbg\b/gi, 'bagi').replace(/\bklu\b/gi, 'kalau').replace(/\bmmg\b/gi, 'memang').replace(/([.!?])\s*([a-z])/g, (m, p, c) => p + ' ' + c.toUpperCase()).replace(/^./, c => c.toUpperCase()).replace(/\bx\b/gi, 'tak').replace(/\bdgn\b/gi, 'dengan').replace(/\byg\b/gi, 'yang').replace(/\bsy\b/gi, 'saya').replace(/\btq\b/gi, 'terima kasih').trim();
+$('rvAiFix').onclick = async () => {
+  const src = ($('rvOrig').textContent || $('rv_body').value).trim(); if (!src) return toast('Tiada ulasan untuk dikemas');
+  const b = $('rvAiFix'); b.disabled = true; b.textContent = '✨ Sedang kemas…';
+  const out = await aiText(`Betulkan ejaan, tanda baca dan singkatan dalam ulasan pelanggan ini. KEKALKAN maksud, nada dan bahasa asal (jangan terjemah, jangan tambah pujian, jangan tambah fakta baru, jangan pendekkan). Balas teks yang dibetulkan sahaja:\n\n${src}`);
+  $('rv_body').value = out && out.length < src.length * 1.6 + 40 ? out.replace(/^["']|["']$/g, '') : tidy(src);
+  b.disabled = false; b.textContent = '✨ Kemas ejaan (AI)'; toast(out ? 'Ejaan dikemas — semak sebelum terbit' : 'Dikemas (asas) — semak sebelum terbit');
+};
+$('rvAiTitle').onclick = async () => {
+  const src = $('rv_body').value.trim(); if (!src) return toast('Isi ulasan dahulu');
+  const b = $('rvAiTitle'); b.disabled = true; b.textContent = '✨ Sedang fikir…';
+  const out = await aiText(`Petik SATU frasa pendek (maksimum 8 patah perkataan) daripada ulasan pelanggan ini untuk dijadikan tajuk testimoni. Guna perkataan pelanggan sendiri, jangan reka pujian baru. Balas frasa itu sahaja tanpa tanda petik:\n\n${src}`);
+  const fb = src.split(/[.!?,\n]/).map(x => x.trim()).filter(x => x.split(/\s+/).length >= 2)[0]?.split(/\s+/).slice(0, 8).join(' ') || '';
+  $('rv_title').value = (out && out.length <= 80 ? out : fb).replace(/^["'“]|["'”.]$/g, '') + (/[!?]$/.test(out || fb) ? '' : '!');
+  b.disabled = false; b.textContent = '✨ Cadang tajuk (AI)';
+};
+// Poster testimoni 1080×1350 untuk Status / FB / IG
+async function rvPosterMake(){
+  const r = rvEdit; const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const img = u => new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#15181e'); g.addColorStop(1, '#2a0f16'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const ph = rvPhotos[0] ? await img(rvPhotos[0]) : null; let y = 60;
+  if (ph) { const ph_h = 640, k = Math.max(W / ph.width, ph_h / ph.height), sw = W / k, sh = ph_h / k; x.drawImage(ph, (ph.width - sw) / 2, (ph.height - sh) / 2, sw, sh, 0, 0, W, ph_h);
+    const f = x.createLinearGradient(0, ph_h - 200, 0, ph_h); f.addColorStop(0, 'rgba(21,24,30,0)'); f.addColorStop(1, '#15181e'); x.fillStyle = f; x.fillRect(0, ph_h - 200, W, 200); y = ph_h - 20; }
+  x.fillStyle = '#f2b705'; x.font = '800 64px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('★'.repeat(rvRate) + '☆'.repeat(5 - rvRate), W / 2, y + 40);
+  const wrap = (t, font, max, lh, y0, col) => { x.font = font; x.fillStyle = col; const ws = t.split(/\s+/), L = []; let l = ''; ws.forEach(w => { const tt = l ? l + ' ' + w : w; if (x.measureText(tt).width > max && l) { L.push(l); l = w; } else l = tt; }); if (l) L.push(l); L.slice(0, 7).forEach((s, i) => x.fillText(i === 6 && L.length > 7 ? s + '…' : s, W / 2, y0 + i * lh)); return y0 + Math.min(L.length, 7) * lh; };
+  let yy = y + 120;
+  if ($('rv_title').value.trim()) yy = wrap(`“${$('rv_title').value.trim()}”`, '800 54px system-ui, sans-serif', W - 140, 64, yy, '#ffffff') + 20;
+  const body = $('rv_body').value.trim(); if (body) yy = wrap(body.length > 260 ? body.slice(0, 257) + '…' : body, '500 36px system-ui, sans-serif', W - 160, 50, yy, '#d4d7de');
+  x.font = '700 38px system-ui, sans-serif'; x.fillStyle = '#ffffff'; x.fillText(`— ${$('rv_disp').value.trim() || 'Pelanggan'}${$('rv_ver').checked ? ' ✔' : ''}`, W / 2, Math.min(yy + 70, H - 190));
+  const car = $('rv_car').value ? carLbl(carById($('rv_car').value)).replace(/\s*\(.*\)$/, '') : ''; if (car) { x.font = '500 30px system-ui, sans-serif'; x.fillStyle = '#9aa0ab'; x.fillText(car, W / 2, Math.min(yy + 118, H - 150)); }
+  const lg = await img(LOGO_DEFAULT); x.fillStyle = '#d7263d'; x.fillRect(0, H - 110, W, 110);
+  if (lg) x.drawImage(lg, 40, H - 100, 90, 90);
+  x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '800 38px system-ui, sans-serif'; x.fillText(cfg.brand_title || 'KLANG VALLEY CAR RENTAL', 150, H - 50);
+  x.font = '500 26px system-ui, sans-serif'; x.fillText(cfg.whatsapp ? 'WhatsApp ' + cfg.whatsapp : 'Sewa kereta sekitar Klang Valley', 150, H - 18);
+  return new Promise(res => c.toBlob(res, 'image/jpeg', .9));
+}
+$('rvPoster').onclick = async () => {
+  if (!$('rv_consent').checked) return toast('Perlu kebenaran pelanggan dahulu');
+  const bl = await rvPosterMake(); if (!bl) return toast('Gagal jana poster');
+  const f = new File([bl], 'testimoni-klang-valley-car-rental.jpg', { type: 'image/jpeg' });
+  const text = `⭐ ${$('rv_title').value.trim() || 'Kata pelanggan kami'}\n\nTempah: ${siteBase()}index.html`;
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = f.name; a.click(); toast('Poster dimuat turun');
+};
 
 boot();
 }

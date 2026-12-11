@@ -612,3 +612,20 @@ a.li:hover b{color:var(--brand)}
 #avText{min-height:70px}
 .ks-rc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ks-rc-prev img{max-width:160px;max-height:160px;border-radius:10px;border:1px solid var(--line);margin-top:8px;object-fit:contain}
+/* ulasan */
+.rv-modal{width:min(760px,100%)}
+.rv-st{color:#f2b705;letter-spacing:1px}
+.rv-q{margin-top:4px;font-style:italic}
+.rv-star-in{display:flex;gap:2px}
+.rv-star-in button{border:0;background:none;font-size:30px;line-height:1;color:var(--line);cursor:pointer;padding:2px}
+.rv-star-in button.on{color:#f2b705}
+.rv-orig{margin:0;padding:10px 12px;border-left:4px solid var(--line);background:var(--soft);border-radius:8px;font-style:italic;white-space:pre-wrap}
+.rv-ai{gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.rv-ph{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.rv-ph:empty{display:none}
+.rv-thumb{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line);padding:0;background:var(--soft)}
+.rv-thumb img{width:100%;height:100%;object-fit:cover}
+.rv-thumb button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
+.rv-pend{cursor:pointer}
+.rv-pend span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:700;padding:3px}
+.rv-pend.used{opacity:.45}

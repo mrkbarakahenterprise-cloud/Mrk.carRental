@@ -1309,3 +1309,12 @@ alter table public.cars alter column promo_percent type numeric(8,5);  -- harga 
 
 alter table public.car_expenses add column if not exists receipt text;  -- resit (bucket peribadi 'inspections', folder resit/)
 update storage.buckets set allowed_mime_types = array['image/jpeg','image/png','image/webp','application/pdf'], file_size_limit = 5242880 where id = 'inspections';
+
+-- =====================================================================
+-- Ulasan pelanggan (lihat migrasi customer_reviews & reviews_staff_assets)
+--   reviews: jemputan (token) → pelanggan isi → staf semak, kaburkan muka, lulus
+--   review-uploads (PERIBADI): gambar asal pelanggan, dipadam selepas disemak
+--   site-assets/reviews/: gambar yang sudah dikaburkan (awam)
+--   RPC: review_invite, review_submit (anon), reviews_public (anon, yang lulus sahaja)
+-- =====================================================================
+alter table public.settings add column if not exists google_review_url text;

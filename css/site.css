@@ -402,3 +402,18 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 /* nama jenama panjang (KLANG VALLEY CAR RENTAL) — muat 2 baris di telefon */
 @media(max-width:520px){.brand-txt b{white-space:normal!important;text-overflow:clip!important;font-size:15px;line-height:1.1;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.brand-txt small{margin-top:2px}}
 @media(max-width:360px){.brand-txt b{font-size:13px}}
+/* ulasan pelanggan */
+.rvw-avg{display:grid;text-align:right;line-height:1.2}
+.rvw-avg b{font-size:26px;color:#e0a400}
+.rvw-avg span{font-size:13px;color:var(--mute)}
+.rvw-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,340px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px}
+.rvw-card{margin:0;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.rvw-card img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.rvw-card figcaption{padding:14px 16px 16px;display:grid;gap:8px}
+.rvw-st{color:#f2b705;font-size:18px;letter-spacing:2px}.rvw-st .off{color:var(--line)}
+.rvw-card h3{margin:0;font-size:17px;line-height:1.3}
+.rvw-card p{margin:0;color:var(--mute);font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.rvw-by{display:grid;font-size:13px;gap:2px}.rvw-by span{color:var(--mute)}
+.rvw-ok{color:var(--ok);font-weight:700;font-size:12px}
+.c-rate{display:inline-flex;gap:4px;align-items:center;font-size:13px;font-weight:800;color:#e0a400;margin-top:2px}
+.c-rate span{color:var(--mute);font-weight:500}

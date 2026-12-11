@@ -1,0 +1,28 @@
+/* Borang ulasan pelanggan */
+#rvCard{border-top-color:#f2b705}
+.rv-form{display:grid;gap:14px;text-align:left;margin-top:6px}
+.rv-stars{border:0;padding:0;margin:0;display:flex;flex-direction:row-reverse;justify-content:center;gap:4px}
+.rv-stars legend{width:100%;text-align:center;font-weight:700;margin-bottom:6px;float:left}
+.rv-stars input{position:absolute;opacity:0;pointer-events:none}
+.rv-stars label{font-size:46px;line-height:1;color:var(--line);cursor:pointer;transition:transform .1s;padding:0 2px}
+.rv-stars input:checked ~ label,.rv-stars label:hover,.rv-stars label:hover ~ label{color:#f2b705}
+.rv-stars input:focus-visible + label{outline:2px solid var(--brand);border-radius:6px}
+.rv-stars label:active{transform:scale(1.2)}
+.rv-rate-txt{text-align:center;margin:-6px 0 0;font-weight:700;min-height:22px}
+.rv-f{display:grid;gap:6px}
+.rv-f label,.rv-lbl{font-weight:700;font-size:14px}
+.rv-f textarea,.rv-f input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px}
+.rv-pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rv-pics:empty{display:none}
+.rv-pic{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden}
+.rv-pic img{width:100%;height:100%;object-fit:cover}
+.rv-pic button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.rv-add{justify-self:start;background:var(--soft);color:var(--ink);border:1px solid var(--line);min-height:44px}
+.rv-chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.rv-chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.rv-err{color:var(--brand);font-weight:700;margin:0;min-height:0}
+.rv-go{min-height:52px;width:100%}
+.rv-done{display:grid;gap:10px}
+.rv-done .btn{min-height:50px}
+.rv-home{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
