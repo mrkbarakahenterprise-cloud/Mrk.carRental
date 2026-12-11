@@ -1319,3 +1319,6 @@ update storage.buckets set allowed_mime_types = array['image/jpeg','image/png','
 -- =====================================================================
 alter table public.settings add column if not exists google_review_url text;
 alter table public.settings add column if not exists short_url text;  -- cth https://tinyurl.com/KlangValleyCarRental (dipakai dalam ayat marketing)
+
+-- Kos kereta rakan armada dicaj automatik (trigger expense_owner_flag), rakan nampak kos & resit sendiri
+-- (lihat migrasi expenses_auto_owner: trigger car_expenses_owner, polisi owner_receipts_read, owner_portal_me.expenses)

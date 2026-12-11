@@ -81,7 +81,7 @@ async function load(){
   $('agWho').innerHTML = `<b>${esc(D.owner.name)}</b>Rakan armada`;
   $('owHi').textContent = 'Selamat datang, ' + D.owner.name;
   $('owSub').textContent = `${D.cars.length} kereta · bahagian anda ${+D.owner.share_percent}% daripada hasil sewa${D.owner.bank_name ? ` · bayaran ke ${D.owner.bank_name} ${D.owner.bank_account || ''}` : ''}`;
-  render(); if (typeof odInit === "function") odInit();
+  render(); renderKos(); if (typeof odInit === "function") odInit();
 }
 const imgOk = u => /^https:\/\//i.test(u || '');
 const monthName = m => new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });
@@ -91,20 +91,24 @@ function render(){
   const ms = D.sales.filter(s => (s.start_date || '').startsWith(mo));
   const rev = r2(ms.reduce((a, s) => a + (+s.total || 0), 0)), days = ms.reduce((a, s) => a + (+s.days || 0), 0);
   const dim = new Date(+mo.slice(0, 4), +mo.slice(5, 7), 0).getDate(), util = D.cars.length ? Math.round(days / (D.cars.length * dim) * 100) : 0;
-  $('owMonthTxt').textContent = '· ' + monthName(mo);
+  const ex = (D.expenses || []).filter(e => (e.spent_on || '').startsWith(mo)), kos = r2(ex.reduce((a, e) => a + (+e.amount || 0), 0)), pay = r2(rev * share), net = r2(pay - kos);
+  $('owMonthTxt').textContent = '· ' + monthName(mo); $('owKosTxt').textContent = '· ' + monthName(mo);
   $('owStats').innerHTML = `<div class="ow-stat g"><small>Hasil sewa kereta anda</small><b>${esc(rm(rev))}</b><span>${esc(monthName(mo))}</span></div>
-    <div class="ow-stat y"><small>Bayaran anda (${esc(+D.owner.share_percent)}%)</small><b>${esc(rm(r2(rev * share)))}</b><span>anggaran</span></div>
+    <div class="ow-stat y"><small>Bahagian anda (${esc(+D.owner.share_percent)}%)</small><b>${esc(rm(pay))}</b><span>sebelum tolak kos</span></div>
+    <div class="ow-stat r"><small>Kos kereta</small><b>− ${esc(rm(kos))}</b><span>${ex.length} rekod</span></div>
+    <div class="ow-stat net"><small>Bersih untuk anda</small><b class="${net < 0 ? 'neg' : ''}">${esc(rm(net))}</b><span>bahagian − kos</span></div>
     <div class="ow-stat"><small>Sewaan</small><b>${ms.length}</b><span>${days} hari disewa</span></div>
     <div class="ow-stat"><small>Kadar guna</small><b>${util}%</b><span>hari disewa ÷ hari kereta</span></div>`;
   $('owCars').innerHTML = D.cars.length ? D.cars.map(c => {
     const cs = ms.filter(s => s.car_id === c.id), cr = r2(cs.reduce((a, s) => a + (+s.total || 0), 0)), cd = cs.reduce((a, s) => a + (+s.days || 0), 0);
+    const ck = r2(ex.filter(e => e.car_id === c.id).reduce((a, e) => a + (+e.amount || 0), 0)), cn = r2(cr * share - ck);
     const busy = D.busy.filter(b => b.car_id === c.id), now = busy.find(b => b.start_date <= td && b.end_date > td), next = busy.filter(b => b.start_date > td).slice(0, 3);
     const exp = [['road_tax_expiry', 'Cukai jalan'], ['insurance_expiry', 'Insurans']].map(([k, l]) => c[k] && c[k] <= addDays(td, 30) ? `<span class="ow-warn">${l} tamat ${esc(fmtD(c[k]))}</span>` : '').join('');
     return `<article class="ow-car">
       <div class="ow-ph">${imgOk(c.image_url) ? `<img src="${esc(c.image_url)}" alt="" loading="lazy">` : carSvg(c.category, c.color)}<span class="st ${now ? 'no' : 'ok'}">${now ? `● Disewa hingga ${esc(fmtD(addDays(now.end_date, -1)))}` : '● Tersedia hari ini'}</span></div>
       <div class="ow-bd">
         <h3>${esc(c.brand)} ${esc(c.name)}</h3><div class="sub">${esc(c.plate)} · ${esc(rm(c.price))}/hari</div>
-        <div class="ow-nums"><div><small>Sewaan</small><b>${cs.length}</b></div><div><small>Hari</small><b>${cd}</b></div><div><small>Hasil</small><b>${esc(rm(cr))}</b></div><div><small>Bayaran anda</small><b class="pay">${esc(rm(r2(cr * share)))}</b></div></div>
+        <div class="ow-nums"><div><small>Sewaan</small><b>${cs.length}</b></div><div><small>Hari</small><b>${cd}</b></div><div><small>Hasil</small><b>${esc(rm(cr))}</b></div><div><small>Bahagian anda</small><b class="pay">${esc(rm(r2(cr * share)))}</b></div><div><small>Kos</small><b class="kos">${ck ? '− ' + esc(rm(ck)) : '—'}</b></div><div><small>Bersih</small><b class="${cn < 0 ? 'neg' : 'pay'}">${esc(rm(cn))}</b></div></div>
         ${next.length ? `<div class="ow-next"><small>Tempahan akan datang</small>${next.map(b => `<span>${esc(fmtD(b.start_date))} – ${esc(fmtD(addDays(b.end_date, -1)))}</span>`).join('')}</div>` : '<div class="ow-next"><small>Tiada tempahan akan datang lagi</small></div>'}
         ${exp}
       </div></article>`; }).join('') : '<p class="empty">Belum ada kereta didaftarkan di bawah nama anda.</p>';
@@ -118,5 +122,24 @@ function render(){
       return `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(c ? `${c.name} (${c.plate})` : '—')}</td><td class="num">${esc(s.days)}</td><td class="num">${esc(rm(s.total))}</td><td class="num"><b>${esc(rm(r2(s.total * share)))}</b></td></tr>`; }).join('')}</tbody></table>`
     : `<p class="empty">Tiada sewaan direkod untuk ${esc(monthName(mo))}.</p>`;
 }
-$('owMonth').addEventListener('input', render);
+const KOS_CAT = { servis:'🔧 Servis', tayar:'🛞 Tayar', baiki:'🛠️ Baiki', cuci:'🧽 Cuci', minyak:'⛽ Minyak', insurans:'🛡️ Insurans', cukai:'📄 Cukai jalan', saman:'🚓 Saman', lain:'📌 Lain-lain' };
+function renderKos(){
+  if (!D) return;
+  const mo = $('owMonth').value || today().slice(0, 7), ex = (D.expenses || []).filter(e => (e.spent_on || '').startsWith(mo)), carOf = id => D.cars.find(c => c.id === id);
+  if (!ex.length) { $('owKos').innerHTML = `<p class="empty">Tiada kos direkod untuk ${esc(monthName(mo))}.</p>`; return; }
+  const byCat = Object.entries(ex.reduce((m, e) => (m[e.category] = (m[e.category] || 0) + (+e.amount || 0), m), {})).sort((a, b) => b[1] - a[1]);
+  const tot = r2(ex.reduce((a, e) => a + (+e.amount || 0), 0));
+  $('owKos').innerHTML = `<div class="ow-kcat">${byCat.map(([k, v]) => `<span>${esc(KOS_CAT[k] || k)} <b>${esc(rm(r2(v)))}</b></span>`).join('')}</div>
+    <table class="ow-tbl"><thead><tr><th>Tarikh</th><th>Kereta</th><th>Perkara</th><th class="num">Jumlah</th></tr></thead><tbody>${ex.map((e, i) => { const c = carOf(e.car_id);
+      return `<tr><td>${esc(fmtD(e.spent_on))}</td><td>${esc(c ? `${c.name} (${c.plate})` : '—')}</td><td>${esc(KOS_CAT[e.category] || e.category)}${e.note ? `<div class="small">${esc(e.note)}</div>` : ''}${e.receipt ? ` <button type="button" class="ow-rc" data-rc="${i}">🧾 Resit</button>` : ''}</td><td class="num">${esc(rm(e.amount))}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><th colspan="3">Jumlah kos</th><th class="num">${esc(rm(tot))}</th></tr></tfoot></table>`;
+  $('owKos').dataset.mo = mo;
+}
+$('owKos').addEventListener('click', async e => {
+  const b = e.target.closest('[data-rc]'); if (!b) return;
+  const mo = $('owKos').dataset.mo, ex = (D.expenses || []).filter(x => (x.spent_on || '').startsWith(mo)), r = ex[+b.dataset.rc]; if (!r?.receipt) return;
+  const w = window.open('', '_blank'); const { data } = await sbO.storage.from('inspections').createSignedUrl(r.receipt, 600);
+  if (data?.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { w?.close(); toast('Resit tidak dapat dibuka'); }
+});
+$('owMonth').addEventListener('input', () => { render(); renderKos(); });
 start();

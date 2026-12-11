@@ -80,3 +80,17 @@
 .dc-tot{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;text-align:right}
 .dc-tot b{font-size:18px}
 @media(max-width:600px){.fgrid{grid-template-columns:1fr}.dc-row{grid-template-columns:1fr 52px 80px 26px}.dc-lt,.dc-rh span:nth-child(4){display:none}}
+/* kos kereta rakan */
+.ow-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ow-stat.r b{color:var(--brand)}
+.ow-stat.net{border:2px solid var(--ok)}
+.ow-stat.net b{color:var(--ok)}
+.ow-stat .neg,.ow-nums .neg{color:var(--brand)!important}
+.ow-nums{grid-template-columns:repeat(3,1fr)!important}
+.ow-nums .kos{color:var(--brand)}
+.ow-kcat{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ow-kcat span{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:13px}
+.ow-rc{border:0;background:none;color:var(--brand);font-weight:700;cursor:pointer;padding:0;font:inherit;font-size:13px}
+.ow-tbl tfoot th{text-align:left;border-top:2px solid var(--line);padding-top:8px}
+.ow-tbl tfoot .num{text-align:right}
+@media(max-width:760px){.ow-stats{grid-template-columns:1fr 1fr}}

@@ -2239,12 +2239,17 @@ function renderKos(){
   const tr = r2(M.reduce((a, x) => a + x.rev, 0)), tc = r2(M.reduce((a, x) => a + x.cost, 0));
   $('ksStats').innerHTML = `<div class="stat g"><b>${esc(rm(tr))}</b>Hasil sewa</div><div class="stat r"><b>${esc(rm(tc))}</b>Kos</div><div class="stat"><b>${esc(rm(r2(tr - tc)))}</b>Untung bersih</div><div class="stat y"><b>${M.length ? Math.round(M.reduce((a, x) => a + x.util, 0) / M.length) : 0}%</b>Purata penggunaan</div>`;
   $('ksCars').innerHTML = M.sort((a, b) => b.net - a.net).map(x => `<tr><td data-l="Kereta">${esc(carLbl(x.c))}</td><td class="num" data-l="Hasil">${esc(rm(x.rev))}</td><td class="num" data-l="Kos">${esc(rm(x.cost))}</td><td class="num" data-l="Untung"><b class="${x.net < 0 ? 'neg' : ''}">${esc(rm(x.net))}</b></td><td class="num" data-l="Hari">${x.days} <span class="small">(${x.util}%)</span></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Tiada kereta.</td></tr>';
-  $('ksList').innerHTML = E.length ? E.map(x => li(`${esc(KS_CAT[x.category] || x.category)} · ${esc(rm(x.amount))}`, `${esc(carLbl(carById(x.car_id)) || '—')} · ${esc(fmtD(x.spent_on))}${x.note ? ' · ' + esc(x.note) : ''}${x.charge_owner ? ' · <span class="pill">caj pemilik</span>' : ''}`, `${x.receipt ? `<button class="linkbtn" data-ksrc="${esc(x.id)}">🧾 Resit</button> ` : ''}<button class="linkbtn" data-ksed="${esc(x.id)}">Sunting</button>`)).join('') : none('Tiada kos direkod bulan ini.');
+  $('ksList').innerHTML = E.length ? E.map(x => li(`${esc(KS_CAT[x.category] || x.category)} · ${esc(rm(x.amount))}`, `${esc(carLbl(carById(x.car_id)) || '—')} · ${esc(fmtD(x.spent_on))}${x.note ? ' · ' + esc(x.note) : ''}${expOwner(x.car_id) ? ` · <span class="pill p-agent">🏢 caj ${esc(expOwner(x.car_id))}</span>` : ''}`, `${x.receipt ? `<button class="linkbtn" data-ksrc="${esc(x.id)}">🧾 Resit</button> ` : ''}<button class="linkbtn" data-ksed="${esc(x.id)}">Sunting</button>`)).join('') : none('Tiada kos direkod bulan ini.');
 }
+// siapa tanggung kos: kereta rakan → automatik dicaj kepada rakan; kereta syarikat → syarikat
+const expOwner = carId => { const c = carById(carId), w = c?.owner_id && owners.find(o => o.id === c.owner_id); return w ? (w.co_name || w.name) : null; };
+function ksWhoUpd(){ const car = $('ks_car').value, w = car && expOwner(car);
+  $('ksWho').innerHTML = !car ? '' : w ? `🏢 <b>Dicaj kepada rakan armada: ${esc(w)}</b> — ditolak automatik dalam penyata bulanan &amp; dipaparkan di portal rakan.` : '🏠 Kereta syarikat — kos ditanggung syarikat.'; }
+$('ks_car').addEventListener('change', ksWhoUpd);
 function openExp(x){
   ksEdit = x || null; $('ks_car').innerHTML = carOpts();
   $('ks_car').value = x?.car_id || ''; $('ks_date').value = x?.spent_on || today(); $('ks_cat').value = x?.category || 'servis';
-  $('ks_amt').value = x?.amount ?? ''; $('ks_note').value = x?.note || ''; $('ks_owner').checked = !!x?.charge_owner;
+  $('ks_amt').value = x?.amount ?? ''; $('ks_note').value = x?.note || ''; ksWhoUpd();
   ksRc = x?.receipt ? { path: x.receipt } : null; rcUi();
   $('ksDel').classList.toggle('hide', !x); $('ksErr').textContent = ''; $('ksov').classList.remove('hide');
 }
@@ -2269,7 +2274,7 @@ $('ksRcView').onclick = () => rcOpen(ksRc?.path);
 $('ksRcDel').onclick = () => { ksRc = ksRc?.path ? { path: ksRc.path, remove: true } : null; if (ksRc?.remove) { $('ksRcTxt').textContent = 'Resit akan dibuang bila tekan Simpan'; $('ksRcView').classList.add('hide'); $('ksRcDel').classList.add('hide'); $('ksRcPrev').innerHTML = ''; } else rcUi(); };
 $('ksSave').onclick = async () => {
   if (!$('ksForm').reportValidity()) return;
-  const o = { car_id: $('ks_car').value, spent_on: $('ks_date').value, category: $('ks_cat').value, amount: +$('ks_amt').value, note: $('ks_note').value.trim() || null, charge_owner: $('ks_owner').checked };
+  const o = { car_id: $('ks_car').value, spent_on: $('ks_date').value, category: $('ks_cat').value, amount: +$('ks_amt').value, note: $('ks_note').value.trim() || null };
   $('ksSave').disabled = true;
   try {
     if (ksRc?.blob) { const ext = ksRc.blob.type === 'application/pdf' ? 'pdf' : 'jpg', path = `resit/${o.car_id}/${o.spent_on}-${Date.now()}.${ext}`;
@@ -2294,7 +2299,7 @@ window.addEventListener('afterprint', () => document.body.classList.remove('prin
 /* ---------- Penyata bulanan rakan armada ---------- */
 function ownerStatement(w, mo){
   const share = +w.share_percent || 0, cs = cars.filter(c => c.owner_id === w.id).sort(byName);
-  const ms = sales.filter(s => (s.start_date || '').startsWith(mo)), E = exps.filter(x => x.charge_owner && (x.spent_on || '').startsWith(mo));
+  const ms = sales.filter(s => (s.start_date || '').startsWith(mo)), E = exps.filter(x => (x.spent_on || '').startsWith(mo));
   let tRev = 0, tShare = 0, tExp = 0;
   const rows = cs.map(c => { const L = ms.filter(s => s.car_id === c.id), rv = r2(L.reduce((a, s) => a + (+s.total || 0), 0)), sh = r2(rv * share / 100), ex = r2(E.filter(x => x.car_id === c.id).reduce((a, x) => a + (+x.amount || 0), 0));
     tRev += rv; tShare += sh; tExp += ex;
