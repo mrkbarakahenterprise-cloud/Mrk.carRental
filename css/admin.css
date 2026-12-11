@@ -644,3 +644,4 @@ a.li:hover b{color:var(--brand)}
 .more-sheet a.more-hero.more-run{background:linear-gradient(135deg,#1f6feb,#123d84)}
 .more-run small{color:#d3e3ff!important}
 .more-run .nbadge{color:#1f6feb!important}
+.rj-type{line-height:1.15;text-align:center;max-width:100%}

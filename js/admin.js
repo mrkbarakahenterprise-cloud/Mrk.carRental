@@ -1026,7 +1026,7 @@ $('pkBody').addEventListener('change', async e => {
 
 /* ---------- Tugasan runner (hantar / ambil kereta) ---------- */
 let rDay = 1, rMarks = new Map();
-const RTYPE = { hantar:['HANTAR','Hantar kereta ke pelanggan','r-out'], serah:['SERAH','Pelanggan ambil di cawangan','r-out'], ambil:['AMBIL BALIK','Ambil kereta di lokasi pelanggan','r-in'], terima:['TERIMA','Pelanggan pulangkan di cawangan','r-in'], keluar:['KELUAR','Kereta keluar (jadual)','r-out'], pulang:['PULANG','Kereta pulang (jadual)','r-in'] };
+const RTYPE = { hantar:['DELIVERY','Delivery — hantar kereta ke pelanggan','r-out'], serah:['SELF PICKUP','Self pickup — pelanggan ambil di cawangan','r-out'], ambil:['COLLECT','Collect — ambil kereta di lokasi pelanggan','r-in'], terima:['RETURN','Return — pelanggan pulangkan di cawangan','r-in'], keluar:['KELUAR','Kereta keluar (jadual)','r-out'], pulang:['PULANG','Kereta pulang (jadual)','r-in'] };
 const rDate = () => $('rDate').value || addDays(today(), rDay);
 async function loadRunnerMarks(){
   const { data, error } = await sb.from('runner_jobs').select('*').gte('job_date', addDays(today(), -1));
