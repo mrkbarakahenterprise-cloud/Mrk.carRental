@@ -418,3 +418,19 @@ button.btn{font:inherit;font-weight:700;cursor:pointer}
 .c-rate{display:inline-flex;gap:4px;align-items:center;font-size:13px;font-weight:800;color:#e0a400;margin-top:2px}
 .c-rate span{color:var(--mute);font-weight:500}
 .st.soon{color:#b86e00}
+/* paparan gambar penuh */
+.car .ph .pic img,.bk-ph .pic img{cursor:zoom-in}
+.lbx{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:flex;flex-direction:column}
+.lbx.hide{display:none}
+html.lbx-on,html.lbx-on body{overflow:hidden}
+.lbx-top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;color:#fff;font-weight:700}
+.lbx-x{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+.lbx-strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lbx-strip::-webkit-scrollbar{display:none}
+.lbx-pic{flex:0 0 100%;margin:0;display:grid;place-items:center;scroll-snap-align:center;padding:8px}
+.lbx-pic img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom;user-select:none}
+.lbx-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:34px;cursor:pointer;display:none}
+.lbx-nav.prev{left:10px}.lbx-nav.next{right:10px}
+@media(hover:hover){.lbx.multi .lbx-nav{display:block}}
+.lbx-hint{text-align:center;color:rgba(255,255,255,.6);font-size:12px;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
+.plans .per{font-size:10px;color:var(--mute)}

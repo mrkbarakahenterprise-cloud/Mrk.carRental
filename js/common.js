@@ -88,10 +88,13 @@ function quote(c, days, date, tiers){
   return q;
 }
 // ringkasan pakej untuk kad kereta
-function planSummary(c){
+function planSummary(c, tiers){
   const d = +c.price, out = [];
-  if (+c.price_week > 0) out.push({ k:'Mingguan', price: +c.price_week, per:'7 hari', pct: d ? Math.round((1 - c.price_week / (d * 7)) * 100) : 0 });
-  if (+c.price_month > 0) out.push({ k:'Bulanan', price: +c.price_month, per:'30 hari', pct: d ? Math.round((1 - c.price_month / (d * 30)) * 100) : 0 });
+  // harga sebenar yang dicaj untuk 7 / 30 hari (pakej khas atau diskaun sewa panjang), tanpa promosi bertarikh
+  [[7, 'Mingguan', '7 hari', +c.price_week], [30, 'Bulanan', '30 hari', +c.price_month]].forEach(([n, k, per, fixed]) => {
+    const q = d ? quote({ ...c, promo_percent: 0 }, n, null, tiers || []) : null, price = q ? q.total : fixed;
+    if (price > 0 && (fixed > 0 || (tiers || []).length)) out.push({ k, price, per, pct: d ? Math.round((1 - price / (d * n)) * 100) : 0 });
+  });
   return out;
 }
 
@@ -281,3 +284,34 @@ function rentSpan(st, tS, en, tE, set){
   return { days:full, xh: Math.ceil(rem - 1e-6), hrs, bad:false };
 }
 const hourRate = (c, set) => +(c?.hour_rate ?? set?.hour_rate_default ?? 25) || 0;
+
+/* ---------- Paparan gambar penuh (tekan gambar kereta) ---------- */
+(function(){
+  if (!document.querySelector('link[href*="site.css"]')) return;   // laman awam / ejen sahaja
+  let ov = null, strip = null, cnt = null, n = 0;
+  function build(){
+    ov = document.createElement('div'); ov.className = 'lbx hide'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Gambar kereta');
+    ov.innerHTML = '<div class="lbx-top"><span class="lbx-cnt"></span><button type="button" class="lbx-x" aria-label="Tutup">✕</button></div><div class="lbx-strip"></div>'
+      + '<button type="button" class="lbx-nav prev" aria-label="Gambar sebelum">‹</button><button type="button" class="lbx-nav next" aria-label="Gambar seterusnya">›</button><div class="lbx-hint">Leret untuk gambar lain · cubit untuk besarkan</div>';
+    document.body.append(ov); strip = ov.querySelector('.lbx-strip'); cnt = ov.querySelector('.lbx-cnt');
+    const go = d => strip.scrollTo({ left: (Math.round(strip.scrollLeft / strip.clientWidth) + d) * strip.clientWidth, behavior: 'smooth' });
+    ov.querySelector('.lbx-x').onclick = close; ov.querySelector('.prev').onclick = () => go(-1); ov.querySelector('.next').onclick = () => go(1);
+    strip.addEventListener('scroll', () => { cnt.textContent = n > 1 ? `${Math.round(strip.scrollLeft / strip.clientWidth) + 1} / ${n}` : ''; }, { passive: true });
+    strip.addEventListener('click', e => { if (!e.target.closest('img')) close(); });
+    document.addEventListener('keydown', e => { if (ov.classList.contains('hide')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  }
+  function close(){ ov.classList.add('hide'); document.documentElement.classList.remove('lbx-on'); strip.innerHTML = ''; }
+  function open(srcs, i, title){
+    if (!ov) build(); n = srcs.length;
+    strip.innerHTML = srcs.map((s, k) => `<figure class="lbx-pic"><img src="${esc(s)}" alt="${esc(title + (n > 1 ? ' — gambar ' + (k + 1) : ''))}"></figure>`).join('');
+    ov.classList.toggle('multi', n > 1); ov.classList.remove('hide'); document.documentElement.classList.add('lbx-on');
+    requestAnimationFrame(() => { strip.scrollLeft = i * strip.clientWidth; cnt.textContent = n > 1 ? `${i + 1} / ${n}` : ''; });
+    ov.querySelector('.lbx-x').focus();
+  }
+  document.addEventListener('click', e => {
+    const img = e.target.closest('.car .ph .pic img, .bk-ph .pic img'); if (!img) return;
+    e.preventDefault(); e.stopPropagation();
+    const box = img.closest('.pics') || img.closest('.pic').parentElement, imgs = [...box.querySelectorAll('.pic img')];
+    open(imgs.map(x => x.currentSrc || x.src), Math.max(0, imgs.indexOf(img)), img.alt.replace(/ — gambar \d+$/, ''));
+  }, true);
+})();
