@@ -1248,6 +1248,37 @@ function jPlaceUpd(){
 }
 ['j_omode','j_imode'].forEach(i => $(i).addEventListener('change', jPlaceUpd));
 const baseList = () => [...new Set([cfg.base_name, ...cars.map(c => c.location)].filter(Boolean))].sort();
+/* ---- Pilihan pantas lokasi: base (ikut lokasi kereta) + alamat lepas pelanggan ---- */
+const tcase = x => String(x).toLowerCase().replace(/\b\w/g, m => m.toUpperCase());
+function basesPretty(){ const m = new Map(); [cfg.base_name, ...cars.map(c => c.location)].filter(x => x && x.trim()).forEach(x => { const k = x.trim().toLowerCase(); if (!m.has(k)) m.set(k, tcase(x.trim())); }); return [...m.values()].sort(); }
+const isBase = x => !!x && basesPretty().some(b => b.toLowerCase() === String(x).trim().toLowerCase());
+function pastAddrs(phone){
+  const k = phKey(phone); if (!k) return [];
+  const L = [];
+  blocks.filter(b => phKey(b.phone) === k).sort((a, b) => b.start_date.localeCompare(a.start_date)).forEach(b => { if (b.out_mode === 'hantar') L.push(b.out_place); if (b.in_mode === 'ambil') L.push(b.in_place); });
+  agrs.filter(a => phKey(a.customer?.phone) === k).forEach(a => L.push(a.pickup?.location, a.ret?.location));
+  bookings.filter(b => phKey(b.phone) === k && b.delivery?.address).forEach(b => L.push(b.delivery.address));
+  const seen = new Set(); return L.filter(x => x && !isBase(x) && !seen.has(x.trim().toLowerCase()) && seen.add(x.trim().toLowerCase())).slice(0, 3);
+}
+function pchipsRender(root = document){
+  root.querySelectorAll('.pchips').forEach(box => {
+    const inp = $(box.dataset.pfor), cur = (inp?.value || '').trim().toLowerCase(), past = pastAddrs($(box.dataset.phone)?.value);
+    box.innerHTML = basesPretty().map(b => `<button type="button" data-pv="${esc(b)}" aria-pressed="${cur === b.toLowerCase()}">🏢 ${esc(b)}</button>`).join('')
+      + past.map(a => `<button type="button" class="pc-past" data-pv="${esc(a)}" aria-pressed="${cur === a.toLowerCase()}" title="${esc(a)}">📍 ${esc(a.length > 34 ? a.slice(0, 32) + '…' : a)}</button>`).join('');
+  });
+}
+document.addEventListener('click', e => { const b = e.target.closest('.pchips [data-pv]'); if (!b) return; const inp = $(b.closest('.pchips').dataset.pfor); if (!inp || inp.disabled) return; inp.value = b.dataset.pv; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); pchipsRender(b.closest('form') || document); });
+['g_phone','j_phone'].forEach(i => $(i)?.addEventListener('input', () => pchipsRender()));
+['g_p_location','g_r_location','j_oplace','j_iplace'].forEach(i => $(i)?.addEventListener('input', () => pchipsRender()));
+/* Jadual: pulangan sama seperti serahan */
+function jSameApply(){
+  const same = $('j_isame').checked; document.querySelectorAll('.j-iside').forEach(x => x.classList.toggle('hide', same));
+  if (same) { $('j_imode').value = $('j_omode').value === 'hantar' ? 'ambil' : 'base'; $('j_iplace').value = $('j_oplace').value; jPlaceUpd(); }
+}
+$('j_isame').addEventListener('change', jSameApply);
+['j_omode','j_oplace'].forEach(i => { $(i).addEventListener('input', jSameApply); $(i).addEventListener('change', jSameApply); });
+$('j_end').addEventListener('change', () => { if (!$('j_etime').value && $('j_stime').value) $('j_etime').value = $('j_stime').value; });
+$('j_stime').addEventListener('change', () => { if (!$('j_etime').value) $('j_etime').value = $('j_stime').value; });
 function openBlock(b, pre = {}){
   jdEdit = b || null;
   $('jTitle').textContent = b ? 'Ubah tempahan' : 'Tambah tempahan';
@@ -1259,7 +1290,8 @@ function openBlock(b, pre = {}){
   $('j_stime').value = b?.start_time || ''; $('j_etime').value = b?.end_time || ''; $('j_customer').value = b?.customer || ''; $('j_phone').value = b?.phone || '';
   $('j_omode').value = b?.out_mode || 'base'; $('j_imode').value = b?.in_mode || 'base';
   $('j_oplace').value = b?.out_place ?? (car?.location || cfg.base_name || ''); $('j_iplace').value = b?.in_place ?? (car?.location || cfg.base_name || '');
-  $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd();
+  $('j_isame').checked = !b || ((b.in_place || '').trim().toLowerCase() === (b.out_place || '').trim().toLowerCase() && (b.out_mode === 'hantar') === (b.in_mode === 'ambil'));
+  $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd(); jSameApply(); pchipsRender($('jov'));
   $('jInfo').textContent = b?.source === 'sheet' ? 'Diimport daripada Google Sheet.' : b?.source === 'whatsapp' ? 'Dicipta daripada mesej WhatsApp.' : '';
   $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
   $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jRv').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
@@ -1770,7 +1802,12 @@ function fillAgreement(a){
   $('g_x1l').value = K.extra1_label || ''; $('g_x1').value = K.extra1 ?? ''; $('g_x2l').value = K.extra2_label || ''; $('g_x2').value = K.extra2 ?? '';
   document.querySelectorAll('#gAcc [data-acc]').forEach(c => c.checked = !!X[c.dataset.acc]?.[c.dataset.io]);
   $('g_remarks').value = a.remarks || ''; $('g_self').checked = !!a.self_fill; gSelfUpd(); gTotalUpd();
+  $('g_r_same').checked = !R.location || (R.location || '').trim().toLowerCase() === (P.location || '').trim().toLowerCase(); gSameApply(); pchipsRender($('gForm'));
 }
+function gSameApply(){ const same = $('g_r_same').checked; $('g_r_locF').classList.toggle('hide', same); if (same) $('g_r_location').value = $('g_p_location').value; }
+$('g_r_same').addEventListener('change', gSameApply);
+$('g_p_location').addEventListener('input', () => { if ($('g_r_same').checked) $('g_r_location').value = $('g_p_location').value; });
+$('g_r_date').addEventListener('change', () => { if (!$('g_r_time').value && $('g_p_time').value) { $('g_r_time').value = $('g_p_time').value; if (gEdit?.status !== 'ditandatangan') gDaysUpd(); } });
 function readAgreement(){
   const C = {}; ['name','ic','phone','licence_no','licence_exp','email','address','city','state','postcode','country'].forEach(k => C[k] = gv('g_' + k));
   C.name = C.name.toUpperCase();
@@ -1780,7 +1817,7 @@ function readAgreement(){
   K.total = agrTotal(K);
   const X = {}; document.querySelectorAll('#gAcc [data-acc]').forEach(c => { X[c.dataset.acc] ||= {}; X[c.dataset.acc][c.dataset.io] = c.checked; });
   return { car_id: $('g_car').value || null, customer: C, vehicle: { model: gv('g_model').toUpperCase(), plate: gv('g_plate').toUpperCase(), group: gv('g_group') },
-    pickup: side('p'), ret: side('r'), calc: K, accessories: X, remarks: gv('g_remarks') || null, self_fill: $('g_self').checked };
+    pickup: side('p'), ret: Object.assign(side('r'), $('g_r_same').checked ? { location: gv('g_p_location') } : {}), calc: K, accessories: X, remarks: gv('g_remarks') || null, self_fill: $('g_self').checked };
 }
 function gSelfUpd(){
   const self = $('g_self').checked, locked = !!gEdit && gEdit.status !== 'draf';
@@ -1800,6 +1837,7 @@ $('g_car').addEventListener('change', () => {
   if (!gv('g_deposit') && c.deposit) $('g_deposit').value = c.deposit;
   if (!gv('g_p_location') && c.location) $('g_p_location').value = c.location;
   if (!gv('g_r_location') && c.location) $('g_r_location').value = c.location;
+  pchipsRender($('gForm'));
   if (gv('g_p_mileage') === '' && c.odometer) $('g_p_mileage').value = c.odometer;
 });
 $('gCalc').onclick = () => {

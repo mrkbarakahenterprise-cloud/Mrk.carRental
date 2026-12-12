@@ -702,3 +702,10 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .gs-f{display:flex;gap:6px;flex-wrap:wrap}
 .gs-f .gs-url{flex:1 1 100%;min-width:0}
 .gs-f .gs-exp{flex:1 1 140px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pchips:empty{display:none}
+.pchips button{font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--soft);color:var(--ink);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchips button[aria-pressed=true]{border-color:var(--brand,#d7263d);background:rgba(215,38,61,.12)}
+.pchips .pc-past{border-style:dashed}
+.same-chk{display:flex;align-items:center;gap:8px;font-weight:700;padding:8px 10px;border-radius:10px;background:var(--soft);cursor:pointer}
+.same-chk input{width:20px!important;height:20px!important;min-height:0!important;margin:0;accent-color:var(--brand,#d7263d)}
