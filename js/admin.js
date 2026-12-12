@@ -143,7 +143,7 @@ async function loadSettings(){
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'KLANG VALLEY CAR RENTAL'; $('cHrRate').value = cfg.hour_rate_default ?? 25; $('cGrace').value = cfg.extend_grace_min ?? 60; $('cDayH').value = cfg.extend_day_hours ?? 10; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
-  $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url);
+  $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url); renderBanners();
   renderTiers(cfg.long_tiers); lockSettings(); loadDocSettings();
 }
 /* ---------- Logo syarikat ---------- */
@@ -157,6 +157,47 @@ function logoBlob(file, max = 512){
     img.src = u;
   });
 }
+/* ---- Banner slaid laman utama ---- */
+const bnL = () => Array.isArray(cfg.hero_banners) ? cfg.hero_banners : [];
+function bnBlob(file, max = 1800){
+  return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('Tidak dapat proses gambar')), 'image/jpeg', 0.85); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Fail bukan gambar yang sah')); }; img.src = u; });
+}
+function renderBanners(){
+  const L = bnL(); $('bnKeep').checked = cfg.hero_keep_default !== false;
+  $('bnList').innerHTML = L.length ? L.map((b, i) => `<div class="bn-item"><img src="${esc(b.url)}" alt="Banner ${i + 1}"><div class="bn-acts">
+    <button type="button" class="btn sm" data-bn="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="Naik">↑</button><button type="button" class="btn sm" data-bn="down" data-i="${i}" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Turun">↓</button>
+    <button type="button" class="btn sm del" data-bn="del" data-i="${i}">Buang</button></div></div>`).join('') : '<p class="small">Belum ada banner tambahan.</p>';
+  document.querySelectorAll('#bnList button, #bnFile, #bnKeep').forEach(x => x.disabled = x.disabled || !isOwner);
+}
+async function saveBanners(L, keep = $('bnKeep').checked){
+  const { error } = await sb.from('settings').update({ hero_banners: L, hero_keep_default: keep }).eq('id', 1);
+  if (error) { $('bnMsg').textContent = 'Gagal: ' + error.message; return false; }
+  cfg.hero_banners = L; cfg.hero_keep_default = keep; renderBanners(); return true;
+}
+$('bnFile').addEventListener('change', async e => {
+  const F = [...e.target.files]; e.target.value = ''; if (!F.length || !isOwner) return;
+  const L = [...bnL()]; if (L.length + F.length > 12) { $('bnMsg').textContent = 'Maksimum 12 banner.'; return; }
+  for (const [i, f] of F.entries()) {
+    $('bnMsg').textContent = `Memuat naik ${i + 1}/${F.length}…`;
+    try { const blob = await bnBlob(f), path = `banners/bn-${Date.now()}-${i}.jpg`;
+      const up = await sb.storage.from('site-assets').upload(path, blob, { contentType:'image/jpeg', cacheControl:'31536000' }); if (up.error) throw up.error;
+      L.push({ url: sb.storage.from('site-assets').getPublicUrl(path).data.publicUrl, path });
+    } catch (err) { $('bnMsg').textContent = 'Gagal: ' + (err.message || err); break; }
+  }
+  if (await saveBanners(L)) { $('bnMsg').textContent = '✅ Banner disimpan. Laman pelanggan dikemas kini serta-merta.'; toast('Banner dikemas kini'); }
+});
+$('bnKeep').addEventListener('change', () => saveBanners(bnL()).then(ok => ok && toast('Disimpan')));
+$('bnList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-bn]'); if (!b || !isOwner) return; const L = [...bnL()], i = +b.dataset.i;
+  if (b.dataset.bn === 'up') [L[i - 1], L[i]] = [L[i], L[i - 1]];
+  if (b.dataset.bn === 'down') [L[i + 1], L[i]] = [L[i], L[i + 1]];
+  if (b.dataset.bn === 'del') { const [x] = L.splice(i, 1); if (x?.path) sb.storage.from('site-assets').remove([x.path]).catch(() => {}); }
+  if (!L.length && !$('bnKeep').checked) $('bnKeep').checked = true;
+  await saveBanners(L);
+});
 async function saveLogo(url){
   const { error } = await sb.from('settings').update({ logo_url: url }).eq('id', 1);
   if (error) throw error;

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612130003">
+<link rel="stylesheet" href="css/admin.css?v=202612130016">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -380,6 +380,12 @@
             <div><div class="row"><label class="btn sm" for="cLogoFile" id="cLogoPick">📷 Tukar logo</label><button type="button" class="btn sm" id="cLogoReset">Guna logo asal</button></div>
               <input type="file" id="cLogoFile" accept="image/png,image/jpeg,image/webp" class="vh">
               <p class="small" id="cLogoMsg">PNG/JPG, sebaiknya segi empat sama (cth 512×512). Dikemas kini terus di semua halaman.</p></div></div></div>
+        <div class="f full"><span class="lbl">Banner slaid laman utama</span>
+          <p class="small">Gambar di bahagian atas laman pelanggan bertukar setiap 5 saat (pelanggan boleh leret). Gambar landskap (cth 1600×900) paling cantik. Maksimum 12.</p>
+          <div class="bn-list" id="bnList"></div>
+          <div class="row"><label class="btn sm" for="bnFile">➕ Tambah banner</label><input type="file" id="bnFile" accept="image/png,image/jpeg,image/webp" multiple class="vh">
+            <label class="chk"><input type="checkbox" id="bnKeep" checked> Kekalkan gambar asal (kereta + KL) sebagai slaid pertama</label></div>
+          <p class="small" id="bnMsg"></p></div>
         <div class="f full deliv"><span class="lbl">Penghantaran ke lokasi pelanggan</span>
           <div class="deliv-grid">
             <div class="f"><label for="cBaseName">Nama lokasi base</label><input id="cBaseName" placeholder="Contoh: Taman Sri Watan, Ampang"></div>
@@ -1026,14 +1032,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612130003"></script>
-<script src="js/common.js?v=202612130003"></script>
+<script src="js/config.js?v=202612130016"></script>
+<script src="js/common.js?v=202612130016"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612130003"></script>
-<script src="js/idscan.js?v=202612130003"></script>
-<script src="js/waparse.js?v=202612130003"></script>
-<script src="js/admin.js?v=202612130003"></script>
-<script src="js/blur.js?v=202612130003"></script>
-<script src="js/staf-app.js?v=202612130003"></script>
+<script src="js/agreement-pdf.js?v=202612130016"></script>
+<script src="js/idscan.js?v=202612130016"></script>
+<script src="js/waparse.js?v=202612130016"></script>
+<script src="js/admin.js?v=202612130016"></script>
+<script src="js/blur.js?v=202612130016"></script>
+<script src="js/staf-app.js?v=202612130016"></script>
 </body>
 </html>

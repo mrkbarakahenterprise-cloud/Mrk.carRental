@@ -746,3 +746,8 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .st-row{grid-template-columns:minmax(0,1fr) auto auto;row-gap:4px}
 .st-row .st-bar{grid-column:1/-1;grid-row:2}
 .st-lab{white-space:normal}
+.bn-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin:8px 0}
+.bn-item{border:1px solid var(--line,#ddd);border-radius:12px;overflow:hidden;background:var(--soft)}
+.bn-item img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.bn-acts{display:flex;gap:6px;padding:6px}
+.bn-acts .del{margin-left:auto}

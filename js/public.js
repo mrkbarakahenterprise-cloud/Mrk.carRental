@@ -47,7 +47,33 @@ function renderOffers(){
   if (promos) items.push(`<span><b>${promos} kereta</b> sedang promosi</span>`);
   $('offers').innerHTML = items.length ? `<div class="offer-bar">${icon('i-tag')}${items.join('<i></i>')}</div>` : '';
 }
+/* ---- Banner slaid di bahagian atas ---- */
+let heroT = null, heroI = 0, heroKey = '';
+function renderHero(){
+  const box = $('heroBg'); if (!box) return;
+  const L = (Array.isArray(cfg.hero_banners) ? cfg.hero_banners : []).filter(b => /^https:\/\//.test(b?.url || ''));
+  const keep = cfg.hero_keep_default !== false || !L.length, key = JSON.stringify([keep, L.map(b => b.url)]);
+  if (key === heroKey) return; heroKey = key;
+  const def = '<picture class="hs"><source srcset="assets/img/hero-kl.webp" type="image/webp"><img src="assets/img/hero-kl.jpg" width="690" height="458" alt="Kereta MPV dan SUV premium dengan latar bangunan Kuala Lumpur waktu senja"></picture>';
+  const slides = (keep ? [def] : []).concat(L.map((b, i) => `<picture class="hs"><img src="${esc(b.url)}" alt="${esc(b.alt || 'Banner ' + (i + 1))}" ${i || keep ? 'loading="lazy"' : 'fetchpriority="high"'}></picture>`));
+  clearInterval(heroT); heroI = 0;
+  box.innerHTML = slides.join('') + (slides.length > 1 ? `<div class="hs-dots" role="tablist" aria-label="Banner">${slides.map((_, i) => `<button type="button" data-hs="${i}" aria-label="Banner ${i + 1}"></button>`).join('')}</div>` : '');
+  heroGo(0);
+  if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) heroT = setInterval(() => { if (!document.hidden) heroGo(heroI + 1); }, 5000);
+}
+function heroGo(i){
+  const S = [...document.querySelectorAll('#heroBg .hs')]; if (!S.length) return;
+  heroI = (i + S.length) % S.length; S.forEach((x, k) => x.classList.toggle('on', k === heroI));
+  document.querySelectorAll('#heroBg [data-hs]').forEach((d, k) => d.setAttribute('aria-current', String(k === heroI)));
+}
+(() => { const box = $('heroBg'); if (!box) return; let x0 = null, y0 = 0;
+  box.addEventListener('click', e => { const d = e.target.closest('[data-hs]'); if (d) { heroGo(+d.dataset.hs); clearInterval(heroT); } });
+  box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { heroGo(heroI + (dx < 0 ? 1 : -1)); clearInterval(heroT); } }, { passive: true });
+})();
 function renderSettings(){
+  renderHero();
   const name = cfg.name || 'Klang Valley Car Rental', wa = waIntl(cfg.whatsapp);
   document.querySelectorAll('.bName').forEach(e => e.textContent = name);
   if (cfg.tagline) $('hTag').textContent = cfg.tagline;

@@ -1348,3 +1348,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- site_analytics (13/12/2026): site_events (tanpa data peribadi; vid rawak di localStorage pelawat), staf baca sahaja.
 -- anon: track_event(jsonb) dengan had 300/hari/pelawat & dedup 30 minit; site_stats_public() untuk paparan kepercayaan;
 -- staf: site_stats_admin(days) — harian, sumber, peranti, jam, kereta, corong.
+
+-- hero_banners (13/12/2026): settings.hero_banners jsonb [{url,path}] (maks 12) + hero_keep_default; dimuat naik oleh pemilik ke site-assets/banners/.
