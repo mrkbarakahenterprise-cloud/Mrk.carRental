@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612122005">
-<link rel="stylesheet" href="css/sign.css?v=202612122005">
+<link rel="stylesheet" href="css/site.css?v=202612122022">
+<link rel="stylesheet" href="css/sign.css?v=202612122022">
 </head>
 <body>
 <header class="hdr"><div class="wrap">
@@ -45,14 +45,24 @@
     <section class="sg-card sg-self hide" id="sgSelf">
       <div class="sg-step">Langkah 1 daripada 2</div>
       <h2>Maklumat &amp; dokumen anda</h2>
-      <p class="small">Ambil gambar IC / pasport dan lesen memandu anda. Sistem akan cuba isi borang secara automatik — sila semak dan betulkan. Gambar dihantar terus kepada Klang Valley Car Rental secara sulit.</p>
+      <p class="small">Ambil gambar IC / pasport (depan &amp; belakang), lesen memandu (depan &amp; belakang) dan bil utiliti terkini yang menunjukkan alamat anda. Sistem akan cuba isi borang secara automatik — sila semak dan betulkan. Gambar dihantar terus kepada Klang Valley Car Rental secara sulit.</p>
+      <label class="sg-chk sg-pp"><input type="checkbox" id="sgPassport"> Saya guna <b>pasport</b> (bukan IC Malaysia)</label>
       <div class="sg-docs">
-        <div class="sg-doc" data-kind="ic"><div class="sg-doc-ph" id="sgPh_ic"><span>IC / Pasport</span></div>
-          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="ic" hidden>📷 Ambil gambar IC / pasport</label>
+        <div class="sg-doc" data-kind="ic"><div class="sg-doc-ph" id="sgPh_ic"><span>IC / Pasport — depan</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="ic" hidden>📷 IC / pasport (depan)</label>
           <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="ic" hidden>atau pilih dari galeri</label></div>
-        <div class="sg-doc" data-kind="licence"><div class="sg-doc-ph" id="sgPh_licence"><span>Lesen memandu</span></div>
-          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="licence" hidden>📷 Ambil gambar lesen</label>
+        <div class="sg-doc" data-kind="ic_back"><div class="sg-doc-ph" id="sgPh_ic_back"><span>IC — belakang</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="ic_back" hidden>📷 IC (belakang)</label>
+          <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="ic_back" hidden>atau pilih dari galeri</label></div>
+        <div class="sg-doc" data-kind="licence"><div class="sg-doc-ph" id="sgPh_licence"><span>Lesen memandu — depan</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="licence" hidden>📷 Lesen (depan)</label>
           <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="licence" hidden>atau pilih dari galeri</label></div>
+        <div class="sg-doc" data-kind="licence_back"><div class="sg-doc-ph" id="sgPh_licence_back"><span>Lesen memandu — belakang</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="licence_back" hidden>📷 Lesen (belakang)</label>
+          <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="licence_back" hidden>atau pilih dari galeri</label></div>
+        <div class="sg-doc" data-kind="bill"><div class="sg-doc-ph" id="sgPh_bill"><span>Bil utiliti (elektrik / air / internet)</span></div>
+          <label class="btn btn-dark sg-cam"><input type="file" accept="image/*" capture="environment" data-doc="bill" hidden>📷 Bil utiliti</label>
+          <label class="linkbtn sg-gal"><input type="file" accept="image/*" data-doc="bill" hidden>atau pilih dari galeri</label></div>
       </div>
       <p class="sg-ocr" id="sgOcr" role="status"></p>
       <div class="sg-form">
@@ -67,6 +77,11 @@
         <div class="fld"><label for="s_city">Bandar</label><input id="s_city" maxlength="60"></div>
         <div class="fld"><label for="s_state">Negeri</label><input id="s_state" maxlength="60" list="sStates"></div>
         <div class="fld"><label for="s_country">Negara</label><input id="s_country" maxlength="60" value="Malaysia"></div>
+        <div class="fld full sg-subh">🚨 Kenalan kecemasan</div>
+        <div class="fld full"><label for="s_emg_name">Nama kenalan kecemasan</label><input id="s_emg_name" class="caps" maxlength="100"></div>
+        <div class="fld"><label for="s_emg_phone">No. telefon kenalan</label><input id="s_emg_phone" inputmode="tel" maxlength="20"></div>
+        <div class="fld"><label for="s_emg_rel">Hubungan</label><input id="s_emg_rel" maxlength="40" list="sRels" placeholder="cth: Isteri, Ibu, Abang"></div>
+        <datalist id="sRels"><option>Suami</option><option>Isteri</option><option>Ibu</option><option>Bapa</option><option>Adik-beradik</option><option>Anak</option><option>Saudara</option><option>Rakan</option><option>Majikan</option></datalist>
       </div>
       <p class="bk-err" id="sgSelfErr" role="alert"></p>
       <button type="button" class="btn btn-pri sg-go" id="sgSelfSave">Simpan &amp; teruskan</button>
@@ -86,6 +101,9 @@
       <button type="button" class="btn btn-ghost sg-pdfbtn" id="sgPreview">Lihat perjanjian penuh (PDF)</button>
     </section>
 
+    <section class="sg-card sg-wait hide" id="sgWait"><h2>✅ Maklumat anda telah diterima</h2>
+      <p>Terima kasih. Kami sedang melengkapkan butiran <b>kereta, tarikh &amp; bayaran</b>. Anda akan menerima pautan yang sama sekali lagi untuk semak dan tandatangan.</p>
+      <a class="btn btn-ghost hide" id="sgWaitWa" target="_blank" rel="noopener">💬 WhatsApp kami</a></section>
     <section class="sg-card sg-signbox" id="sgSignBox">
       <div class="sg-step hide" id="sgStep2">Langkah 2 daripada 2</div>
       <h2>Tandatangan</h2>
@@ -110,12 +128,12 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612122005"></script>
-<script src="js/common.js?v=202612122005"></script>
+<script src="js/config.js?v=202612122022"></script>
+<script src="js/common.js?v=202612122022"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-terms.js?v=202612122005"></script>
-<script src="js/idscan.js?v=202612122005"></script>
-<script src="js/agreement-pdf.js?v=202612122005"></script>
-<script src="js/sign.js?v=202612122005"></script>
+<script src="js/agreement-terms.js?v=202612122022"></script>
+<script src="js/idscan.js?v=202612122022"></script>
+<script src="js/agreement-pdf.js?v=202612122022"></script>
+<script src="js/sign.js?v=202612122022"></script>
 </body>
 </html>

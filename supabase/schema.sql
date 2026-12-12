@@ -1333,3 +1333,7 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 
 -- car_gps_links (12/12/2026): pautan kongsi WhatsGPS per kereta, staf sahaja (RLS is_staff). Bukan dalam jadual cars
 -- kerana cars boleh dibaca umum. Lajur: car_id (pk), url, expires_on, updated_by, updated_at.
+
+-- agreement_self_docs_emergency (12/12/2026): dokumen pelanggan ic, ic_back, licence, licence_back, bill (+ other);
+-- customer.emg_name/emg_phone/emg_rel/id_type; agreement_ready(a) = plat + tarikh ambil + caj sewa > 0.
+-- agreement_sign menolak jika belum ready; isian sendiri wajib semua dokumen (ic_back tidak perlu untuk pasport) + kenalan kecemasan.

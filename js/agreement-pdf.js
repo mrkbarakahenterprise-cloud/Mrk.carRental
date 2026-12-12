@@ -67,8 +67,10 @@ async function buildAgreementPdf(a, opts = {}){
   put(200, 539.4, money(K.total ?? agrTotal(K)), 160, 9.5, bold);
   put(200, 554.4, money(K.deposit), 160, 9, bold);
   // Catatan (kotak Remarks)
-  if (a.remarks) {
-    const words = pdfTxt(a.remarks).split(/\s+/), lines = []; let line = '';
+  const emg = [C.emg_name, C.emg_rel ? `(${C.emg_rel})` : '', C.emg_phone].filter(Boolean).join(' ');
+  const remTxt = [emg ? 'Emergency contact: ' + emg + '.' : '', a.remarks || ''].filter(Boolean).join(' ');
+  if (remTxt) {
+    const words = pdfTxt(remTxt).split(/\s+/), lines = []; let line = '';
     words.forEach(w => { const t = line ? line + ' ' + w : w; if (font.widthOfTextAtSize(t, 8) > 205) { lines.push(line); line = w; } else line = t; });
     if (line) lines.push(line);
     lines.slice(0, 15).forEach((l, i) => pg.drawText(l, { x: 378, y: H - 446 - i * 10.5, size: 8, font, color: ink }));

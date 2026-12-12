@@ -62,3 +62,8 @@
 .sg-card h2 .linkbtn{float:right;font-size:13px}
 .sg-locked{opacity:.55;pointer-events:none}
 @media(max-width:560px){.sg-form{grid-template-columns:1fr}.sg-docs{grid-template-columns:1fr 1fr}}
+.sg-subh{font-weight:800;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.12)}
+.sg-pend{color:#b45309;font-weight:600;margin:0}
+.sg-pp{margin:4px 0 10px}
+.sg-doc.hide{display:none}
+.sg-wait{border:2px solid #16a34a}
