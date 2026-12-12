@@ -61,6 +61,7 @@ function renderStatic(){
   const minP = Math.min(...cars.map(c => priceOn(c) || Infinity));
   $('hFacts').innerHTML = `<span>${icon('i-live')}<b>${av}</b> tersedia hari ini</span><span>${icon('i-car')}<b>${cars.length}</b> kereta</span>`
     + (isFinite(minP) ? `<span>${icon('i-tag')}Dari <b>${esc(rm(minP))}</b>/hari</span>` : '');
+  renderTrust();
   $('perkFleet').textContent = `${cars.length} kereta, ${new Set(cars.map(c => c.category)).size} kategori`;
 
   const locs = [...new Set(cars.map(c => c.location).filter(Boolean))].sort();
@@ -369,6 +370,18 @@ async function loadPartners(){
 }
 /* Ulasan pelanggan (yang diluluskan staf sahaja) */
 var revData = null;
+/* Kiraan pelawat untuk paparan kepercayaan (hanya bila angka sudah bermakna) */
+let siteStats = null;
+const kfmt = n => n >= 10000 ? (Math.floor(n / 100) / 10).toLocaleString('en-MY') + 'k' : Number(n).toLocaleString('en-MY');
+async function loadSiteStats(){ try { const { data } = await sb.rpc('site_stats_public'); siteStats = data; renderTrust(); } catch (e) {} }
+function renderTrust(){
+  const box = $('trustStrip'); if (!box) return; const S = siteStats; if (!S) return;
+  const items = [];
+  if (S.views >= 100) items.push(`👁️ <b>${kfmt(S.views)}</b> kali laman dilihat`);
+  if (S.month_visitors >= 50) items.push(`👥 <b>${kfmt(S.month_visitors)}</b> pelawat 30 hari lepas`);
+  if (S.today >= 5) items.push(`🔥 <b>${kfmt(S.today)}</b> orang melihat hari ini`);
+  box.innerHTML = items.map(x => `<span>${x}</span>`).join(''); box.classList.toggle('hide', !items.length);
+}
 async function loadReviews(){
   const { data, error } = await sb.rpc('reviews_public'); if (error || !data || !+data.count) return;
   revData = data; render();
@@ -380,7 +393,7 @@ async function loadReviews(){
   $('ulasan').classList.remove('hide');
 }
 if (sb) {
-  loadSettings(); loadCars(); loadPartners(); loadReviews(); showRefBar(); payEnabled();
+  loadSettings(); loadCars(); loadPartners(); loadReviews(); loadSiteStats(); showRefBar(); payEnabled();
   sb.channel('cars-public').on('postgres_changes', {event:'*', schema:'public', table:'cars'}, loadCars).subscribe();
 } else {
   $('count').textContent = 'Senarai kereta belum disambung.';

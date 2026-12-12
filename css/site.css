@@ -435,3 +435,6 @@ html.lbx-on,html.lbx-on body{overflow:hidden}
 .lbx.multi .lbx-nav{display:block}
 .lbx-hint{text-align:center;color:rgba(255,255,255,.65);font-size:13px;padding:8px 0 calc(12px + env(safe-area-inset-bottom))}
 .plans .per{font-size:10px;color:var(--mute)}
+.trust-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trust-strip span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;backdrop-filter:blur(6px)}
+.trust-strip b{font-weight:800}

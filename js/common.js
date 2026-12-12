@@ -334,3 +334,34 @@ const hourRate = (c, set) => +(c?.hour_rate ?? set?.hour_rate_default ?? 25) || 
     open(imgs.map(x => x.currentSrc || x.src), Math.max(0, imgs.indexOf(img)), img.alt.replace(/ — gambar \d+$/, ''));
   }, true);
 })();
+
+/* ---------- Statistik pelawat (tanpa data peribadi: nombor rawak sahaja) ---------- */
+const kvTrack = (function(){
+  const PAGES = { '': 'utama', 'index': 'utama', 'ulasan': 'ulasan', 'fleet': 'rakan-armada', 'rujukan': 'rujukan', 'semak': 'semak' };
+  const pg = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+  const on = !!sb && pg in PAGES && !navigator.webdriver && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp/i.test(navigator.userAgent);
+  let vid = '';
+  try { vid = localStorage.getItem('kv-vid') || ''; if (!/^[a-z0-9]{8,32}$/.test(vid)) { vid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 20); localStorage.setItem('kv-vid', vid); } } catch (e) { vid = Math.random().toString(36).slice(2, 14); }
+  const srcOf = () => {
+    const q = new URLSearchParams(location.search), s = (q.get('src') || q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+    if (s) return s;
+    if (q.get('fbclid')) return 'facebook'; if (q.get('gclid')) return 'google'; if (q.get('ttclid')) return 'tiktok';
+    let h = ''; try { h = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+    if (!h || h === location.hostname) return '';
+    const M = [[/facebook|fb\.com|fb\.me/, 'facebook'], [/instagram/, 'instagram'], [/google\./, 'google'], [/tiktok/, 'tiktok'], [/whatsapp|wa\.me/, 'whatsapp'], [/t\.co$|twitter|x\.com/, 'x'], [/tinyurl/, 'tinyurl'], [/bing\./, 'bing'], [/youtube/, 'youtube'], [/threads/, 'threads']];
+    const m = M.find(([r]) => r.test(h)); return m ? m[1] : h.slice(0, 40);
+  };
+  let src = ''; try { src = sessionStorage.getItem('kv-src') ?? ''; if (!sessionStorage.getItem('kv-src-set')) { src = srcOf(); sessionStorage.setItem('kv-src', src); sessionStorage.setItem('kv-src-set', '1'); } } catch (e) { src = srcOf(); }
+  const device = /ipad|tablet/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent)) ? 'tablet' : /mobi|android|iphone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+  function track(ev, extra = {}){ if (!on) return; try { sb.rpc('track_event', { p: { vid, ev, page: PAGES[pg], src, device, ...extra } }).then(() => {}, () => {}); } catch (e) {} }
+  if (on) {
+    track('view');
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href*="wa.me"], a[href*="api.whatsapp.com"]'); if (a) track('wa', { car_id: a.closest('.car')?.querySelector('[data-book],[data-share]')?.dataset.book || a.closest('.car')?.querySelector('[data-share]')?.dataset.share || '' });
+      const s = e.target.closest('[data-share]'); if (s) track('share', { car_id: s.dataset.share });
+      const b = e.target.closest('[data-book]'); if (b) track('book_open', { car_id: b.dataset.book });
+      const im = e.target.closest('.car .ph .pic img'); if (im) { const c = im.closest('.car'); const id = c?.querySelector('[data-book]')?.dataset.book || c?.querySelector('[data-share]')?.dataset.share; if (id) track('photo', { car_id: id }); }
+    }, true);
+  }
+  return track;
+})();

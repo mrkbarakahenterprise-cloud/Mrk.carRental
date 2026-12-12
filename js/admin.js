@@ -46,7 +46,7 @@ async function boot(){
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
   await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps(), loadSupply()]);
-  booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500);
+  booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500); if (location.hash === "#statistik") loadStats();
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
   sb.channel('agents-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'agents' }, p => { if (p.new?.user_id && !p.new?.approved_at && !agents.find(x => x.id === p.new.id && x.user_id)) toast(`👤 Ejen ${p.new.name} sudah daftar — ${isOwner ? 'sila luluskan di tab Ejen' : 'menunggu kelulusan pemilik'}`); loadAgents(); }).subscribe();
@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -2051,7 +2051,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -2149,6 +2149,36 @@ $('gpSave').onclick = async () => {
   if (error) return toast('Gagal: ' + error.message);
   $('gpov').classList.add('hide'); toast(`📍 ${rows.length} pautan GPS disimpan`); loadGps();
 };
+/* ---- Statistik pelawat ---- */
+let stDays = 30;
+const SRC_L = { terus:'Terus / WhatsApp', facebook:'Facebook', instagram:'Instagram', google:'Google', tiktok:'TikTok', whatsapp:'WhatsApp', tinyurl:'Pautan pendek', x:'X / Twitter', youtube:'YouTube', threads:'Threads', bing:'Bing' };
+const pctS = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+const hbar = (L, lab, val, extra) => { const mx = Math.max(1, ...L.map(val)); return L.map(x => `<div class="st-row"><span class="st-lab">${lab(x)}</span><span class="st-bar"><i style="width:${Math.max(2, val(x) / mx * 100)}%"></i></span><b>${val(x)}</b>${extra ? `<span class="small">${extra(x)}</span>` : ''}</div>`).join(''); };
+async function loadStats(){
+  document.querySelectorAll('#stTabs [data-sd]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.sd === stDays)));
+  const { data: S, error } = await sb.rpc('site_stats_admin', { p_days: stDays });
+  if (error) { $('stCards').innerHTML = none('Gagal muat: ' + error.message); return; }
+  $('stCards').innerHTML = `<div class="stat"><b>${S.today}</b>Pelawat hari ini</div><div class="stat"><b>${S.week}</b>7 hari lepas</div><div class="stat g"><b>${S.visitors}</b>Pelawat ${S.days} hari</div><div class="stat"><b>${S.views}</b>Paparan laman ${S.days} hari</div><div class="stat"><b>${Number(S.all_views).toLocaleString('en-MY')}</b>Jumlah paparan (semua)</div>`;
+  // harian
+  const map = new Map(S.daily.map(x => [x.day, x])), days = []; for (let i = S.days - 1; i >= 0; i--) days.push(addDays(today(), -i));
+  const mx = Math.max(1, ...S.daily.map(x => x.v));
+  $('stDaily').innerHTML = days.map(d => { const x = map.get(d) || { v:0, wa:0, bk:0 }; return `<div class="st-col" title="${esc(fmtD(d))}: ${x.v} pelawat · ${x.wa} WhatsApp · ${x.bk} buka tempahan"><i style="height:${x.v / mx * 100}%"></i><span>${days.length <= 31 && (days.length <= 7 || +d.slice(8) % 5 === 0 || d === today()) ? +d.slice(8) : ''}</span></div>`; }).join('');
+  $('stDailyNote').textContent = S.visitors ? `Purata ${Math.round(S.visitors / S.days * 10) / 10} pelawat sehari` : 'Data mula dikumpul hari ini';
+  const F = S.funnel;
+  $('stFunnel').innerHTML = [['👀 Masuk laman', F.visit, F.visit], ['🚗 Lihat kereta / gambar', F.car, F.visit], ['💬 Tekan WhatsApp / Tempah', F.contact, F.visit], ['📥 Tempahan masuk (sistem)', F.bookings, F.visit]]
+    .map(([l, v, b]) => `<div class="st-fn"><span>${l}</span><span class="st-bar"><i style="width:${b ? Math.max(2, v / b * 100) : 0}%"></i></span><b>${v}</b><span class="small">${pctS(v, b)}</span></div>`).join('');
+  $('stSrc').innerHTML = S.sources.length ? hbar(S.sources, x => esc(SRC_L[x.src] || x.src), x => x.v, x => pctS(x.v, S.visitors)) : none('Belum ada data.');
+  const base = new URL('index.html', location.href).href;
+  $('stLinks').innerHTML = `<p class="small">Guna pautan berlabel bila kongsi, supaya nampak saluran mana yang bawa pelanggan:</p>` + [['fb-group','Group Facebook'],['fb-page','Page Facebook'],['ig','Instagram'],['tiktok','TikTok'],['wa-status','Status WhatsApp'],['wa-group','Group WhatsApp']]
+    .map(([k, l]) => `<div class="st-link"><span>${l}</span><code>${esc(base)}?src=${k}</code><button type="button" class="btn sm" data-cp="${esc(base)}?src=${k}">Salin</button></div>`).join('');
+  $('stCars').innerHTML = S.cars.length ? hbar(S.cars, x => { const c = cars.find(k => k.id === x.car_id); return c ? `${esc(c.brand)} ${esc(c.name)} <span class="small">${esc(c.plate)}</span>` : 'Kereta dipadam'; }, x => x.v, x => `${x.ph} gambar · ${x.bk} tempah · ${x.wa} WA`) : none('Belum ada data.');
+  const DV = { mobile:'📱 Telefon', tablet:'📲 Tablet', desktop:'💻 Komputer' };
+  $('stDev').innerHTML = S.devices.length ? hbar(S.devices, x => DV[x.device] || x.device, x => x.v, x => pctS(x.v, S.visitors)) : '';
+  const H = new Map(S.hours.map(x => [x.h, x.v])), hm = Math.max(1, ...S.hours.map(x => x.v));
+  $('stHours').innerHTML = S.hours.length ? Array.from({ length: 24 }, (_, h) => `<div class="st-col" title="${h}:00 — ${H.get(h) || 0} pelawat"><i style="height:${(H.get(h) || 0) / hm * 100}%"></i><span>${h % 3 === 0 ? h : ''}</span></div>`).join('') : '';
+}
+$('stTabs').addEventListener('click', e => { const b = e.target.closest('[data-sd]'); if (b) { stDays = +b.dataset.sd; loadStats(); } });
+$('stLinks').addEventListener('click', async e => { const b = e.target.closest('[data-cp]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.cp); toast('Pautan disalin'); } catch (err) { prompt('Salin pautan:', b.dataset.cp); } });
 /* ---- Cari unit pembekal: job awam + tawaran ---- */
 let spJobs = [], spOffers = [], spTab = 'buka', sdJob = null;
 const spLink = j => new URL('pembekal.html?j=' + j.code, location.href).href;

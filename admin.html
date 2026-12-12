@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612122355">
+<link rel="stylesheet" href="css/admin.css?v=202612130003">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,6 +79,7 @@
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
   <a href="#dokumen" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Invois &amp; resit<span class="nbadge hide" id="dcBadge"></span></a>
+  <a href="#statistik" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Statistik pelawat</a>
   <a href="#pembekal" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Cari unit pembekal<span class="nbadge hide" id="spBadge"></span></a>
   <a href="#gps" class="m-more"><svg class="ico"><use href="#i-car"/></svg>GPS kenderaan</a>
   <a href="#prestasi" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Prestasi kereta<span class="nbadge hide" id="pfBadge"></span></a>
@@ -262,6 +263,19 @@
 
   <!-- KOS KERETA -->
   <!-- PRESTASI KERETA: untung rugi, sasaran, kos tetap -->
+  <div id="pStats" class="hide">
+    <div class="bar"><div><h2>📈 Statistik pelawat</h2><div class="sub">Pelawat laman pelanggan. Tiada data peribadi disimpan — setiap pelawat dikira dengan nombor rawak.</div></div>
+      <div class="chips" id="stTabs"><button type="button" class="chipf" data-sd="7">7 hari</button><button type="button" class="chipf" data-sd="30" aria-pressed="true">30 hari</button><button type="button" class="chipf" data-sd="90">90 hari</button></div></div>
+    <div class="stats" id="stCards"></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Pelawat harian</h3><span class="small" id="stDailyNote"></span></div><div id="stDaily" class="st-daily"></div></div>
+    <div class="st-grid">
+      <div class="panel"><div class="panel-h"><h3 class="h">Corong jualan</h3></div><div id="stFunnel"></div></div>
+      <div class="panel"><div class="panel-h"><h3 class="h">Datang dari mana</h3></div><div id="stSrc"></div>
+        <details class="st-tip"><summary>Cara jejak saluran (pautan berlabel)</summary><div id="stLinks"></div></details></div>
+      <div class="panel"><div class="panel-h"><h3 class="h">Kereta paling banyak dilihat</h3></div><div id="stCars"></div></div>
+      <div class="panel"><div class="panel-h"><h3 class="h">Peranti &amp; jam paling sibuk</h3></div><div id="stDev"></div><div id="stHours" class="st-hours"></div></div>
+    </div>
+  </div>
   <div id="pSupply" class="hide">
     <div class="bar"><div><h2>📢 Cari unit pembekal</h2><div class="sub">Kereta penuh? Hantar job ke group pembekal — sesiapa boleh isi harga melalui pautan. Tawaran tersusun ikut harga paling murah.</div></div>
       <button class="btn pri" type="button" id="spNew">+ Job baru</button></div>
@@ -1012,14 +1026,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612122355"></script>
-<script src="js/common.js?v=202612122355"></script>
+<script src="js/config.js?v=202612130003"></script>
+<script src="js/common.js?v=202612130003"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612122355"></script>
-<script src="js/idscan.js?v=202612122355"></script>
-<script src="js/waparse.js?v=202612122355"></script>
-<script src="js/admin.js?v=202612122355"></script>
-<script src="js/blur.js?v=202612122355"></script>
-<script src="js/staf-app.js?v=202612122355"></script>
+<script src="js/agreement-pdf.js?v=202612130003"></script>
+<script src="js/idscan.js?v=202612130003"></script>
+<script src="js/waparse.js?v=202612130003"></script>
+<script src="js/admin.js?v=202612130003"></script>
+<script src="js/blur.js?v=202612130003"></script>
+<script src="js/staf-app.js?v=202612130003"></script>
 </body>
 </html>
