@@ -288,25 +288,44 @@ const hourRate = (c, set) => +(c?.hour_rate ?? set?.hour_rate_default ?? 25) || 
 /* ---------- Paparan gambar penuh (tekan gambar kereta) ---------- */
 (function(){
   if (!document.querySelector('link[href*="site.css"]')) return;   // laman awam / ejen sahaja
-  let ov = null, strip = null, cnt = null, n = 0;
+  let ov, track, cnt, n = 0, cur = 0;
+  const W = () => ov.querySelector('.lbx-stage').clientWidth;
+  function show(i, anim = true){
+    cur = Math.max(0, Math.min(n - 1, i));
+    track.style.transition = anim ? 'transform .28s ease' : 'none';
+    track.style.transform = `translate3d(${-cur * 100}%,0,0)`;
+    cnt.textContent = n > 1 ? `${cur + 1} / ${n}` : '';
+    ov.querySelector('.prev').disabled = cur === 0; ov.querySelector('.next').disabled = cur === n - 1;
+  }
   function build(){
     ov = document.createElement('div'); ov.className = 'lbx hide'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Gambar kereta');
-    ov.innerHTML = '<div class="lbx-top"><span class="lbx-cnt"></span><button type="button" class="lbx-x" aria-label="Tutup">✕</button></div><div class="lbx-strip"></div>'
-      + '<button type="button" class="lbx-nav prev" aria-label="Gambar sebelum">‹</button><button type="button" class="lbx-nav next" aria-label="Gambar seterusnya">›</button><div class="lbx-hint">Leret untuk gambar lain · cubit untuk besarkan</div>';
-    document.body.append(ov); strip = ov.querySelector('.lbx-strip'); cnt = ov.querySelector('.lbx-cnt');
-    const go = d => strip.scrollTo({ left: (Math.round(strip.scrollLeft / strip.clientWidth) + d) * strip.clientWidth, behavior: 'smooth' });
-    ov.querySelector('.lbx-x').onclick = close; ov.querySelector('.prev').onclick = () => go(-1); ov.querySelector('.next').onclick = () => go(1);
-    strip.addEventListener('scroll', () => { cnt.textContent = n > 1 ? `${Math.round(strip.scrollLeft / strip.clientWidth) + 1} / ${n}` : ''; }, { passive: true });
-    strip.addEventListener('click', e => { if (!e.target.closest('img')) close(); });
-    document.addEventListener('keydown', e => { if (ov.classList.contains('hide')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+    ov.innerHTML = '<div class="lbx-top"><span class="lbx-cnt"></span><button type="button" class="lbx-x" aria-label="Tutup">✕</button></div>'
+      + '<div class="lbx-stage"><div class="lbx-track"></div><button type="button" class="lbx-nav prev" aria-label="Gambar sebelum">‹</button><button type="button" class="lbx-nav next" aria-label="Gambar seterusnya">›</button></div>'
+      + '<div class="lbx-hint">Leret ke kiri / kanan untuk gambar lain</div>';
+    document.body.append(ov); track = ov.querySelector('.lbx-track'); cnt = ov.querySelector('.lbx-cnt');
+    ov.querySelector('.lbx-x').onclick = close; ov.querySelector('.prev').onclick = () => show(cur - 1); ov.querySelector('.next').onclick = () => show(cur + 1);
+    // leret dengan jari (dikawal sendiri supaya berfungsi di iPhone)
+    const st = ov.querySelector('.lbx-stage'); let x0 = null, y0 = 0, dx = 0, multi = false, t0 = 0;
+    st.addEventListener('touchstart', e => { multi = e.touches.length > 1; if (multi) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; t0 = Date.now(); track.style.transition = 'none'; }, { passive: true });
+    st.addEventListener('touchmove', e => {
+      if (x0 == null || e.touches.length > 1) return;
+      dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+      if (Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); const edge = (cur === 0 && dx > 0) || (cur === n - 1 && dx < 0) ? 0.35 : 1; track.style.transform = `translate3d(calc(${-cur * 100}% + ${dx * edge}px),0,0)`; }
+    }, { passive: false });
+    st.addEventListener('touchend', () => {
+      if (x0 == null) return; const fast = Date.now() - t0 < 300 && Math.abs(dx) > 25;
+      if (dx < -W() * 0.18 || (fast && dx < 0)) show(cur + 1); else if (dx > W() * 0.18 || (fast && dx > 0)) show(cur - 1); else show(cur);
+      x0 = null;
+    });
+    st.addEventListener('click', e => { if (!e.target.closest('img, .lbx-nav')) close(); });
+    document.addEventListener('keydown', e => { if (ov.classList.contains('hide')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1); });
   }
-  function close(){ ov.classList.add('hide'); document.documentElement.classList.remove('lbx-on'); strip.innerHTML = ''; }
+  function close(){ ov.classList.add('hide'); document.documentElement.classList.remove('lbx-on'); track.innerHTML = ''; }
   function open(srcs, i, title){
     if (!ov) build(); n = srcs.length;
-    strip.innerHTML = srcs.map((s, k) => `<figure class="lbx-pic"><img src="${esc(s)}" alt="${esc(title + (n > 1 ? ' — gambar ' + (k + 1) : ''))}"></figure>`).join('');
-    ov.classList.toggle('multi', n > 1); ov.classList.remove('hide'); document.documentElement.classList.add('lbx-on');
-    requestAnimationFrame(() => { strip.scrollLeft = i * strip.clientWidth; cnt.textContent = n > 1 ? `${i + 1} / ${n}` : ''; });
-    ov.querySelector('.lbx-x').focus();
+    track.innerHTML = srcs.map((s, k) => `<figure class="lbx-pic"><img src="${esc(s)}" alt="${esc(title + (n > 1 ? ' — gambar ' + (k + 1) : ''))}" draggable="false"></figure>`).join('');
+    ov.classList.toggle('multi', n > 1); ov.querySelector('.lbx-hint').classList.toggle('hide', n < 2);
+    ov.classList.remove('hide'); document.documentElement.classList.add('lbx-on'); show(i, false); ov.querySelector('.lbx-x').focus();
   }
   document.addEventListener('click', e => {
     const img = e.target.closest('.car .ph .pic img, .bk-ph .pic img'); if (!img) return;
