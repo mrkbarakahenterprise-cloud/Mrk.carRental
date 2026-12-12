@@ -1337,3 +1337,7 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- agreement_self_docs_emergency (12/12/2026): dokumen pelanggan ic, ic_back, licence, licence_back, bill (+ other);
 -- customer.emg_name/emg_phone/emg_rel/id_type; agreement_ready(a) = plat + tarikh ambil + caj sewa > 0.
 -- agreement_sign menolak jika belum ready; isian sendiri wajib semua dokumen (ic_back tidak perlu untuk pasport) + kenalan kecemasan.
+
+-- supply_jobs_offers (12/12/2026): "Cari unit pembekal". supply_jobs (kod K123456) & supply_offers, staf sahaja (RLS).
+-- Awam (anon): supply_job_view(code), supply_offer_submit(code, jsonb) — semak job dibuka, bajet maksimum, had 3 tawaran / telefon.
+-- Bucket peribadi supply-offers: anon muat naik ke <kod>/ hanya bila supply_job_open(kod); staf baca melalui signed URL.

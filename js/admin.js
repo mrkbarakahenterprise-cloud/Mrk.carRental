@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps(), loadSupply()]);
   booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500);
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -918,7 +918,7 @@ function buildMore(){
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
 }
 function updateMoreBadge(){
-  const n = ['appBadge','reqBadge','agBadge','egBadge','inBadge','rvBadge','dcBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
+  const n = ['appBadge','reqBadge','agBadge','egBadge','inBadge','rvBadge','dcBadge','spBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
   $('moreBadge').textContent = n; $('moreBadge').classList.toggle('hide', !n);
 }
 $('moreBtn').onclick = () => { buildMore(); const open = $('moreSheet').classList.toggle('hide') === false; $('moreBtn').setAttribute('aria-expanded', open); };
@@ -2051,7 +2051,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -2149,6 +2149,104 @@ $('gpSave').onclick = async () => {
   if (error) return toast('Gagal: ' + error.message);
   $('gpov').classList.add('hide'); toast(`📍 ${rows.length} pautan GPS disimpan`); loadGps();
 };
+/* ---- Cari unit pembekal: job awam + tawaran ---- */
+let spJobs = [], spOffers = [], spTab = 'buka', sdJob = null;
+const spLink = j => new URL('pembekal.html?j=' + j.code, location.href).href;
+const spOpen = j => j.status === 'buka' && (!j.closes_at || new Date(j.closes_at) > new Date()) && j.start_date >= today();
+const spOf = id => spOffers.filter(o => o.job_id === id).sort((a, b) => a.price_total - b.price_total);
+const t12 = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${(h % 12) || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
+async function loadSupply(){
+  const [j, o] = await Promise.all([sb.from('supply_jobs').select('*').order('created_at', { ascending:false }).limit(200), sb.from('supply_offers').select('*').order('created_at', { ascending:false }).limit(2000)]);
+  if (j.error) { console.warn(j.error.message); return; }
+  spJobs = j.data || []; spOffers = o.data || [];
+  const n = spOffers.filter(x => x.status === 'baru' && spJobs.some(k => k.id === x.job_id && spOpen(k))).length;
+  $('spBadge').textContent = n; $('spBadge').classList.toggle('hide', !n); updateMoreBadge();
+  if (location.hash === '#pembekal') renderSupply(); if (sdJob && !$('sdov').classList.contains('hide')) openSupplyJob(spJobs.find(x => x.id === sdJob.id));
+}
+function spMsg(j){
+  const when = `${fmtD(j.start_date)}${j.start_time ? ' ' + t12(j.start_time) : ''} → ${fmtD(j.end_date)}${j.end_time ? ' ' + t12(j.end_time) : ''}`;
+  return [`Cari unit untuk job ni 🙏`, '', `Kereta: ${j.car_want}`, j.pickup_place ? `Lokasi: hantar ${j.pickup_place}` : '', j.dest ? `Destinasi: ${j.dest}` : '',
+    `Berapa hari: ${j.days ? +j.days + ' hari · ' : ''}${when}`, j.max_price ? `Bajet: maksimum ${rm(j.max_price)}` : '', j.notes ? `Nota: ${j.notes}` : '', '',
+    `Isi harga di sini (tak perlu daftar):`, spLink(j)].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+}
+function renderSupply(){
+  const cnt = k => spJobs.filter(j => k === 'semua' || (k === 'buka' ? spOpen(j) : !spOpen(j))).length;
+  $('spTabs').innerHTML = [['buka','Dibuka'],['tutup','Ditutup'],['semua','Semua']].map(([k, l]) => `<button type="button" class="chipf" data-st="${k}" aria-pressed="${spTab === k}">${l} <b>${cnt(k)}</b></button>`).join('');
+  const L = spJobs.filter(j => spTab === 'semua' || (spTab === 'buka' ? spOpen(j) : !spOpen(j)));
+  $('spList').innerHTML = L.length ? L.map(j => { const O = spOf(j.id), nw = O.filter(o => o.status === 'baru').length, ch = O.find(o => o.id === j.chosen_offer);
+    return `<button type="button" class="sp-card ${spOpen(j) ? 'open' : ''}" data-sj="${esc(j.id)}">
+      <div class="sp-h"><b>${esc(j.car_want)}</b><span class="pill">${esc(j.code)}</span></div>
+      <div class="small">📅 ${esc(fmtD(j.start_date))} ${esc(t12(j.start_time))} → ${esc(fmtD(j.end_date))} ${esc(t12(j.end_time))}${j.pickup_place ? ' · 📍 ' + esc(j.pickup_place) : ''}</div>
+      <div class="sp-f"><span>${O.length ? `<b>${O.length}</b> tawaran${nw ? ` · <b class="nw">${nw} baru</b>` : ''}` : 'Belum ada tawaran'}</span>${O.length ? `<span>Termurah <b>${esc(rm(O[0].price_total))}</b></span>` : ''}</div>
+      ${ch ? `<div class="small ok">✅ Dipilih: ${esc(ch.company)} — ${esc(rm(ch.price_total))}</div>` : !spOpen(j) ? `<div class="small">${j.status === 'batal' ? 'Dibatalkan' : 'Ditutup'}</div>` : ''}</button>`; }).join('') : none(spTab === 'buka' ? 'Tiada job dibuka. Tekan "+ Job baru", atau "📢 Cari dari pembekal" dalam 🔎 Semak kereta kosong.' : 'Tiada job.');
+}
+setInterval(() => { if (!document.hidden) loadSupply(); }, 60000);
+$('spTabs').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { spTab = b.dataset.st; renderSupply(); } });
+$('spList').addEventListener('click', e => { const b = e.target.closest('[data-sj]'); if (b) openSupplyJob(spJobs.find(j => j.id === b.dataset.sj)); });
+function spDaysUpd(){ const s = $('sp_s').value, e = $('sp_e').value; if (!s || !e || e < s) { $('spInfo').textContent = ''; return null; } const sp = rentSpan(s, $('sp_st').value || '10:00', e, $('sp_et').value || '10:00', cfg); $('spInfo').textContent = sp.days ? `Tempoh: ${sp.days} hari${sp.xh ? ' + ' + sp.xh + ' jam' : ''}` : ''; return sp.days ? sp.days + (sp.xh ? sp.xh / 24 : 0) : null; }
+['sp_s','sp_e','sp_st','sp_et'].forEach(i => $(i).addEventListener('change', spDaysUpd));
+$('sp_e').addEventListener('change', () => { if (!$('sp_et').value) $('sp_et').value = $('sp_st').value; });
+function openSupplyNew(pre = {}){
+  $('spForm').reset(); $('spErr').textContent = '';
+  $('sp_car').value = pre.car || ''; $('sp_place').value = pre.place || ''; $('sp_s').value = pre.s || today(); $('sp_e').value = pre.e || addDays(today(), 1);
+  $('sp_st').value = pre.st || '09:00'; $('sp_et').value = pre.et || pre.st || '09:00'; spDaysUpd(); pchipsRender($('spov')); $('spov').classList.remove('hide'); $('sp_car').focus();
+}
+$('spNew').onclick = () => openSupplyNew();
+$('avSupply').onclick = () => { $('avov').classList.add('hide'); openSupplyNew({ car: $('av_car').value.trim(), s: $('av_s').value, e: $('av_e').value, st: $('av_st').value, et: $('av_et').value, place: avState?.place || '' }); };
+$('spSave').onclick = async () => {
+  const err = t => { $('spErr').textContent = t; };
+  if ($('sp_car').value.trim().length < 2) return err('Isi kereta diperlukan.');
+  if (!$('sp_s').value || !$('sp_e').value || $('sp_e').value < $('sp_s').value) return err('Semak tarikh ambil & pulang.');
+  if ($('sp_s').value < today()) return err('Tarikh ambil sudah lepas.');
+  const days = spDaysUpd(), hrs = +$('sp_close').value;
+  const row = { car_want: $('sp_car').value.trim(), pickup_place: $('sp_place').value.trim() || null, dest: $('sp_dest').value.trim() || null, start_date: $('sp_s').value, start_time: $('sp_st').value || null,
+    end_date: $('sp_e').value, end_time: $('sp_et').value || null, days: days ? Math.round(days * 100) / 100 : null, max_price: $('sp_max').value === '' ? null : +$('sp_max').value, notes: $('sp_note').value.trim() || null,
+    closes_at: hrs ? new Date(Date.now() + hrs * 36e5).toISOString() : null };
+  $('spSave').disabled = true; const { data, error } = await sb.from('supply_jobs').insert(row).select('*').single(); $('spSave').disabled = false;
+  if (error) return err('Gagal simpan: ' + error.message);
+  $('spov').classList.add('hide'); spJobs.unshift(data); renderSupply(); openSupplyJob(data); spShare(data);
+};
+async function spShare(j){ const m = spMsg(j); try { await navigator.clipboard.writeText(m); toast('Mesej & pautan disalin — tampal dalam group WhatsApp'); } catch (e) { toast('Tekan "💬 Kongsi ke WhatsApp"'); } }
+async function openSupplyJob(j){
+  if (!j) return; sdJob = j; const O = spOf(j.id), open = spOpen(j);
+  $('sdTitle').innerHTML = `📢 ${esc(j.car_want)} <span class="pill">${esc(j.code)}</span>`;
+  $('sdJob').innerHTML = `<div>📅 ${esc(fmtD(j.start_date))} ${esc(t12(j.start_time))} → ${esc(fmtD(j.end_date))} ${esc(t12(j.end_time))}${j.days ? ` · ${+j.days} hari` : ''}</div>${j.pickup_place ? `<div>📍 Hantar: ${esc(j.pickup_place)}</div>` : ''}${j.dest ? `<div>🧭 Destinasi: ${esc(j.dest)}</div>` : ''}${j.max_price ? `<div>💰 Bajet maksimum ${esc(rm(j.max_price))}</div>` : ''}${j.notes ? `<div>📝 ${esc(j.notes)}</div>` : ''}
+    <div class="small">${open ? `🟢 Dibuka${j.closes_at ? ' hingga ' + esc(new Date(j.closes_at).toLocaleString('en-GB', { timeZone:'Asia/Kuala_Lumpur', dateStyle:'short', timeStyle:'short' })) : ''}` : j.status === 'batal' ? '⚪ Dibatalkan' : '🔒 Ditutup'} · <a href="${esc(spLink(j))}" target="_blank" rel="noopener">Lihat borang pembekal</a></div>`;
+  $('sdActs').innerHTML = `<button type="button" class="btn sm pri" data-sa="wa">💬 Kongsi ke WhatsApp</button><button type="button" class="btn sm" data-sa="copy">📋 Salin mesej</button>`
+    + (j.status === 'batal' ? '' : open ? `<button type="button" class="btn sm" data-sa="close">🔒 Tutup tawaran</button>` : `<button type="button" class="btn sm" data-sa="open">🔓 Buka semula</button>`)
+    + (j.status !== 'batal' ? `<button type="button" class="btn sm del" data-sa="cancel">Batal job</button>` : '');
+  $('sdCount').textContent = O.length ? `(${O.length} · disusun ikut harga)` : '';
+  $('sdOffers').innerHTML = O.length ? O.map((o, i) => { const per = j.days > 1 ? ` · ≈ ${rm(o.price_total / j.days)}/hari` : '', ch = j.chosen_offer === o.id;
+    return `<div class="sd-of ${ch ? 'chosen' : ''} ${o.status === 'ditolak' ? 'rej' : ''}">
+      ${o.photo ? `<img class="sd-ph" data-ph="${esc(o.photo)}" alt="Gambar kereta">` : ''}
+      <div class="sd-b"><div class="sd-top"><b>${i === 0 ? '🏆 ' : ''}${esc(rm(o.price_total))}</b><span class="small">${esc(per)}${o.delivery_incl ? ' · termasuk hantar' : ' · hantar tidak termasuk'}${+o.deposit ? ' · deposit ' + esc(rm(o.deposit)) : ''}</span></div>
+      <div>🚗 ${esc(o.car)}${o.plate ? ' · ' + esc(o.plate) : ''}${o.year ? ' · ' + esc(o.year) : ''}</div>
+      <div>🏢 ${esc(o.company)}${o.contact_name ? ' — ' + esc(o.contact_name) : ''} · <a href="https://wa.me/${esc(waIntl(o.phone))}" target="_blank" rel="noopener">${esc(o.phone)}</a></div>
+      ${o.note ? `<div class="small">📝 ${esc(o.note)}</div>` : ''}<div class="small">${esc(ago(o.created_at))}${o.status === 'ditolak' ? ' · ditolak' : ''}</div>
+      <div class="acts">${ch ? '<span class="pill ok">✅ Dipilih</span>' : `<button type="button" class="btn sm ok" data-so="pick" data-id="${esc(o.id)}">✅ Pilih</button>`}${o.status !== 'ditolak' && !ch ? `<button type="button" class="btn sm" data-so="rej" data-id="${esc(o.id)}">Tolak</button>` : ''}</div></div></div>`; }).join('')
+    : none(open ? 'Belum ada tawaran. Kongsi mesej ke group pembekal — tawaran akan muncul di sini.' : 'Tiada tawaran.');
+  $('sdov').classList.remove('hide');
+  $('sdOffers').querySelectorAll('[data-ph]').forEach(async im => { const { data } = await sb.storage.from('supply-offers').createSignedUrl(im.dataset.ph, 600); if (data?.signedUrl) im.src = data.signedUrl; else im.remove(); });
+  const seen = O.filter(o => o.status === 'baru').length; if (seen) $('sdCount').textContent += ` · ${seen} baru`;
+}
+$('sdActs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sa]'); if (!b || !sdJob) return; const j = sdJob, a = b.dataset.sa;
+  if (a === 'wa') { window.open(`https://wa.me/?text=${encodeURIComponent(spMsg(j))}`, '_blank', 'noopener'); return; }
+  if (a === 'copy') return spShare(j);
+  const upd = a === 'close' ? { status:'tutup' } : a === 'open' ? { status:'buka', closes_at: null } : { status:'batal' };
+  const go = async () => { const { error } = await sb.from('supply_jobs').update(upd).eq('id', j.id); if (error) return toast('Gagal: ' + error.message); toast(a === 'open' ? 'Job dibuka semula' : a === 'close' ? 'Tawaran ditutup' : 'Job dibatalkan'); await loadSupply(); };
+  if (a === 'cancel') confirmDel('Batalkan job ini? Pembekal tidak boleh hantar tawaran lagi.', go); else go();
+});
+$('sdOffers').addEventListener('click', async e => {
+  const b = e.target.closest('[data-so]'); if (!b || !sdJob) return; const o = spOffers.find(x => x.id === b.dataset.id); if (!o) return;
+  if (b.dataset.so === 'rej') { const { error } = await sb.from('supply_offers').update({ status:'ditolak' }).eq('id', o.id); if (error) return toast('Gagal: ' + error.message); return loadSupply(); }
+  const j = sdJob, win = window.open('', '_blank');
+  const r1 = await sb.from('supply_offers').update({ status:'diterima' }).eq('id', o.id), r2 = await sb.from('supply_jobs').update({ status:'tutup', chosen_offer: o.id }).eq('id', j.id);
+  if (r1.error || r2.error) { win?.close(); return toast('Gagal: ' + (r1.error || r2.error).message); }
+  const msg = `Salam ${o.contact_name || o.company}, tawaran anda untuk job ${j.code} DIPILIH ✅\n\nKereta: ${o.car}${o.plate ? ' (' + o.plate + ')' : ''}\nTarikh: ${fmtD(j.start_date)} ${t12(j.start_time)} → ${fmtD(j.end_date)} ${t12(j.end_time)}${j.pickup_place ? '\nHantar: ' + j.pickup_place : ''}\nHarga: ${rm(o.price_total)}${o.delivery_incl ? ' (termasuk hantar & ambil)' : ''}\n\nBoleh sahkan unit & butiran pemandu? Terima kasih — ${cfg.name || 'Klang Valley Car Rental'}`;
+  const u = `https://wa.me/${waIntl(o.phone)}?text=${encodeURIComponent(msg)}`; if (win) win.location.href = u; else location.href = u;
+  toast('Tawaran dipilih — job ditutup'); await loadSupply();
+});
 function opsJobBtns(j, d){
   const L = jobLink(j.key), done = inspFor(L), out = RTYPE[j.type][2] === 'r-out';
   const ph = waIntl(j.phone), td = today();

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612122117">
+<link rel="stylesheet" href="css/admin.css?v=202612122149">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,6 +79,7 @@
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
   <a href="#dokumen" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Invois &amp; resit<span class="nbadge hide" id="dcBadge"></span></a>
+  <a href="#pembekal" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Cari unit pembekal<span class="nbadge hide" id="spBadge"></span></a>
   <a href="#gps" class="m-more"><svg class="ico"><use href="#i-car"/></svg>GPS kenderaan</a>
   <a href="#prestasi" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Prestasi kereta<span class="nbadge hide" id="pfBadge"></span></a>
   <a href="#kos" class="m-more"><svg class="ico"><use href="#i-tool"/></svg>Kos kereta</a>
@@ -261,6 +262,12 @@
 
   <!-- KOS KERETA -->
   <!-- PRESTASI KERETA: untung rugi, sasaran, kos tetap -->
+  <div id="pSupply" class="hide">
+    <div class="bar"><div><h2>📢 Cari unit pembekal</h2><div class="sub">Kereta penuh? Hantar job ke group pembekal — sesiapa boleh isi harga melalui pautan. Tawaran tersusun ikut harga paling murah.</div></div>
+      <button class="btn pri" type="button" id="spNew">+ Job baru</button></div>
+    <div class="chips" id="spTabs"></div>
+    <div id="spList" class="sp-list"></div>
+  </div>
   <div id="pGps" class="hide">
     <div class="bar"><div><h2>📍 GPS kenderaan</h2><div class="sub">Pautan lokasi WhatsGPS setiap kereta. Tampal pautan (WhatsGPS → Share → Copy) di kereta berkenaan dan tekan Simpan. Staf sahaja.</div></div>
       <div class="acts"><a class="btn" href="https://www.whatsgps.com/" target="_blank" rel="noopener">🌐 Buka WhatsGPS</a><button class="btn" type="button" id="gpsImp2">📋 Import beramai</button></div></div>
@@ -402,6 +409,32 @@
 </main>
 
 <!-- Borang kereta -->
+<div class="ov hide" id="spov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+  <h3 id="spTitle">📢 Job cari unit</h3>
+  <form id="spForm" class="fgrid">
+    <div class="f full"><label for="sp_car">Kereta diperlukan</label><input id="sp_car" maxlength="120" required placeholder="cth: Axia atau setara"></div>
+    <div class="f full"><label for="sp_place">Lokasi hantar</label><input id="sp_place" maxlength="200" placeholder="cth: Hilton KL Sentral / area Cheras"><div class="pchips" data-pfor="sp_place" data-phone="sp_none"></div></div>
+    <div class="f full"><label for="sp_dest">Destinasi (pilihan)</label><input id="sp_dest" maxlength="200" placeholder="cth: Sekitar KL & Selangor"></div>
+    <div class="f"><label for="sp_s">Tarikh ambil</label><input id="sp_s" type="date" required></div>
+    <div class="f"><label for="sp_st">Masa ambil</label><input id="sp_st" type="time" value="09:00"></div>
+    <div class="f"><label for="sp_e">Tarikh pulang</label><input id="sp_e" type="date" required></div>
+    <div class="f"><label for="sp_et">Masa pulang</label><input id="sp_et" type="time" value="09:00"></div>
+    <div class="f"><label for="sp_max">Bajet maksimum (RM, pilihan)</label><input id="sp_max" type="number" min="0" step="1"><span class="small">Tawaran lebih mahal ditolak automatik</span></div>
+    <div class="f"><label for="sp_close">Tutup tawaran selepas</label><select id="sp_close"><option value="">Tutup manual</option><option value="1">1 jam</option><option value="3">3 jam</option><option value="12">12 jam</option><option value="24">24 jam</option></select></div>
+    <div class="f full"><label for="sp_note">Catatan untuk pembekal (pilihan)</label><input id="sp_note" maxlength="500" placeholder="cth: Pelanggan korporat, kereta mesti bersih"></div>
+    <input type="hidden" id="sp_none">
+  </form>
+  <p class="small" id="spInfo"></p><p class="err" id="spErr"></p>
+  <div class="mfoot"><button class="btn" type="button" data-close="spov">Tutup</button><button class="btn pri" type="button" id="spSave">Simpan &amp; kongsi</button></div>
+</div></div>
+<div class="ov hide" id="sdov"><div class="modal sd-modal" role="dialog" aria-modal="true" aria-labelledby="sdTitle">
+  <h3 id="sdTitle"></h3>
+  <div id="sdJob" class="sd-job"></div>
+  <div class="row sd-acts" id="sdActs"></div>
+  <h4 class="sd-h">Tawaran <span class="small" id="sdCount"></span></h4>
+  <div id="sdOffers" class="sd-offers"></div>
+  <div class="mfoot"><button class="btn" type="button" data-close="sdov">Tutup</button></div>
+</div></div>
 <div class="ov hide" id="gpov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="gpTitle">
   <h3 id="gpTitle">📍 Import pautan GPS (WhatsGPS)</h3>
   <p class="small">Dalam WhatsGPS: tekan kereta → <b>Share</b> → <b>Copy</b> (atau kongsi ke WhatsApp sendiri). Ulang untuk setiap kereta, kemudian tampal <b>semua sekali</b> di bawah. Sistem padankan ikut no. plat.</p>
@@ -908,7 +941,7 @@
   </form>
   <p class="small" id="avInfo"></p>
   <div id="avRes"></div>
-  <div class="mfoot"><button class="btn" type="button" data-close="avov">Tutup</button><button class="btn" type="button" id="avCopy">Salin jawapan</button><button class="btn ok" type="button" id="avWa">💬 Balas WhatsApp</button></div>
+  <div class="mfoot"><button class="btn" type="button" data-close="avov">Tutup</button><button class="btn" type="button" id="avSupply">📢 Cari dari pembekal</button><button class="btn" type="button" id="avCopy">Salin jawapan</button><button class="btn ok" type="button" id="avWa">💬 Balas WhatsApp</button></div>
 </div></div>
 
 <!-- Ulasan pelanggan -->
@@ -979,14 +1012,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612122117"></script>
-<script src="js/common.js?v=202612122117"></script>
+<script src="js/config.js?v=202612122149"></script>
+<script src="js/common.js?v=202612122149"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612122117"></script>
-<script src="js/idscan.js?v=202612122117"></script>
-<script src="js/waparse.js?v=202612122117"></script>
-<script src="js/admin.js?v=202612122117"></script>
-<script src="js/blur.js?v=202612122117"></script>
-<script src="js/staf-app.js?v=202612122117"></script>
+<script src="js/agreement-pdf.js?v=202612122149"></script>
+<script src="js/idscan.js?v=202612122149"></script>
+<script src="js/waparse.js?v=202612122149"></script>
+<script src="js/admin.js?v=202612122149"></script>
+<script src="js/blur.js?v=202612122149"></script>
+<script src="js/staf-app.js?v=202612122149"></script>
 </body>
 </html>
