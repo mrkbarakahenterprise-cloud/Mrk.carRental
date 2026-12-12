@@ -1079,11 +1079,14 @@ function runnerJobs(d){
       place: back ? [dv.address, dv.note].filter(Boolean).join(' · ') : c?.location || '', map: back ? mapQ(dv.address, dv.lat, dv.lng) : mapQ(c?.location),
       notes: [adds.length && 'Pulangkan: ' + adds.join(', '), b.deposit && `Semak kereta sebelum pulang deposit ${rm(b.deposit)}`].filter(Boolean) }); }
   });
-  agrs.filter(a => a.status !== 'batal' && !(a.booking_id && bkIds.has(a.booking_id))).forEach(a => {
+  // perjanjian yang sudah ada job sama (jadual / tempahan / jualan, kereta & tarikh mula sama) tidak diulang
+  const agDup = a => a.car_id && (blocks.some(b => b.car_id === a.car_id && b.start_date === a.pickup?.date && !/^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)) || bookings.some(b => b.car_id === a.car_id && b.start_date === a.pickup?.date && b.status !== 'batal') || sales.some(x => x.car_id === a.car_id && x.start_date === a.pickup?.date));
+  const agAway = (loc, c) => !!loc && !!c?.location && loc.trim().toLowerCase() !== c.location.trim().toLowerCase();
+  agrs.filter(a => a.status !== 'batal' && !(a.booking_id && bkIds.has(a.booking_id)) && !agDup(a)).forEach(a => {
     const c = carOf(a.car_id), C = a.customer || {}, base = { carId: c?.id, car: lbl(c, [a.vehicle?.model, a.vehicle?.plate].filter(Boolean).join(' ')), name: C.name, phone: C.phone, ref: a.ref };
-    if (a.pickup?.date === d) J.push({ ...base, key:'ag-out-' + a.id, type:'serah', time: a.pickup.time, pair: { label:'Pulang', date: a.ret?.date, time: a.ret?.time, place: a.ret?.location }, place: a.pickup.location || c?.location || '', map: mapQ(a.pickup.location || c?.location),
+    if (a.pickup?.date === d) J.push({ ...base, key:'ag-out-' + a.id, type: agAway(a.pickup.location, c) ? 'hantar' : 'serah', time: a.pickup.time, pair: { label:'Pulang', date: a.ret?.date, time: a.ret?.time, place: a.ret?.location }, place: a.pickup.location || c?.location || '', map: mapQ(a.pickup.location || c?.location),
       notes: [a.status === 'draf' && 'Perjanjian belum ditandatangan', a.calc?.deposit && `Deposit ${rm(a.calc.deposit)}`].filter(Boolean) });
-    if (a.ret?.date === d) J.push({ ...base, key:'ag-in-' + a.id, type:'terima', time: a.ret.time, pair: { label:'Disewa sejak', date: a.pickup?.date, time: a.pickup?.time, place: a.pickup?.location }, place: a.ret.location || c?.location || '', map: mapQ(a.ret.location || c?.location), notes: ['Isi mileage, minyak & aksesori pulang dalam perjanjian'] });
+    if (a.ret?.date === d) J.push({ ...base, key:'ag-in-' + a.id, type: agAway(a.ret.location, c) ? 'ambil' : 'terima', time: a.ret.time, pair: { label:'Disewa sejak', date: a.pickup?.date, time: a.pickup?.time, place: a.pickup?.location }, place: a.ret.location || c?.location || '', map: mapQ(a.ret.location || c?.location), notes: ['Isi mileage, minyak & aksesori pulang dalam perjanjian'] });
   });
   sales.filter(s => !saleIds.has(s.id)).forEach(s => {
     const c = carOf(s.car_id), base = { carId: c?.id, car: lbl(c, s.car_label), name: s.customer, phone: s.phone, ref: 'Jualan' };
