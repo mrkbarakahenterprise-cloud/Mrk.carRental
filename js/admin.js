@@ -1827,7 +1827,7 @@ function gSelfUpd(){
   $('gSelfWrap').classList.toggle('hide', locked && !gEdit?.self_fill); $('g_self').disabled = locked;
   // dalam mod isian sendiri, maklumat peribadi milik pelanggan: staf tidak menimpanya
   document.querySelectorAll('#gForm fieldset')[1].querySelectorAll('input,select').forEach(x => { if (self && gEdit) x.disabled = true; else if (!locked) x.disabled = false; });
-  $('gLink').textContent = self ? 'Hantar pautan isi & tandatangan' : 'Pautan tandatangan';
+  $('gLink').textContent = self ? '📤 Hantar pautan kepada pelanggan' : '📤 Hantar pautan tandatangan';
 }
 $('g_self').addEventListener('change', gSelfUpd);
 function gTotalUpd(){ $('gTotal').textContent = rm(agrTotal({ charges: gnum('g_charges'), delivery: gnum('g_delivery'), extend: gnum('g_extend'), cdw: gnum('g_cdw'), extra1: gnum('g_x1'), extra2: gnum('g_x2') })); }
@@ -1867,7 +1867,7 @@ function openAgreement(a, prefill){
   if (a && agrNeedStaff(a)) { $('gSigned').classList.remove('hide'); $('gSigned').innerHTML = '<b>✅ Pelanggan dah isi maklumat &amp; dokumen.</b> Lengkapkan kereta, tarikh ambil/pulang &amp; caj sewa, tekan Simpan, kemudian hantar semula pautan tandatangan kepada pelanggan.'; }
   if (a && needCheck(a)) $('gSigned').innerHTML += '<br><b>⚠ Diisi sendiri oleh pelanggan.</b> Semak gambar IC / lesen di bahagian 1 lawan maklumat di bahagian 2, kemudian tekan "Sahkan maklumat pelanggan".';
   else if (a?.verified_at) $('gSigned').innerHTML += `<br>Maklumat disahkan staf pada ${esc(new Date(a.verified_at).toLocaleString('en-GB', { timeZone:'Asia/Kuala_Lumpur' }))}.`;
-  $('gLink').classList.toggle('hide', !a || signed || cancelled);
+  $('gLink').classList.toggle('hide', signed || cancelled);
   $('gSave').classList.toggle('hide', cancelled);
   gSelfUpd();
   $('gErr').textContent = ''; $('gOcrMsg').textContent = '';
@@ -1923,14 +1923,21 @@ $('gVerify').onclick = async () => {
   toast('Maklumat pelanggan disahkan'); await loadAgreements(); openAgreement(agrs.find(x => x.id === a.id));
 };
 $('gLink').onclick = async () => {
-  const a = await saveAgreement(); if (!a) return;
+  const win = window.open('', '_blank');   // buka segera supaya tidak disekat pelayar (iPhone)
+  const a = await saveAgreement(); if (!a) { win?.close(); return; }
   const url = agrLink(a), ph = waIntl(a.customer?.phone);
+  const car = [a.vehicle?.model, a.vehicle?.plate ? `(${a.vehicle.plate})` : ''].filter(Boolean).join(' '), co = cfg.name || 'Klang Valley Car Rental';
   const msg = a.self_fill
-    ? `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'Klang Valley Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport & lesen memandu\n2. Isi maklumat anda\n3. Semak terma & tandatangan\n\n${url}`
-    : `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${a.vehicle?.model || ''} (${a.vehicle?.plate || ''}) daripada ${cfg.name || 'Klang Valley Car Rental'}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
+    ? (agrReady(a)
+      ? `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${car} daripada ${co}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport (depan & belakang), lesen memandu (depan & belakang) & bil utiliti\n2. Isi maklumat anda & kenalan kecemasan\n3. Semak butiran & tandatangan\n\n${url}`
+      : custFilled(a)
+        ? `Salam ${a.customer?.name || ''}, butiran sewaan anda telah lengkap${car ? ' (' + car + ')' : ''}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan yang sama, semak kereta, tarikh & bayaran, kemudian tandatangan:\n${url}`
+        : `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, terima kasih kerana memilih ${co}.\n\nSila buka pautan ini dan isi maklumat anda dahulu:\n1. Gambar IC/pasport (depan & belakang)\n2. Gambar lesen memandu (depan & belakang)\n3. Bil utiliti terkini\n4. Maklumat diri & kenalan kecemasan\n\nKami akan lengkapkan butiran kereta & bayaran, kemudian hantar semula pautan yang sama untuk tandatangan.\nNo. rujukan: ${a.ref}\n\n${url}`)
+    : `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${car} daripada ${co}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
   try { await navigator.clipboard.writeText(url); } catch (err) {}
-  if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-  else prompt('Salin pautan tandatangan:', url);
+  const wurl = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  if (win) win.location.href = wurl; else location.href = wurl;
+  toast(ph ? 'Pautan disalin & WhatsApp dibuka' : 'Pautan disalin — pilih pelanggan dalam WhatsApp');
   toast('Pautan tandatangan disalin');
 };
 async function agrPdf(withDocs){
