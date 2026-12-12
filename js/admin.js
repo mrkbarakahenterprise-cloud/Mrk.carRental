@@ -1826,7 +1826,7 @@ function gSelfUpd(){
   const self = $('g_self').checked, locked = !!gEdit && gEdit.status !== 'draf';
   $('gSelfWrap').classList.toggle('hide', locked && !gEdit?.self_fill); $('g_self').disabled = locked;
   // dalam mod isian sendiri, maklumat peribadi milik pelanggan: staf tidak menimpanya
-  document.querySelectorAll('#gForm fieldset')[1].querySelectorAll('input,select').forEach(x => { if (self && gEdit) x.disabled = true; else if (!locked) x.disabled = false; });
+  document.querySelectorAll('#gForm fieldset')[1].querySelectorAll('input,select').forEach(x => { if (self && gEdit && custFilled(gEdit)) x.disabled = true; else if (!locked) x.disabled = false; });
   $('gLink').textContent = self ? '📤 Hantar pautan kepada pelanggan' : '📤 Hantar pautan tandatangan';
 }
 $('g_self').addEventListener('change', gSelfUpd);
@@ -1880,7 +1880,7 @@ async function saveAgreement(){
   const o = readAgreement(); $('gErr').textContent = '';
   const signed = gEdit?.status === 'ditandatangan';
   const body = signed ? { ret: o.ret, accessories: o.accessories, remarks: o.remarks } : o;
-  if (!signed && selfMode && gEdit) delete body.customer;   // jangan timpa maklumat yang pelanggan isi
+  if (!signed && selfMode && gEdit && custFilled(gEdit)) delete body.customer;   // jangan timpa maklumat yang pelanggan isi
   $('gSave').disabled = true; $('gSave').textContent = 'Menyimpan…';
   try {
     let row = gEdit;
