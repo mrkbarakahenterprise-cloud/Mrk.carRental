@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612121222">
+<link rel="stylesheet" href="css/admin.css?v=202612121306">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -408,6 +408,8 @@
     <div class="f"><label for="f_price">Harga sehari (RM)</label><input id="f_price" type="number" min="0" step="0.01" required></div>
     <div class="f"><label for="f_price_week">Harga seminggu / 7 hari (RM)</label><input id="f_price_week" type="number" min="0" step="0.01" placeholder="Kosong = tiada pakej"></div>
     <div class="f"><label for="f_price_month">Harga sebulan / 30 hari (RM)</label><input id="f_price_month" type="number" min="0" step="0.01" placeholder="Kosong = tiada pakej"></div>
+    <div class="f full"><label for="f_gps">📍 Pautan GPS (WhatsGPS → Share → Copy)</label><input id="f_gps" type="url" inputmode="url" placeholder="https://www.whatsgps.com/#/track-saas?...shareId=..."><span class="small">Staf sahaja — tidak dipaparkan kepada pelanggan.</span></div>
+    <div class="f"><label for="f_gps_exp">Pautan GPS sah hingga</label><input id="f_gps_exp" type="date"><span class="small">Ikut "Share time limit" dalam WhatsGPS</span></div>
     <div class="f"><label for="f_target_days">Sasaran disewa (hari / bulan) *</label><input id="f_target_days" type="number" min="1" max="31" step="1" required placeholder="cth 15"><span class="small">Untuk semak prestasi kereta</span></div>
     <div class="f"><label for="f_hour_rate">Caj lebih masa (RM / jam)</label><input id="f_hour_rate" type="number" min="0" step="0.5" placeholder="Kosong = kadar lalai syarikat"></div>
     <div class="f"><label for="f_deposit">Deposit (RM)</label><input id="f_deposit" type="number" min="0" step="0.01"></div>
@@ -956,14 +958,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612121222"></script>
-<script src="js/common.js?v=202612121222"></script>
+<script src="js/config.js?v=202612121306"></script>
+<script src="js/common.js?v=202612121306"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612121222"></script>
-<script src="js/idscan.js?v=202612121222"></script>
-<script src="js/waparse.js?v=202612121222"></script>
-<script src="js/admin.js?v=202612121222"></script>
-<script src="js/blur.js?v=202612121222"></script>
-<script src="js/staf-app.js?v=202612121222"></script>
+<script src="js/agreement-pdf.js?v=202612121306"></script>
+<script src="js/idscan.js?v=202612121306"></script>
+<script src="js/waparse.js?v=202612121306"></script>
+<script src="js/admin.js?v=202612121306"></script>
+<script src="js/blur.js?v=202612121306"></script>
+<script src="js/staf-app.js?v=202612121306"></script>
 </body>
 </html>

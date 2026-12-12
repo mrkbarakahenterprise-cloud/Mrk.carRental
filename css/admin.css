@@ -685,3 +685,6 @@ a.li:hover b{color:var(--brand)}
 .dc-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .dc-quick button{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--soft);color:var(--ink);font-weight:600}
 .dc-quick button.on{border-color:var(--red,#d7263d);background:rgba(215,38,61,.1)}
+.gps-btn{text-decoration:none;white-space:nowrap}
+a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(37,99,235,.12);color:#2563eb;border-radius:10px;padding:6px 10px;font-weight:700}
+.gps-exp{opacity:.7;color:#b45309!important;background:rgba(180,83,9,.12)!important}

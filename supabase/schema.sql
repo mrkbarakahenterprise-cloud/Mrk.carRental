@@ -1330,3 +1330,6 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 
 -- doc_number_monthly (12/12/2026): nombor dokumen ikut bulan, cth INV-2612-001 / RS-2612-001 / QT-2612-001
 -- (doc_counters.yr kini menyimpan YYMM). Jika staf isi nombor sendiri, ia digunakan (huruf besar, unik per pengeluar).
+
+-- car_gps_links (12/12/2026): pautan kongsi WhatsGPS per kereta, staf sahaja (RLS is_staff). Bukan dalam jadual cars
+-- kerana cars boleh dibaca umum. Lajur: car_id (pk), url, expires_on, updated_by, updated_at.

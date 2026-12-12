@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps()]);
   booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500);
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -185,7 +185,7 @@ function renderArmada(){
   $('aBody').innerHTML = r.length ? r.map(c => `<tr><td><b>${esc(c.brand)} ${esc(c.name)}</b>${c.owner_id ? `<div class="small">Rakan: ${esc(owners.find(w => w.id === c.owner_id)?.name || '—')}</div>` : ''}${c.booking_wa ? `<div class="small">Tempahan → WhatsApp ${esc(c.booking_wa)}</div>` : ''}</td><td>${esc(c.plate)}</td><td>${esc(c.category)}</td><td class="num">${promoOn(c) ? `<s class="small">${esc(c.price)}</s> <b class="pr">${esc(priceOn(c))}</b><br><span class="pbadge">-${esc(pctTxt(c.promo_percent))}%</span>` : esc(c.price)}</td>
     <td><select class="st-${esc(c.status)}" data-st="${esc(c.id)}" aria-label="Status">${Object.keys(ST).map(k => `<option value="${k}"${c.status===k?' selected':''}>${ST[k]}</option>`).join('')}</select></td>
     <td>${c.status === 'tersedia' ? '—' : esc(fmtD(c.available_from)) || '—'}</td>
-    <td><div class="acts"><button data-ed="${esc(c.id)}">Sunting</button><button class="del" data-dl="${esc(c.id)}">Padam</button></div></td></tr>`).join('')
+    <td><div class="acts">${gpsBtn(c.id, 'btn sm')}<button data-ed="${esc(c.id)}">Sunting</button><button class="del" data-dl="${esc(c.id)}">Padam</button></div></td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">Belum ada kereta. Tekan “Tambah kereta”.</td></tr>`;
 }
 function renderAlerts(){
@@ -353,6 +353,7 @@ function openCar(c, prefill){
   galOld = carImgs(d); gal = galOld.map(x => ({ url: x.url, gen: !!x.gen })); renderGal();
   renderAddonRows(d.addons);
   const agp = c && agPrices.find(x => x.car_id === c.id); $('f_agent').value = agp ? +agp.price : ''; agHintUpd();
+  const gp = c && gpsOf(c.id); $('f_gps').value = gp?.url || ''; $('f_gps_exp').value = gp?.expires_on || (c ? '' : '');
   const fl = featList(d); document.querySelectorAll('#featGrid input').forEach(x => x.checked = fl.includes(x.value)); $('featOther').value = fl.filter(f => !FEATURES.includes(f)).join(', ');
   aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
   $('ov').classList.remove('hide'); $('f_brand').focus();
@@ -398,6 +399,9 @@ $('mSave').onclick = async () => {
     const error = res.error;
     if (error) { toast(error.code === '23505' ? 'No. plat sudah wujud' : 'Gagal simpan: ' + error.message); return; }
     const carId = editId || res.data?.id, agv = $('f_agent').value.trim();
+    if (carId) { const gu = $('f_gps').value.trim(), ge = $('f_gps_exp').value || null, old = gpsOf(carId);
+      if (gu && !/^https:\/\//i.test(gu)) toast('Pautan GPS mesti bermula dengan https://');
+      else if (gu ? (gu !== old?.url || ge !== (old?.expires_on || null)) : old) { const gr = gu ? await sb.from('car_gps').upsert({ car_id: carId, url: gu, expires_on: ge, updated_at: new Date().toISOString() }) : await sb.from('car_gps').delete().eq('car_id', carId); if (gr.error) toast('Pautan GPS gagal disimpan: ' + gr.error.message); else loadGps(); } }
     if (carId) { const ar = agv === '' ? await sb.from('car_agent_prices').delete().eq('car_id', carId) : await sb.from('car_agent_prices').upsert({ car_id: carId, price: r2(+agv), updated_at: new Date().toISOString() }); if (ar.error) toast('Kereta disimpan, tetapi harga ejen gagal: ' + ar.error.message); else loadAgents(); }
     if (!editId && pendingApp) { await sb.from('fleet_applications').update({ status:'diterima', car_id: res.data?.id || null }).eq('id', pendingApp); pendingApp = null; loadFleet(); }
     const keep = new Set(outImgs.map(x => x.url)), gone = galOld.map(x => !keep.has(x.url) && storagePath(x.url)).filter(Boolean);
@@ -1299,7 +1303,7 @@ function renderJobList(){
   const daysIn = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => { const s = j.s < `${mo}-01` ? `${mo}-01` : j.s, eMo = addDays(`${mo}-01`, new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate()), e = j.e > eMo ? eMo : j.e; return a + Math.max(0, s === j.s && e === j.e ? blkSpan(j.ref, s, e).days : nDays(s, e)); }, 0);
   const sumMo = inMo.filter(j => !offL.test(j.label)).reduce((a, j) => a + val(j), 0);
   const monthName = new Date(+mo.slice(0, 4), +mo.slice(5) - 1, 1).toLocaleDateString('ms-MY', { month:'long', year:'numeric' });
-  $('jlTitle').innerHTML = car ? `🚗 ${esc(car.brand)} ${esc(car.name)} <span class="small">${esc(car.plate)}</span>` : `<i class="jl-dot" style="background:${labelColor(ctx.label)}"></i> ${esc(ctx.label)}`;
+  $('jlTitle').innerHTML = car ? `🚗 ${esc(car.brand)} ${esc(car.name)} <span class="small">${esc(car.plate)}</span> ${gpsBtn(car.id, 'btn sm')}` : `<i class="jl-dot" style="background:${labelColor(ctx.label)}"></i> ${esc(ctx.label)}`;
   $('jlStats').innerHTML = `<div><b>${inMo.filter(j => !offL.test(j.label)).length}</b><span>job ${esc(monthName)}</span></div><div><b>${daysIn}</b><span>hari disewa</span></div><div><b>${esc(rm(sumMo))}</b><span>nilai sewa</span></div>`
     + (car ? `<div><b>${Math.round(daysIn / new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate() * 100)}%</b><span>penggunaan</span></div>` : `<div><b>${new Set(inMo.map(j => j.car?.id)).size}</b><span>kereta</span></div>`);
   const tabs = [['semasa', `Sedang (${now.length})`], ['akan', `Akan datang (${next.length})`], ['lepas', `Selesai (${past.length})`]];
@@ -2034,13 +2038,23 @@ function inspFor(link){
   if (!link.kind) return null;
   return insps.find(x => x.kind === link.kind && ((link.block_id && x.block_id === link.block_id) || (link.booking_id && x.booking_id === link.booking_id) || (link.sale_id && x.sale_id === link.sale_id)));
 }
+/* ---- Pautan GPS (WhatsGPS share link) — jadual car_gps, staf sahaja ---- */
+let gpsL = [];
+const gpsOf = id => gpsL.find(g => g.car_id === id);
+async function loadGps(){ const { data } = await sb.from('car_gps').select('*'); gpsL = data || []; renderRunner(); renderArmada(); }
+function gpsBtn(carId, cls = 'linkbtn'){
+  const g = carId && gpsOf(carId); if (!g) return '';
+  const exp = g.expires_on && g.expires_on < today(), soon = !exp && g.expires_on && g.expires_on <= addDays(today(), 3);
+  return `<a class="${cls} gps-btn${exp ? ' gps-exp' : ''}" href="${esc(g.url)}" target="_blank" rel="noopener" title="${exp ? 'Pautan GPS mungkin sudah luput — jana semula dalam WhatsGPS' : 'Lokasi semasa (WhatsGPS)'}">📍 GPS${exp ? ' (luput?)' : soon ? ' · luput ' + fmtD(g.expires_on) : ''}</a>`;
+}
 function opsJobBtns(j, d){
   const L = jobLink(j.key), done = inspFor(L), out = RTYPE[j.type][2] === 'r-out';
   const ph = waIntl(j.phone), td = today();
   const remind = ph && (d === td || d === addDays(td, 1)) ? `<button type="button" class="linkbtn" data-rwa="${esc(j.key)}">💬 Ingatkan pelanggan</button>` : '';
   const insp = L.kind ? (done ? `<button type="button" class="linkbtn ok" data-insv="${esc(done.id)}">✓ ${out ? 'Serah' : 'Pulang'} direkod (${(done.photos || []).length} gambar)</button>`
     : `<button type="button" class="linkbtn" data-insn="${esc(j.key)}" data-car="${esc(j.carId || '')}" data-who="${esc(j.name || '')}">📷 Rekod ${out ? 'serah' : 'pulang'}</button>`) : '';
-  return insp || remind ? `<div class="rj-ops">${insp}${remind}</div>` : '';
+  const gps = gpsBtn(j.carId);
+  return insp || remind || gps ? `<div class="rj-ops">${gps}${insp}${remind}</div>` : '';
 }
 function remindText(j, d){
   const out = RTYPE[j.type][2] === 'r-out', when = d === today() ? 'hari ini' : 'esok', co = cfg.name || 'Klang Valley Car Rental';
