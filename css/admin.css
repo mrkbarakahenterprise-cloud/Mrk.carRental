@@ -688,3 +688,7 @@ a.li:hover b{color:var(--brand)}
 .gps-btn{text-decoration:none;white-space:nowrap}
 a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(37,99,235,.12);color:#2563eb;border-radius:10px;padding:6px 10px;font-weight:700}
 .gps-exp{opacity:.7;color:#b45309!important;background:rgba(180,83,9,.12)!important}
+.gp-res{display:grid;gap:4px;margin:8px 0;max-height:240px;overflow:auto}
+.gp-row{font-size:13px;padding:6px 8px;border-radius:8px;background:var(--soft)}
+.gp-row.no{color:#b45309}
+#pArmada .bar .acts{display:flex;gap:8px;flex-wrap:wrap}

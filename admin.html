@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612121306">
+<link rel="stylesheet" href="css/admin.css?v=202612121314">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -159,7 +159,7 @@
 
   <!-- ARMADA -->
   <div id="pArmada">
-    <div class="bar"><div><h2>Kereta</h2><div class="sub">Status kereta dikemas kini terus ke laman pelanggan.</div></div><button class="btn pri" id="addBtn">+ Tambah kereta</button></div>
+    <div class="bar"><div><h2>Kereta</h2><div class="sub">Status kereta dikemas kini terus ke laman pelanggan.</div></div><div class="acts"><button class="btn" id="gpsImpBtn">📍 Import GPS</button><button class="btn pri" id="addBtn">+ Tambah kereta</button></div></div>
     <div class="stats" id="stats"></div>
     <div class="alerts" id="alerts"></div>
     <div class="panel">
@@ -394,6 +394,14 @@
 </main>
 
 <!-- Borang kereta -->
+<div class="ov hide" id="gpov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="gpTitle">
+  <h3 id="gpTitle">📍 Import pautan GPS (WhatsGPS)</h3>
+  <p class="small">Dalam WhatsGPS: tekan kereta → <b>Share</b> → <b>Copy</b> (atau kongsi ke WhatsApp sendiri). Ulang untuk setiap kereta, kemudian tampal <b>semua sekali</b> di bawah. Sistem padankan ikut no. plat.</p>
+  <div class="f"><label for="gpText">Tampal di sini</label><textarea id="gpText" rows="7" placeholder="TOYOTA VELLFIRE ANH20 LE776 https://www.whatsgps.com/#/track-saas?...shareId=...&#10;PERODUA AXIA VKM5761 https://www.whatsgps.com/..."></textarea></div>
+  <div class="f"><label for="gpExp">Sah hingga</label><input id="gpExp" type="date"><span class="small">Ikut "Share time limit" yang dipilih</span></div>
+  <div id="gpRes" class="gp-res"></div>
+  <div class="mfoot"><button class="btn" type="button" data-close="gpov">Tutup</button><button class="btn pri" type="button" id="gpSave" disabled>Simpan</button></div>
+</div></div>
 <div class="ov hide" id="ov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <h3 id="mTitle">Tambah kereta</h3>
   <form id="mForm" class="fgrid">
@@ -958,14 +966,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612121306"></script>
-<script src="js/common.js?v=202612121306"></script>
+<script src="js/config.js?v=202612121314"></script>
+<script src="js/common.js?v=202612121314"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612121306"></script>
-<script src="js/idscan.js?v=202612121306"></script>
-<script src="js/waparse.js?v=202612121306"></script>
-<script src="js/admin.js?v=202612121306"></script>
-<script src="js/blur.js?v=202612121306"></script>
-<script src="js/staf-app.js?v=202612121306"></script>
+<script src="js/agreement-pdf.js?v=202612121314"></script>
+<script src="js/idscan.js?v=202612121314"></script>
+<script src="js/waparse.js?v=202612121314"></script>
+<script src="js/admin.js?v=202612121314"></script>
+<script src="js/blur.js?v=202612121314"></script>
+<script src="js/staf-app.js?v=202612121314"></script>
 </body>
 </html>

@@ -2047,6 +2047,28 @@ function gpsBtn(carId, cls = 'linkbtn'){
   const exp = g.expires_on && g.expires_on < today(), soon = !exp && g.expires_on && g.expires_on <= addDays(today(), 3);
   return `<a class="${cls} gps-btn${exp ? ' gps-exp' : ''}" href="${esc(g.url)}" target="_blank" rel="noopener" title="${exp ? 'Pautan GPS mungkin sudah luput — jana semula dalam WhatsGPS' : 'Lokasi semasa (WhatsGPS)'}">📍 GPS${exp ? ' (luput?)' : soon ? ' · luput ' + fmtD(g.expires_on) : ''}</a>`;
 }
+const plateKey = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function gpParse(t){
+  const out = [], re = /(https:\/\/[^\s]*whatsgps[^\s]*)/gi; let m, last = 0;
+  while ((m = re.exec(t))) { const txt = t.slice(last, m.index); last = re.lastIndex; const lab = txt.split(/\n/).map(x => x.trim()).filter(Boolean).pop() || '';
+    const K = plateKey(lab), car = cars.filter(c => plateKey(c.plate).length >= 3 && K.includes(plateKey(c.plate))).sort((a, b) => plateKey(b.plate).length - plateKey(a.plate).length)[0];
+    out.push({ lab, url: m[1].replace(/[),.]+$/, ''), car }); }
+  return out;
+}
+function gpRender(){
+  const L = gpParse($('gpText').value), ok = L.filter(x => x.car);
+  $('gpRes').innerHTML = L.length ? `<div class="small"><b>${ok.length}</b> dipadankan · ${L.length - ok.length} tidak dijumpai</div>` + L.map(x => `<div class="gp-row ${x.car ? 'ok' : 'no'}">${x.car ? '✅' : '⚠️'} ${esc(x.car ? `${x.car.brand} ${x.car.name} (${x.car.plate})` : (x.lab || 'Tiada nama') + ' — plat tidak dijumpai')}${x.car && gpsOf(x.car.id) ? ' <span class="small">(ganti pautan lama)</span>' : ''}</div>`).join('') : '';
+  $('gpSave').disabled = !ok.length; $('gpSave').textContent = ok.length ? `Simpan ${ok.length} pautan` : 'Simpan';
+}
+$('gpsImpBtn').onclick = () => { $('gpText').value = ''; $('gpExp').value = addDays(today(), 30); gpRender(); $('gpov').classList.remove('hide'); $('gpText').focus(); };
+$('gpText').addEventListener('input', gpRender);
+$('gpSave').onclick = async () => {
+  const seen = new Set(), rows = gpParse($('gpText').value).filter(x => x.car && !seen.has(x.car.id) && seen.add(x.car.id)).map(x => ({ car_id: x.car.id, url: x.url, expires_on: $('gpExp').value || null, updated_at: new Date().toISOString() }));
+  if (!rows.length) return; $('gpSave').disabled = true;
+  const { error } = await sb.from('car_gps').upsert(rows, { onConflict: 'car_id' }); $('gpSave').disabled = false;
+  if (error) return toast('Gagal: ' + error.message);
+  $('gpov').classList.add('hide'); toast(`📍 ${rows.length} pautan GPS disimpan`); loadGps();
+};
 function opsJobBtns(j, d){
   const L = jobLink(j.key), done = inspFor(L), out = RTYPE[j.type][2] === 'r-out';
   const ph = waIntl(j.phone), td = today();
