@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -908,11 +908,11 @@ $('refreshBtn').onclick = async () => { await Promise.all([loadCars(), loadSales
 
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
-  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide') && !['#ulasan','#runner'].includes(el.getAttribute('href')));
+  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide') && !['#ulasan','#runner','#gps'].includes(el.getAttribute('href')));
   // pintasan utama di atas menu Lagi
   const rvN = +$('rvBadge').textContent || 0;
   const runN = +$('runBadge').textContent || 0;
-  $('moreSheet').innerHTML = `<a href="#runner" class="more-hero more-run"><span class="mh-ico">🚚</span><span><b>Tugasan runner</b><small>Hantar, ambil &amp; pulang hari ini</small></span>${runN ? `<span class="nbadge">${runN}</span>` : ''}</a><a href="#ulasan" class="more-hero"><span class="mh-ico">⭐</span><span><b>Ulasan pelanggan</b><small>Jemput, semak &amp; terbit ulasan</small></span>${rvN ? `<span class="nbadge">${rvN}</span>` : ''}</a>` + items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
+  $('moreSheet').innerHTML = `<a href="#runner" class="more-hero more-run"><span class="mh-ico">🚚</span><span><b>Tugasan runner</b><small>Hantar, ambil &amp; pulang hari ini</small></span>${runN ? `<span class="nbadge">${runN}</span>` : ''}</a><a href="#gps" class="more-hero more-gps"><span class="mh-ico">📍</span><span><b>GPS kenderaan</b><small>Lokasi semua kereta (WhatsGPS)</small></span>${gpsExpN() ? `<span class="nbadge">${gpsExpN()}</span>` : ''}</a><a href="#ulasan" class="more-hero"><span class="mh-ico">⭐</span><span><b>Ulasan pelanggan</b><small>Jemput, semak &amp; terbit ulasan</small></span>${rvN ? `<span class="nbadge">${rvN}</span>` : ''}</a>` + items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
     ? `<a href="${esc(el.getAttribute('href'))}"${el.target ? ' target="_blank"' : ''}>${el.innerHTML}</a>`
     : `<button type="button" data-act="${esc(el.id)}">${el.innerHTML}</button>`).join('');
   $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
@@ -2002,7 +2002,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -2041,7 +2041,38 @@ function inspFor(link){
 /* ---- Pautan GPS (WhatsGPS share link) — jadual car_gps, staf sahaja ---- */
 let gpsL = [];
 const gpsOf = id => gpsL.find(g => g.car_id === id);
-async function loadGps(){ const { data } = await sb.from('car_gps').select('*'); gpsL = data || []; renderRunner(); renderArmada(); }
+async function loadGps(){ const { data } = await sb.from('car_gps').select('*'); gpsL = data || []; renderRunner(); renderArmada(); if (location.hash === '#gps') renderGpsPage(); }
+const gpsSt = c => { const g = gpsOf(c.id); return !g ? 'tiada' : g.expires_on && g.expires_on < today() ? 'luput' : 'ada'; };
+const gpsExpN = () => cars.filter(c => gpsSt(c) === 'luput').length;
+let gsTab = 'semua';
+function gsWho(id){ const td = today(), b = blocks.find(x => x.car_id === id && x.start_date <= td && x.end_date > td && !/^(OFF|BELUM MULA|SERVIS)$/i.test(x.label)); return b ? (b.customer || b.label) : ''; }
+function renderGpsPage(){
+  const n = k => cars.filter(c => k === 'semua' || gpsSt(c) === k).length;
+  $('gsStats').innerHTML = `<div class="stat"><b>${cars.length}</b>Kereta</div><div class="stat g"><b>${n('ada')}</b>Ada pautan</div><div class="stat r"><b>${n('tiada')}</b>Belum ada</div><div class="stat y"><b>${n('luput')}</b>Luput</div>`;
+  $('gsTabs').innerHTML = [['semua','Semua'],['tiada','Belum ada'],['ada','Ada pautan'],['luput','Luput']].map(([k, l]) => `<button type="button" class="chipf" data-gt="${k}" aria-pressed="${gsTab === k}">${l} <b>${n(k)}</b></button>`).join('');
+  const q = $('gsQ').value.trim().toLowerCase(), Q = plateKey(q);
+  const L = [...cars].filter(c => (gsTab === 'semua' || gpsSt(c) === gsTab) && (!q || `${c.brand} ${c.name}`.toLowerCase().includes(q) || (Q && plateKey(c.plate).includes(Q)))).sort(byName);
+  $('gsList').innerHTML = L.length ? L.map(c => { const g = gpsOf(c.id), st = gpsSt(c), who = gsWho(c.id);
+    return `<div class="gs-card gs-${st}" data-gcar="${esc(c.id)}">
+      <div class="gs-h"><div><b>${esc(c.brand)} ${esc(c.name)}</b> <span class="small">${esc(c.plate)}</span>${who ? `<div class="small">🚗 Sedang disewa: ${esc(who)}</div>` : ''}</div>${gpsBtn(c.id, 'btn sm')}</div>
+      <div class="gs-f"><input type="url" inputmode="url" class="gs-url" placeholder="Tampal pautan WhatsGPS…" value="${esc(g?.url || '')}" aria-label="Pautan GPS ${esc(c.plate)}">
+      <input type="date" class="gs-exp" value="${esc(g?.expires_on || '')}" aria-label="Sah hingga"><button type="button" class="btn sm pri gs-save">Simpan</button>${g ? '<button type="button" class="btn sm del gs-del">Padam</button>' : ''}</div>
+      <div class="small gs-note">${g ? (st === 'luput' ? '⚠️ Pautan luput ' + fmtD(g.expires_on) + ' — Share semula dalam WhatsGPS' : g.expires_on ? 'Sah hingga ' + fmtD(g.expires_on) : 'Tiada tarikh luput') : 'Belum ada pautan'}</div></div>`; }).join('') : none('Tiada kereta.');
+}
+$('gsQ').addEventListener('input', renderGpsPage);
+$('gsTabs').addEventListener('click', e => { const b = e.target.closest('[data-gt]'); if (b) { gsTab = b.dataset.gt; renderGpsPage(); } });
+$('gsList').addEventListener('paste', e => { const i = e.target.closest('.gs-url'); if (!i) return; const ex = i.parentElement.querySelector('.gs-exp'); if (!ex.value) ex.value = addDays(today(), 30); setTimeout(() => { const m = i.value.match(/https:\/\/\S+/); if (m) i.value = m[0]; }, 0); });
+$('gsList').addEventListener('click', async e => {
+  const card = e.target.closest('[data-gcar]'); if (!card) return; const id = card.dataset.gcar;
+  if (e.target.closest('.gs-save')) {
+    const url = (card.querySelector('.gs-url').value.match(/https:\/\/\S+/) || [''])[0], exp = card.querySelector('.gs-exp').value || null;
+    if (!url) return toast('Tampal pautan GPS (bermula https://)');
+    const { error } = await sb.from('car_gps').upsert({ car_id: id, url, expires_on: exp, updated_at: new Date().toISOString() }); if (error) return toast('Gagal: ' + error.message);
+    toast('📍 Pautan GPS disimpan'); loadGps();
+  }
+  if (e.target.closest('.gs-del')) confirmDel('Padam pautan GPS kereta ini?', async () => { const { error } = await sb.from('car_gps').delete().eq('car_id', id); if (error) return toast('Gagal: ' + error.message); toast('Dipadam'); loadGps(); });
+});
+$('gpsImp2').onclick = () => $('gpsImpBtn').click();
 function gpsBtn(carId, cls = 'linkbtn'){
   const g = carId && gpsOf(carId); if (!g) return '';
   const exp = g.expires_on && g.expires_on < today(), soon = !exp && g.expires_on && g.expires_on <= addDays(today(), 3);

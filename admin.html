@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612121314">
+<link rel="stylesheet" href="css/admin.css?v=202612121322">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,6 +79,7 @@
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
   <a href="#dokumen" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Invois &amp; resit<span class="nbadge hide" id="dcBadge"></span></a>
+  <a href="#gps" class="m-more"><svg class="ico"><use href="#i-car"/></svg>GPS kenderaan</a>
   <a href="#prestasi" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Prestasi kereta<span class="nbadge hide" id="pfBadge"></span></a>
   <a href="#kos" class="m-more"><svg class="ico"><use href="#i-tool"/></svg>Kos kereta</a>
   <a href="#laporan" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Laporan</a>
@@ -260,6 +261,13 @@
 
   <!-- KOS KERETA -->
   <!-- PRESTASI KERETA: untung rugi, sasaran, kos tetap -->
+  <div id="pGps" class="hide">
+    <div class="bar"><div><h2>📍 GPS kenderaan</h2><div class="sub">Pautan lokasi WhatsGPS setiap kereta. Tampal pautan (WhatsGPS → Share → Copy) di kereta berkenaan dan tekan Simpan. Staf sahaja.</div></div>
+      <div class="acts"><a class="btn" href="https://www.whatsgps.com/" target="_blank" rel="noopener">🌐 Buka WhatsGPS</a><button class="btn" type="button" id="gpsImp2">📋 Import beramai</button></div></div>
+    <div class="stats" id="gsStats"></div>
+    <div class="row gs-tools"><input id="gsQ" type="search" placeholder="Cari kereta / plat…" aria-label="Cari kereta"><div class="chips" id="gsTabs"></div></div>
+    <div id="gsList" class="gs-list"></div>
+  </div>
   <div id="pPrestasi" class="hide">
     <div class="bar"><div><h2>Prestasi kereta</h2><div class="sub">Untung rugi sebenar setiap kereta selepas kos harian, kos tetap (loan, insurans, cukai jalan) &amp; bayaran pemilik — berbanding sasaran hari disewa.</div></div>
       <div class="row"><div class="seg-s" id="pfRange"><button type="button" data-pr="1">Bulan ini</button><button type="button" data-pr="3">3 bulan</button><button type="button" data-pr="6" aria-pressed="true">6 bulan</button><button type="button" data-pr="12">12 bulan</button></div></div></div>
@@ -966,14 +974,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612121314"></script>
-<script src="js/common.js?v=202612121314"></script>
+<script src="js/config.js?v=202612121322"></script>
+<script src="js/common.js?v=202612121322"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612121314"></script>
-<script src="js/idscan.js?v=202612121314"></script>
-<script src="js/waparse.js?v=202612121314"></script>
-<script src="js/admin.js?v=202612121314"></script>
-<script src="js/blur.js?v=202612121314"></script>
-<script src="js/staf-app.js?v=202612121314"></script>
+<script src="js/agreement-pdf.js?v=202612121322"></script>
+<script src="js/idscan.js?v=202612121322"></script>
+<script src="js/waparse.js?v=202612121322"></script>
+<script src="js/admin.js?v=202612121322"></script>
+<script src="js/blur.js?v=202612121322"></script>
+<script src="js/staf-app.js?v=202612121322"></script>
 </body>
 </html>

@@ -692,3 +692,13 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .gp-row{font-size:13px;padding:6px 8px;border-radius:8px;background:var(--soft)}
 .gp-row.no{color:#b45309}
 #pArmada .bar .acts{display:flex;gap:8px;flex-wrap:wrap}
+.more-sheet a.more-hero.more-gps{background:linear-gradient(135deg,#0f9d58,#0b6b3c)}
+.gs-tools{gap:8px;flex-wrap:wrap;margin:8px 0}
+.gs-tools input[type=search]{flex:1 1 200px}
+.gs-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.gs-card{border:1px solid var(--line,#ddd);border-radius:14px;padding:12px;background:var(--card,#fff);display:grid;gap:8px;border-left:4px solid #9ca3af}
+.gs-card.gs-ada{border-left-color:#16a34a}.gs-card.gs-luput{border-left-color:#d97706}
+.gs-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.gs-f{display:flex;gap:6px;flex-wrap:wrap}
+.gs-f .gs-url{flex:1 1 100%;min-width:0}
+.gs-f .gs-exp{flex:1 1 140px}
