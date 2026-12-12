@@ -348,7 +348,7 @@ async function showRefBar(){
 async function loadCars(){
   const [{ data, error }, bz] = await Promise.all([sb.from('cars').select('*'), sb.rpc('car_busy')]);
   if (error) { $('count').textContent = 'Tidak dapat memuatkan senarai kereta.'; return; }
-  cars = data; busy = bz.data || []; loaded = true; render(); openFromLink();
+  cars = data.map(c => ({ ...c, location: c.location ? c.location.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()) : '' })); busy = bz.data || []; loaded = true; render(); openFromLink();
 }
 async function loadSettings(){
   const { data } = await sb.from('settings').select('*').eq('id', 1).maybeSingle();

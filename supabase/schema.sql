@@ -1341,3 +1341,6 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- supply_jobs_offers (12/12/2026): "Cari unit pembekal". supply_jobs (kod K123456) & supply_offers, staf sahaja (RLS).
 -- Awam (anon): supply_job_view(code), supply_offer_submit(code, jsonb) — semak job dibuka, bajet maksimum, had 3 tawaran / telefon.
 -- Bucket peribadi supply-offers: anon muat naik ke <kod>/ hanya bila supply_job_open(kod); staf baca melalui signed URL.
+
+-- cars_location_normalize (12/12/2026): trigger cars_location_norm — lokasi/cawangan disimpan Title Case (initcap) supaya
+-- "AMPANG" dan "Ampang" tidak jadi dua cawangan di laman pelanggan.
