@@ -1357,3 +1357,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 
 -- car_outsource (13/12/2026): kereta milik pembekal luar (staf sahaja; tiada bendera dalam jadual cars yang awam).
 -- Dikecualikan daripada Jadual, kereta kosong harian, Prestasi & GPS; tempahan ditanda untuk sahkan dengan pembekal.
+
+-- doc_number_global_running (13/12/2026): satu siri berterusan untuk seluruh syarikat (bukan per rakan armada); elak nombor bertindih.
