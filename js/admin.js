@@ -165,9 +165,13 @@ const AB_PRESET = {
   showroom: ['Bilik pameran', 'modern luxury car showroom interior, polished light grey floor, soft white lighting, glass windows, empty, no cars, no people, professional automotive photography backdrop, eye level'],
   beach: ['Tepi pantai', 'empty coastal road beside a tropical beach in Malaysia, palm trees, turquoise sea, sunny blue sky, no cars, no people, no vehicles, professional automotive photography backdrop, eye level, empty foreground road']
 };
+let abTmp = [];
 function abSelect(reset){
   const sel = $('imgBg'); if (!sel) return; const cur = reset ? '' : sel.value;
-  sel.innerHTML = '<option value="studio">⬜ Studio (kosong)</option>' + abL().map(b => `<option value="${esc(b.url)}">🖼️ ${esc(b.name || 'Latar')}</option>`).join('');
+  const have = new Set(abL().map(b => (b.name || '').toLowerCase())), ICO = { putrajaya:'🕌', kl:'🌆', showroom:'🏢', beach:'🌴' };
+  sel.innerHTML = '<option value="studio">⬜ Studio (kosong)</option>' + abL().map(b => `<option value="${esc(b.url)}">🖼️ ${esc(b.name || 'Latar')}</option>`).join('')
+    + abTmp.map(b => `<option value="${esc(b.url)}">${ICO[b.key] || '🖼️'} ${esc(b.name)} (sementara)</option>`).join('')
+    + Object.entries(AB_PRESET).filter(([k, P]) => !have.has(P[0].toLowerCase()) && !abTmp.some(b => b.key === k)).map(([k, P]) => `<option value="gen:${k}">${ICO[k]} ${esc(P[0])} — jana dengan AI</option>`).join('');
   const want = [cur, cfg.ai_bg_default].find(v => v && [...sel.options].some(o => o.value === v)); sel.value = want || 'studio';
 }
 function renderAb(){
@@ -195,6 +199,27 @@ $('abFile').addEventListener('change', async e => { const f = e.target.files[0];
 $('abGen').onclick = () => $('abGenBox').classList.toggle('hide');
 $('abPreset').addEventListener('change', () => $('abPrompt').classList.toggle('hide', $('abPreset').value !== 'custom'));
 let abBlob = null;
+async function abGenerate(k){
+  const P = AB_PRESET[k];
+  return fetchImgBlob(`https://image.pollinations.ai/prompt/${encodeURIComponent(P[1] + ', photorealistic')}?width=1600&height=1000&nologo=true&model=flux&seed=${Math.floor(Math.random() * 1e6)}`);
+}
+let abPrev = 'studio';
+$('imgBg').addEventListener('focus', () => { abPrev = $('imgBg').value; });
+$('imgBg').addEventListener('change', async () => {
+  const sel = $('imgBg'), v = sel.value;
+  if (v.startsWith('gen:')) {
+    const k = v.slice(4), P = AB_PRESET[k]; sel.disabled = true; aiMsg(`🎨 AI sedang melukis latar ${P[0]}… (15–40 saat)`);
+    try {
+      const blob = await abGenerate(k);
+      if (isOwner) { await abAdd(blob, P[0]); const b = abL().find(x => x.name === P[0]); abSelect(); sel.value = b ? b.url : 'studio'; aiMsg(`✅ Latar ${P[0]} dijana & disimpan untuk semua kereta (urus di Tetapan).`); }
+      else { const url = URL.createObjectURL(blob); abTmp.push({ key: k, name: P[0], url }); abSelect(); sel.value = url; aiMsg(`✅ Latar ${P[0]} sedia (sementara). Minta pemilik simpan latar tetap di Tetapan supaya semua gambar seragam.`); }
+    } catch (err) { abSelect(); sel.value = abPrev; aiMsg('Gagal menjana latar (' + (err.message || 'ralat') + '). Perkhidmatan AI mungkin sibuk — cuba lagi.'); sel.disabled = false; return; }
+    sel.disabled = false;
+  }
+  // kemaskan semula gambar baru (yang masih ada gambar asal) dengan latar dipilih
+  const redo = gal.filter(g => g.orig && $('imgAi').checked && !g.busy);
+  if (redo.length) { aiMsg(`Menukar latar ${redo.length} gambar…`); for (const g of redo) await aiProcess(g, true); aiMsg('Siap ✓ Latar ditukar.'); }
+});
 $('abGo').onclick = async () => {
   const k = $('abPreset').value, P = AB_PRESET[k], text = k === 'custom' ? $('abPrompt').value.trim() : P[1];
   if (!text) return toast('Tulis penerangan latar');
@@ -365,8 +390,13 @@ async function compose(cutBlob, bgUrl = $('imgBg')?.value){
   const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(img, 0, 0);
   const W0 = c.width, H0 = c.height, d = x.getImageData(0, 0, W0, H0).data;
   let x0 = W0, y0 = H0, x1 = -1, y1 = -1;
-  for (let y = 0; y < H0; y++) for (let k = 0; k < W0; k++) if (d[(y * W0 + k) * 4 + 3] > 24) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) throw new Error('AI tidak dapat mengesan kereta dalam gambar');
+  // abaikan objek nipis (tiang, antena, wayar) — ambil baris/lajur yang cukup padat sahaja
+  const rowC = new Uint32Array(H0), colC = new Uint32Array(W0);
+  for (let y = 0; y < H0; y++) for (let k = 0; k < W0; k++) if (d[(y * W0 + k) * 4 + 3] > 24) { rowC[y]++; colC[k]++; }
+  const rMax = Math.max(...rowC), cMax = Math.max(...colC);
+  for (let y = 0; y < H0; y++) if (rowC[y] > rMax * .08) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (let k = 0; k < W0; k++) if (colC[k] > cMax * .05) { if (k < x0) x0 = k; if (k > x1) x1 = k; }
+  if (x1 < 0 || y1 < 0) throw new Error('AI tidak dapat mengesan kereta dalam gambar');
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
   // baca warna badan kereta (jalur tengah, abaikan tayar/cermin gelap)
   const hist = {};
@@ -393,7 +423,8 @@ async function compose(cutBlob, bgUrl = $('imgBg')?.value){
 async function aiProcess(g, quiet){
   g.busy = 'AI…'; renderGal();
   try {
-    const r = await compose(await removeBg(g.orig || g.blob));
+    const src = g.orig || g.blob; if (!g.cut || g.cutSrc !== src) { g.cut = await removeBg(src); g.cutSrc = src; }
+    const r = await compose(g.cut);
     g.blob = r.blob; g.ai = true; delete g._u;
     if (r.color && gal.indexOf(g) === 0 && !g.gen) $('f_color').value = r.color;
     if (!quiet) aiMsg('Siap ✓ Latar ditukar, kereta disusun di tengah' + (r.color ? ', warna kereta dikesan.' : '.'));
