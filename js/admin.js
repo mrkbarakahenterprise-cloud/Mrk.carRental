@@ -143,7 +143,7 @@ async function loadSettings(){
   document.querySelectorAll('.bName').forEach(e => e.textContent = cfg.name || 'Sewa Kereta');
   $('cName').value = cfg.name || ''; $('cWa').value = cfg.whatsapp || ''; $('cAddr').value = cfg.address || ''; $('cTag').value = cfg.tagline || ''; $('cBrandT').value = cfg.brand_title || 'KLANG VALLEY CAR RENTAL'; $('cHrRate').value = cfg.hour_rate_default ?? 25; $('cGrace').value = cfg.extend_grace_min ?? 60; $('cDayH').value = cfg.extend_day_hours ?? 10; $('cBrandS').value = cfg.brand_sub ?? 'GoGreenMatrix';
   $('cBaseName').value = cfg.base_name || ''; $('cBase').value = cfg.base_coords || ''; $('cRate').value = cfg.delivery_rate ?? 1; $('cMin').value = cfg.delivery_min ?? 0;
-  $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url); renderBanners();
+  $('cLogoPrev').src = cfg.logo_url || LOGO_DEFAULT; setLogo(cfg.logo_url); renderBanners(); renderAb();
   renderTiers(cfg.long_tiers); lockSettings(); loadDocSettings();
 }
 /* ---------- Logo syarikat ---------- */
@@ -157,6 +157,63 @@ function logoBlob(file, max = 512){
     img.src = u;
   });
 }
+/* ---- Latar belakang gambar kereta (AI) ---- */
+const abL = () => Array.isArray(cfg.ai_backgrounds) ? cfg.ai_backgrounds : [];
+const AB_PRESET = {
+  putrajaya: ['Putrajaya', 'wide empty clean asphalt road with white lane markings in Putrajaya Malaysia, pink Putra Mosque with dome and minaret across the lake on the right, Seri Wawasan cable bridge in the background, green trees and hedges along the road, bright sunny day, blue sky, no cars, no people, no vehicles, professional automotive photography backdrop, eye level, empty foreground road'],
+  kl: ['Kuala Lumpur', 'wide empty clean road in Kuala Lumpur at dusk, Petronas Twin Towers and KL Tower skyline in the background, warm sunset sky, wet reflective asphalt, no cars, no people, no vehicles, professional automotive photography backdrop, eye level, empty foreground road'],
+  showroom: ['Bilik pameran', 'modern luxury car showroom interior, polished light grey floor, soft white lighting, glass windows, empty, no cars, no people, professional automotive photography backdrop, eye level'],
+  beach: ['Tepi pantai', 'empty coastal road beside a tropical beach in Malaysia, palm trees, turquoise sea, sunny blue sky, no cars, no people, no vehicles, professional automotive photography backdrop, eye level, empty foreground road']
+};
+function abSelect(reset){
+  const sel = $('imgBg'); if (!sel) return; const cur = reset ? '' : sel.value;
+  sel.innerHTML = '<option value="studio">⬜ Studio (kosong)</option>' + abL().map(b => `<option value="${esc(b.url)}">🖼️ ${esc(b.name || 'Latar')}</option>`).join('');
+  const want = [cur, cfg.ai_bg_default].find(v => v && [...sel.options].some(o => o.value === v)); sel.value = want || 'studio';
+}
+function renderAb(){
+  const L = abL();
+  $('abList').innerHTML = L.length ? L.map((b, i) => `<div class="bn-item"><img src="${esc(b.url)}" alt="${esc(b.name)}"><div class="bn-acts"><b class="small">${esc(b.name)}</b>${cfg.ai_bg_default === b.url ? '<span class="pill ok">Lalai</span>' : `<button type="button" class="btn sm" data-ab="def" data-i="${i}">Jadikan lalai</button>`}<button type="button" class="btn sm del" data-ab="del" data-i="${i}">Buang</button></div></div>`).join('')
+    : '<p class="small">Belum ada latar. Sekarang AI guna latar studio kosong.</p>';
+  document.querySelectorAll('#abList button, #abFile, #abGen, #abGo').forEach(x => x.disabled = !isOwner); abSelect();
+}
+async function saveAb(L, def = cfg.ai_bg_default){
+  if (def && def !== 'studio' && !L.some(b => b.url === def)) def = null;
+  const { error } = await sb.from('settings').update({ ai_backgrounds: L, ai_bg_default: def }).eq('id', 1);
+  if (error) { $('abMsg').textContent = 'Gagal: ' + error.message; return false; }
+  cfg.ai_backgrounds = L; cfg.ai_bg_default = def; renderAb(); return true;
+}
+async function abAdd(blob, name){
+  const L = [...abL()]; if (L.length >= 8) { $('abMsg').textContent = 'Maksimum 8 latar.'; return; }
+  const b = await bnBlob(blob, 1800), path = `ai-bg/bg-${Date.now()}.jpg`;
+  const up = await sb.storage.from('site-assets').upload(path, b, { contentType:'image/jpeg', cacheControl:'31536000' }); if (up.error) throw up.error;
+  const url = sb.storage.from('site-assets').getPublicUrl(path).data.publicUrl; L.push({ name, url, path });
+  if (await saveAb(L, cfg.ai_bg_default || url)) { $('abMsg').textContent = `✅ Latar "${name}" disimpan${cfg.ai_bg_default === url ? ' dan dijadikan lalai' : ''}.`; toast('Latar disimpan'); }
+}
+$('abFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !isOwner) return;
+  const name = (prompt('Nama latar (cth: Putrajaya):', 'Latar ' + (abL().length + 1)) || '').trim().slice(0, 40) || 'Latar ' + (abL().length + 1);
+  $('abMsg').textContent = 'Memuat naik…'; try { await abAdd(f, name); } catch (err) { $('abMsg').textContent = 'Gagal: ' + (err.message || err); } });
+$('abGen').onclick = () => $('abGenBox').classList.toggle('hide');
+$('abPreset').addEventListener('change', () => $('abPrompt').classList.toggle('hide', $('abPreset').value !== 'custom'));
+let abBlob = null;
+$('abGo').onclick = async () => {
+  const k = $('abPreset').value, P = AB_PRESET[k], text = k === 'custom' ? $('abPrompt').value.trim() : P[1];
+  if (!text) return toast('Tulis penerangan latar');
+  const prompt = k === 'custom' ? `${text}, no cars, no people, no vehicles, professional automotive photography backdrop, eye level, empty foreground road, photorealistic` : P[1] + ', photorealistic';
+  $('abGo').disabled = true; $('abPrev').innerHTML = '<p class="small">🎨 AI sedang melukis latar… (15–40 saat)</p>'; abBlob = null;
+  try {
+    abBlob = await fetchImgBlob(`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1600&height=1000&nologo=true&model=flux&seed=${Math.floor(Math.random() * 1e6)}`);
+    $('abPrev').innerHTML = `<img src="${URL.createObjectURL(abBlob)}" alt="Pratonton latar"><div class="row"><button type="button" class="btn sm pri" id="abKeep">✅ Simpan latar ini</button><button type="button" class="btn sm" id="abAgain">🔄 Jana lain</button></div>`;
+    $('abKeep').onclick = async () => { $('abKeep').disabled = true; try { await abAdd(abBlob, k === 'custom' ? text.slice(0, 40) : P[0]); $('abPrev').innerHTML = ''; $('abGenBox').classList.add('hide'); } catch (err) { $('abMsg').textContent = 'Gagal: ' + (err.message || err); $('abKeep').disabled = false; } };
+    $('abAgain').onclick = () => $('abGo').click();
+  } catch (err) { $('abPrev').innerHTML = `<p class="small">Gagal menjana (${esc(err.message || 'ralat')}). Perkhidmatan AI mungkin sibuk — cuba lagi.</p>`; }
+  $('abGo').disabled = false;
+};
+$('abList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ab]'); if (!b || !isOwner) return; const L = [...abL()], i = +b.dataset.i;
+  if (b.dataset.ab === 'def') return saveAb(L, L[i].url).then(ok => ok && toast('Latar lalai ditukar'));
+  const [x] = L.splice(i, 1); if (x?.path) sb.storage.from('site-assets').remove([x.path]).catch(() => {});
+  await saveAb(L, cfg.ai_bg_default === x?.url ? (L[0]?.url || null) : cfg.ai_bg_default);
+});
 /* ---- Banner slaid laman utama ---- */
 const bnL = () => Array.isArray(cfg.hero_banners) ? cfg.hero_banners : [];
 function bnBlob(file, max = 1800){
@@ -300,7 +357,9 @@ async function removeBg(blob){
   }
   throw last;
 }
-async function compose(cutBlob){
+const bgCache = new Map();
+async function bgImage(url){ if (!bgCache.has(url)) bgCache.set(url, fetchImgBlob(url).then(blobToImg).catch(e => { bgCache.delete(url); throw e; })); return bgCache.get(url); }
+async function compose(cutBlob, bgUrl = $('imgBg')?.value){
   const img = await blobToImg(cutBlob);
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(img, 0, 0);
@@ -319,13 +378,14 @@ async function compose(cutBlob){
   }
   const top = Object.values(hist).sort((a, b) => b.n - a.n)[0];
   const hex = top ? '#' + [top.r, top.g, top.b].map(v => Math.round(v / top.n).toString(16).padStart(2, '0')).join('') : null;
-  // kanvas seragam 16:10 dengan latar studio
+  // kanvas seragam 16:10 — latar studio atau gambar pemandangan pilihan
   const W = 1600, H = 1000, o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
-  let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f8f9fb'); gr.addColorStop(.7, '#eceef2'); gr.addColorStop(1, '#dfe2e8');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  const s = Math.min(W * .84 / bw, H * .62 / bh), dw = bw * s, dh = bh * s, dx = (W - dw) / 2, base = H * .86, dy = base - dh;
+  let scene = null; if (bgUrl && bgUrl !== 'studio') { try { scene = await bgImage(bgUrl); } catch (e) { console.warn('latar gagal dimuat', e); } }
+  if (scene) { const k = Math.max(W / scene.width, H / scene.height), sw = scene.width * k, sh = scene.height * k; g.drawImage(scene, (W - sw) / 2, (H - sh) / 2, sw, sh); }
+  else { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f8f9fb'); gr.addColorStop(.7, '#eceef2'); gr.addColorStop(1, '#dfe2e8'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  const s = Math.min(W * (scene ? .8 : .84) / bw, H * (scene ? .6 : .62) / bh), dw = bw * s, dh = bh * s, dx = (W - dw) / 2, base = H * (scene ? .93 : .86), dy = base - dh;
   g.save(); g.translate(W / 2, base - dh * .01); g.scale(dw * .55, Math.max(18, dh * .08));
-  const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, 'rgba(0,0,0,.38)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, `rgba(0,0,0,${scene ? .55 : .38})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
   g.imageSmoothingQuality = 'high'; g.drawImage(c, x0, y0, bw, bh, dx, dy, dw, dh);
   return { blob: await canvasBlob(o, 'image/jpeg', .88), color: hex };
@@ -336,7 +396,7 @@ async function aiProcess(g, quiet){
     const r = await compose(await removeBg(g.orig || g.blob));
     g.blob = r.blob; g.ai = true; delete g._u;
     if (r.color && gal.indexOf(g) === 0 && !g.gen) $('f_color').value = r.color;
-    if (!quiet) aiMsg('Siap ✓ Latar dibuang, kereta disusun di tengah' + (r.color ? ', warna kereta dikesan.' : '.'));
+    if (!quiet) aiMsg('Siap ✓ Latar ditukar, kereta disusun di tengah' + (r.color ? ', warna kereta dikesan.' : '.'));
   } catch (err) {
     console.error(err); if (g.orig) { g.blob = g.orig; delete g._u; } g.ai = false;
     aiMsg('AI tidak dapat memproses gambar ini (' + (err.message || 'ralat') + '). Gambar asal akan digunakan.');
@@ -396,7 +456,7 @@ function openCar(c, prefill){
   const agp = c && agPrices.find(x => x.car_id === c.id); $('f_agent').value = agp ? +agp.price : ''; agHintUpd();
   const gp = c && gpsOf(c.id); $('f_gps').value = gp?.url || ''; $('f_gps_exp').value = gp?.expires_on || (c ? '' : '');
   const fl = featList(d); document.querySelectorAll('#featGrid input').forEach(x => x.checked = fl.includes(x.value)); $('featOther').value = fl.filter(f => !FEATURES.includes(f)).join(', ');
-  aiMsg('AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.');
+  aiMsg('AI akan buang latar belakang asal, letak kereta di atas latar yang dipilih, dan baca warna kereta.'); abSelect(true);
   $('ov').classList.remove('hide'); $('f_brand').focus();
 }
 $('f_owner_id').addEventListener('change', () => {

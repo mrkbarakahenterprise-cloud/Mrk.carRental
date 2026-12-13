@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612131120">
+<link rel="stylesheet" href="css/admin.css?v=202612131133">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -380,6 +380,15 @@
             <div><div class="row"><label class="btn sm" for="cLogoFile" id="cLogoPick">📷 Tukar logo</label><button type="button" class="btn sm" id="cLogoReset">Guna logo asal</button></div>
               <input type="file" id="cLogoFile" accept="image/png,image/jpeg,image/webp" class="vh">
               <p class="small" id="cLogoMsg">PNG/JPG, sebaiknya segi empat sama (cth 512×512). Dikemas kini terus di semua halaman.</p></div></div></div>
+        <div class="f full"><span class="lbl">Latar belakang gambar kereta (AI)</span>
+          <p class="small">Bila staf muat naik gambar kereta, AI buang latar asal dan letak kereta di atas latar ini — semua gambar nampak seragam. Gunakan gambar jalan/pemandangan <b>tanpa kereta</b>, landskap (cth 1600×1000).</p>
+          <div class="bn-list" id="abList"></div>
+          <div class="row"><label class="btn sm" for="abFile">📷 Muat naik latar sendiri</label><input type="file" id="abFile" accept="image/png,image/jpeg,image/webp" class="vh">
+            <button type="button" class="btn sm" id="abGen">🎨 Jana latar dengan AI</button></div>
+          <div class="ab-gen hide" id="abGenBox"><div class="row"><select id="abPreset"><option value="putrajaya">🕌 Putrajaya (Masjid Putra &amp; jambatan)</option><option value="kl">🌆 Kuala Lumpur (KLCC waktu senja)</option><option value="showroom">🏢 Bilik pameran moden</option><option value="beach">🌴 Tepi pantai</option><option value="custom">✏️ Tulis sendiri…</option></select>
+            <input id="abPrompt" class="hide" maxlength="300" placeholder="cth: jalan lengang di Cyberjaya waktu pagi"><button type="button" class="btn sm pri" id="abGo">Jana</button></div>
+            <div id="abPrev" class="ab-prev"></div></div>
+          <p class="small" id="abMsg"></p></div>
         <div class="f full"><span class="lbl">Banner slaid laman utama</span>
           <p class="small">Gambar di bahagian atas laman pelanggan bertukar setiap 5 saat (pelanggan boleh leret). Gambar landskap (cth 1600×900) paling cantik. Maksimum 12.</p>
           <div class="bn-list" id="bnList"></div>
@@ -519,10 +528,11 @@
       <div class="gal" id="galGrid"></div>
       <input id="imgFile" type="file" accept="image/*" multiple class="sr">
       <div class="gal-ctl">
-        <label class="chk ai"><input type="checkbox" id="imgAi" checked> ✨ Kemaskan dengan AI (buang latar belakang)</label>
+        <label class="chk ai"><input type="checkbox" id="imgAi" checked> ✨ Kemaskan dengan AI (tukar latar belakang)</label>
+        <label class="ai-bg-l">Latar: <select id="imgBg" aria-label="Latar belakang gambar AI"><option value="studio">⬜ Studio (kosong)</option></select></label>
         <button type="button" class="btn sm" id="imgGen">🎨 Jana gambar AI</button>
       </div>
-      <span class="small" id="aiMsg">AI akan buang latar belakang, letak kereta di tengah atas latar studio yang seragam, dan baca warna kereta.</span>
+      <span class="small" id="aiMsg">AI akan buang latar belakang asal, letak kereta di atas latar yang dipilih, dan baca warna kereta.</span>
     </div>
     <div class="f full"><label for="f_notes">Nota untuk pelanggan</label><textarea id="f_notes" placeholder="Contoh: termasuk insurans asas, had 300km sehari"></textarea></div>
   </form>
@@ -1033,14 +1043,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612131120"></script>
-<script src="js/common.js?v=202612131120"></script>
+<script src="js/config.js?v=202612131133"></script>
+<script src="js/common.js?v=202612131133"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612131120"></script>
-<script src="js/idscan.js?v=202612131120"></script>
-<script src="js/waparse.js?v=202612131120"></script>
-<script src="js/admin.js?v=202612131120"></script>
-<script src="js/blur.js?v=202612131120"></script>
-<script src="js/staf-app.js?v=202612131120"></script>
+<script src="js/agreement-pdf.js?v=202612131133"></script>
+<script src="js/idscan.js?v=202612131133"></script>
+<script src="js/waparse.js?v=202612131133"></script>
+<script src="js/admin.js?v=202612131133"></script>
+<script src="js/blur.js?v=202612131133"></script>
+<script src="js/staf-app.js?v=202612131133"></script>
 </body>
 </html>

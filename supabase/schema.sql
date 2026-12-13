@@ -1352,3 +1352,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- hero_banners (13/12/2026): settings.hero_banners jsonb [{url,path}] (maks 12) + hero_keep_default; dimuat naik oleh pemilik ke site-assets/banners/.
 
 -- car_images_max5 (13/12/2026): cars.images & fleet_applications.photos maksimum 5.
+
+-- ai_backgrounds (13/12/2026): settings.ai_backgrounds [{name,url,path}] (maks 8) + ai_bg_default; gambar di site-assets/ai-bg/.

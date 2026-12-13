@@ -756,3 +756,8 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .av-mode button[aria-pressed=true]{background:var(--brand,#d7263d);border-color:var(--brand,#d7263d);color:#fff}
 .av-ej{background:#7c3aed;color:#fff;margin-left:4px}
 .av-li .muted{opacity:.75}
+.ai-bg-l{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.ai-bg-l select{min-height:36px;padding:4px 8px;font-size:13px}
+.ab-gen{margin:8px 0;padding:10px;border:1px dashed var(--line,#ccc);border-radius:12px}
+.ab-gen .row{gap:6px;flex-wrap:wrap}
+.ab-prev img{width:100%;max-width:520px;border-radius:10px;margin:8px 0;display:block}
