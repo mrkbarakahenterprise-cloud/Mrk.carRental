@@ -751,3 +751,8 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .bn-item img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .bn-acts{display:flex;gap:6px;padding:6px}
 .bn-acts .del{margin-left:auto}
+.av-mode{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:wrap}
+.av-mode button{padding:7px 14px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--soft);color:var(--ink);font-weight:700;font-size:14px}
+.av-mode button[aria-pressed=true]{background:var(--brand,#d7263d);border-color:var(--brand,#d7263d);color:#fff}
+.av-ej{background:#7c3aed;color:#fff;margin-left:4px}
+.av-li .muted{opacity:.75}

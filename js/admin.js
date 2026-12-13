@@ -3125,7 +3125,8 @@ $('idMk').onclick = () => { const R = idleCars(); $('idoSub').textContent = `${f
 
 
 /* ---------- Semak kereta kosong daripada mesej pertanyaan ejen / pelanggan ---------- */
-let avState = null;
+let avState = null, avMode = 'cust';
+const agRateOf = c => { const p = agPrices.find(x => x.car_id === c.id); return p ? +p.price : r2(+c.price * (1 - agDefault / 100)); };
 function avParse(){
   const r = waParse($('avText').value.trim(), cars, today())[0]; if (!r) return toast('Mesej tidak dapat dibaca — isi tarikh & jenis kereta sendiri');
   if (r.carText) $('av_car').value = r.carText;
@@ -3144,16 +3145,17 @@ function avRun(){
   const busy = c => carSpans(c.id).filter(x => x.s <= e && x.e > s);
   const freeFrom = (c, b) => { let d = b.reduce((m, x) => x.e > m ? x.e : m, s); for (let i = 0; i < 120; i++) { const hit = carSpans(c.id).find(x => x.s <= d && x.e > d); if (!hit) return d; d = hit.e; } return null; };
   const rows = pool.map(c => { const b = busy(c), q = quote(c, days, s, cfg.long_tiers), xf = sp.xh ? r2(sp.xh * hourRate(c, cfg)) : 0;
-    return { c, ok: !b.length, b, q, xf, total: r2(q.total + xf), ex: exact.has(c.id), next: b.length ? freeFrom(c, b) : null }; })
+    const ag = agRateOf(c), agTotal = r2(ag * days + xf);
+    return { c, ok: !b.length, b, q, xf, total: r2(q.total + xf), ag, agTotal, ex: exact.has(c.id), next: b.length ? freeFrom(c, b) : null }; })
     .sort((a, b) => (b.ok - a.ok) || (b.ex - a.ex) || (refP != null ? Math.abs(+a.c.price - refP) - Math.abs(+b.c.price - refP) : +a.c.price - +b.c.price));
   avState = { ...(avState || {}), s, e, st, et, days, xh: sp.xh, rows, want };
   const okN = rows.filter(r => r.ok).length;
   $('avInfo').innerHTML = `<b>${esc(dayLong(s))} ${esc(t12h(st))}</b> → <b>${esc(dayLong(e))} ${esc(t12h(et))}</b> · <b>${days} hari</b>${sp.xh ? ` + ${sp.xh} jam lebih masa` : ''}${cats.size ? ` · kategori: ${esc([...cats].join(', '))}` : ''}${terms.length && !exact.size && !cats.size ? ' · <span class="bad">model tiada dalam armada</span>' : ''}`;
   $('avRes').innerHTML = rows.length ? `<p class="av-sum">${okN ? `✅ <b>${okN}</b> kereta kosong` : '❌ Tiada kereta kosong untuk tarikh ini'}${rows.length - okN ? ` · ${rows.length - okN} ada sewaan` : ''}</p>` + rows.map(r => `<div class="li av-li ${r.ok ? 'av-ok' : 'av-no'}"><div>
       <b>${r.ok ? '✅' : '❌'} ${esc(r.c.brand)} ${esc(r.c.name)}</b> <span class="small">${esc(r.c.plate)}</span>${r.ex ? ' <span class="pill p-disahkan">diminta</span>' : ''}
-      <div class="small">${r.ok ? `${esc(rm(r.q.rate))}/hari × ${days}${r.q.lp ? ` · diskaun sewa panjang ${r.q.lp}%` : ''}${r.q.plan !== 'harian' ? ` · pakej ${r.q.plan}` : ''}${r.q.promo ? ' · 🔥 promo' : ''}${r.xf ? ` · lebih masa ${esc(rm(r.xf))}` : ''}${+r.c.deposit ? ` · deposit ${esc(rm(r.c.deposit))}` : ''}`
+      <div class="small">${r.ok && avMode === 'ejen' ? `🤝 Harga ejen ${esc(rm(r.ag))}/hari × ${days}${r.xf ? ` · lebih masa ${esc(rm(r.xf))}` : ''}${+r.c.deposit ? ` · deposit ${esc(rm(r.c.deposit))}` : ''} · <span class="muted">pelanggan ${esc(rm(r.total))} · untung ejen ${esc(rm(r2(r.total - r.agTotal)))}</span>` : r.ok ? `${esc(rm(r.q.rate))}/hari × ${days}${r.q.lp ? ` · diskaun sewa panjang ${r.q.lp}%` : ''}${r.q.plan !== 'harian' ? ` · pakej ${r.q.plan}` : ''}${r.q.promo ? ' · 🔥 promo' : ''}${r.xf ? ` · lebih masa ${esc(rm(r.xf))}` : ''}${+r.c.deposit ? ` · deposit ${esc(rm(r.c.deposit))}` : ''}`
         : `Ada sewaan ${r.b.map(x => `${esc(fmtD(x.s).slice(0, 5))}–${esc(fmtD(addDays(x.e, -1)).slice(0, 5))} (${esc(x.label)})`).join(', ')}${r.next ? ` · kosong semula ${esc(fmtD(r.next))}` : ''}`}</div></div>
-      ${r.ok ? `<div class="av-r"><b>${esc(rm(r.total))}</b><button type="button" class="btn sm" data-avbook="${esc(r.c.id)}">+ Jadual</button></div>` : ''}</div>`).join('')
+      ${r.ok ? `<div class="av-r"><b>${esc(rm(avMode === 'ejen' ? r.agTotal : r.total))}</b>${avMode === 'ejen' ? '<span class="pill av-ej">ejen</span>' : ''}<button type="button" class="btn sm" data-avbook="${esc(r.c.id)}">+ Jadual</button></div>` : ''}</div>`).join('')
     : none(want ? 'Tiada kereta sepadan. Cuba tulis kategori (MPV / SUV / Sedan / Kompak) atau kosongkan untuk semua kereta.' : 'Tiada kereta.');
 }
 function avText(){
@@ -3161,11 +3163,14 @@ function avText(){
   const ok = S.rows.filter(r => r.ok), co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental';
   const head = `${S.name ? `Salam, untuk *${S.name}*` : 'Salam'} 👋\n📅 ${fmtD(S.s)} ${t12h(S.st)} → ${fmtD(S.e)} ${t12h(S.et)} (*${S.days} hari*${S.xh ? ` + ${S.xh} jam` : ''})\n`;
   if (!ok.length) return head + `\nMaaf, ${S.want || 'kereta'} tiada kosong untuk tarikh ini 🙏\n` + (S.rows.filter(r => r.next).slice(0, 3).map(r => `• ${r.c.brand} ${r.c.name} — kosong semula ${fmtD(r.next)}`).join('\n') || '') + `\n\n— ${co}`;
+  if (avMode === 'ejen') return head + `\n✅ *Kereta kosong — HARGA EJEN* 🤝\n` + ok.slice(0, 8).map(r => `🚗 *${r.c.brand} ${r.c.name}* — *${rm(r.agTotal)}* (${rm(r.ag)}/hari${r.xf ? ' + lebih masa' : ''})${+r.c.deposit ? ` + deposit ${rm(r.c.deposit)}` : ''}`).join('\n')
+    + `\n\nHarga ejen (nett) untuk ${S.days} hari. Boleh letak harga jualan sendiri kepada pelanggan. Caj hantar/ambil dikira berasingan.\nNak hold kereta yang mana bos? 🙏\n\n— ${co}`;
   return head + `\n✅ *Kereta kosong:*\n` + ok.slice(0, 8).map(r => `🚗 *${r.c.brand} ${r.c.name}* — ${rm(r.total)}${r.q.lp || r.q.plan !== 'harian' ? ' (termasuk diskaun)' : ''}${+r.c.deposit ? ` + deposit ${rm(r.c.deposit)}` : ''}`).join('\n')
     + `\n\nHarga untuk ${S.days} hari${S.xh ? ' termasuk lebih masa' : ''}. Caj hantar/ambil di lokasi dikira berasingan.\nNak saya hold kereta yang mana? 🙂\n\n— ${co}`;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-avopen]')) { $('avov').classList.remove('hide'); if (!$('av_s').value) { $('av_s').value = today(); $('av_e').value = addDays(today(), 1); } avRun(); } });
 $('avRead').onclick = avParse;
+document.querySelector('.av-mode').addEventListener('click', e => { const b = e.target.closest('[data-avm]'); if (!b) return; avMode = b.dataset.avm; document.querySelectorAll('[data-avm]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); avRun(); });
 $('avPaste').onclick = async () => { try { $('avText').value = await navigator.clipboard.readText(); avParse(); } catch (err) { toast('Tekan lama pada kotak dan pilih Tampal'); } };
 $('avText').addEventListener('paste', () => setTimeout(avParse, 50));
 ['av_car','av_s','av_st','av_e','av_et'].forEach(i => $(i).addEventListener('input', avRun));
