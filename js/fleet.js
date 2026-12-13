@@ -1,6 +1,6 @@
 // Halaman Rakan Armada: borang pendaftaran kereta oleh pemilik
 {
-const MAX_PH = 4;
+const MAX_PH = 5;
 let photos = []; // { blob, url }
 
 configNotice();

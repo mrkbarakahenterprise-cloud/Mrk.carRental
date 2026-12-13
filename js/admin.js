@@ -249,7 +249,7 @@ $('aQ').addEventListener('input', renderArmada);
 /* gambar kereta: dikecilkan dalam pelayar, kemudian dimuat naik ke Supabase Storage */
 const BUCKET = 'car-images';
 /* galeri gambar kereta: maks 4. Setiap item: { url?, blob?, orig?, ai?, gen, busy } */
-const GAL_MAX = 4;
+const GAL_MAX = 5;
 let gal = [], galOld = [];
 const galSrc = g => g.blob ? (g._u || (g._u = URL.createObjectURL(g.blob))) : g.url;
 function renderGal(){

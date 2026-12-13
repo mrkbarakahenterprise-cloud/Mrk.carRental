@@ -255,7 +255,7 @@ function carImgs(c){
   return L.length ? L : (c?.image_url ? [{ url: c.image_url, gen: false }] : []);
 }
 
-/* foto kereta untuk kad: 1 gambar atau galeri sentuh-leret (maks 4) */
+/* foto kereta untuk kad: 1 gambar atau galeri sentuh-leret (maks 5) */
 function carPics(c, alt){
   const L = carImgs(c).filter(x => /^https:\/\//i.test(x.url || ''));
   if (!L.length) return carSvg(c.category, c.color);

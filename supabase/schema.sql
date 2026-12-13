@@ -991,7 +991,7 @@ alter table public.settings add column if not exists brand_title text check (bra
 
 -- ===== Galeri gambar kereta (maks 4; images[0] = gambar utama = image_url) =====
 alter table public.cars add column if not exists images jsonb not null default '[]'::jsonb
-  check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 4);
+  check (jsonb_typeof(images) = 'array' and jsonb_array_length(images) <= 5);
 -- agent_portal turut memulangkan c.images (lihat definisi fungsi di pangkalan data)
 
 -- ===== Ketersediaan ikut masa (serah/pulang hari sama + masa penyediaan) =====
@@ -1350,3 +1350,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- staf: site_stats_admin(days) — harian, sumber, peranti, jam, kereta, corong.
 
 -- hero_banners (13/12/2026): settings.hero_banners jsonb [{url,path}] (maks 12) + hero_keep_default; dimuat naik oleh pemilik ke site-assets/banners/.
+
+-- car_images_max5 (13/12/2026): cars.images & fleet_applications.photos maksimum 5.
