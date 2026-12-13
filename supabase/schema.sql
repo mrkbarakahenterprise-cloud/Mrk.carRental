@@ -1354,3 +1354,6 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- car_images_max5 (13/12/2026): cars.images & fleet_applications.photos maksimum 5.
 
 -- ai_backgrounds (13/12/2026): settings.ai_backgrounds [{name,url,path}] (maks 8) + ai_bg_default; gambar di site-assets/ai-bg/.
+
+-- car_outsource (13/12/2026): kereta milik pembekal luar (staf sahaja; tiada bendera dalam jadual cars yang awam).
+-- Dikecualikan daripada Jadual, kereta kosong harian, Prestasi & GPS; tempahan ditanda untuk sahkan dengan pembekal.

@@ -761,3 +761,7 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .ab-gen{margin:8px 0;padding:10px;border:1px dashed var(--line,#ccc);border-radius:12px}
 .ab-gen .row{gap:6px;flex-wrap:wrap}
 .ab-prev img{width:100%;max-width:520px;border-radius:10px;margin:8px 0;display:block}
+.os-pill{background:#f59e0b;color:#1b1300}
+.os-box .os-f{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:8px}
+.os-note{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}
+.os-note .row{gap:6px;margin-top:6px;flex-wrap:wrap}
