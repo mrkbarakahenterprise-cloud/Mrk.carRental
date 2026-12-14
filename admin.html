@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612141045">
+<link rel="stylesheet" href="css/admin.css?v=202612150117">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -668,6 +668,17 @@
     <div class="f"><label for="j_runner">Nama runner</label><input id="j_runner" maxlength="60" list="rRunners"></div>
     <div class="f full"><label for="j_label">Label dalam jadual (ejen / staf / nama)</label><input id="j_label" class="caps" maxlength="40" list="jLabels" placeholder="Kosong = guna nama pelanggan"></div>
     <div class="f full"><label for="j_note">Nota untuk runner</label><input id="j_note" maxlength="300" placeholder="Cth: child seat, kutip baki RM200"></div>
+    <div class="f full jinv" id="jInvBox">
+      <div id="jInvHave" class="jinv-have hide"></div>
+      <label class="chk" id="jInvChkL"><input type="checkbox" id="j_inv" checked> <b id="jInvChkT">🧾 Jana invois selepas simpan</b></label>
+      <div id="jInvOpt">
+        <div class="av-mode" role="radiogroup" aria-label="Bil kepada"><span class="small">Bil kepada:</span><button type="button" data-jbill="cust" aria-pressed="true">👤 Pelanggan</button><button type="button" data-jbill="ejen" aria-pressed="false">🤝 Ejen</button></div>
+        <div class="jinv-ag hide" id="jInvAg"><select id="j_agent" aria-label="Pilih ejen"></select><input id="j_agname" maxlength="100" placeholder="Nama ejen" class="hide"><input id="j_agphone" inputmode="tel" maxlength="30" placeholder="No. telefon ejen" class="hide"></div>
+        <div class="av-mode" role="radiogroup" aria-label="Bayaran diterima"><span class="small">Sudah bayar:</span><button type="button" data-jpaid="none" aria-pressed="true">Belum</button><button type="button" data-jpaid="dep" aria-pressed="false">🔒 Deposit sahaja</button><button type="button" data-jpaid="full" aria-pressed="false">✅ Penuh</button><button type="button" data-jpaid="lain" aria-pressed="false">Jumlah lain</button></div>
+        <div class="jinv-pay hide" id="jInvPay"><input id="j_paidamt" type="number" min="0" step="0.01" placeholder="RM diterima" aria-label="Jumlah diterima"><select id="j_pm" aria-label="Kaedah bayaran"><option value="bank">Pindahan bank</option><option value="tunai">Tunai</option><option value="online">Online / QR</option></select></div>
+      </div>
+      <div class="jinv-sum" id="jInvSum"></div>
+    </div>
     <p class="small full" id="jInfo" style="margin:0;color:var(--mute)"></p>
   </form>
   <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
@@ -1055,14 +1066,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612141045"></script>
-<script src="js/common.js?v=202612141045"></script>
+<script src="js/config.js?v=202612150117"></script>
+<script src="js/common.js?v=202612150117"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612141045"></script>
-<script src="js/idscan.js?v=202612141045"></script>
-<script src="js/waparse.js?v=202612141045"></script>
-<script src="js/admin.js?v=202612141045"></script>
-<script src="js/blur.js?v=202612141045"></script>
-<script src="js/staf-app.js?v=202612141045"></script>
+<script src="js/agreement-pdf.js?v=202612150117"></script>
+<script src="js/idscan.js?v=202612150117"></script>
+<script src="js/waparse.js?v=202612150117"></script>
+<script src="js/admin.js?v=202612150117"></script>
+<script src="js/blur.js?v=202612150117"></script>
+<script src="js/staf-app.js?v=202612150117"></script>
 </body>
 </html>

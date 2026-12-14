@@ -1434,7 +1434,7 @@ function openBlock(b, pre = {}){
   $('j_isame').checked = !b || ((b.in_place || '').trim().toLowerCase() === (b.out_place || '').trim().toLowerCase() && (b.out_mode === 'hantar') === (b.in_mode === 'ambil'));
   $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd(); jSameApply(); pchipsRender($('jov'));
   $('jInfo').textContent = b?.source === 'sheet' ? 'Diimport daripada Google Sheet.' : b?.source === 'whatsapp' ? 'Dicipta daripada mesej WhatsApp.' : '';
-  $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
+  $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); jInvOpen(b); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
   $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jRv').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
 }
 $('jdAdd').onclick = () => openBlock(null);
@@ -1522,9 +1522,16 @@ $('jbSave').onclick = async () => {
   const cl = clashWith(o.car_id, o.start_date, o.end_date, jdEdit?.id);
   if (cl && !$('jbSave').dataset.force) { $('jErr').textContent = `Bertindih dengan "${cl.label}" — hari ambil & pulang dikira penuh (standby) (${fmtD(cl.s)} – ${fmtD(addDays(cl.e, -1))}). Tekan Simpan sekali lagi untuk simpan juga.`; $('jbSave').dataset.force = '1'; return; }
   delete $('jbSave').dataset.force;
-  const { error } = jdEdit ? await sb.from('car_blocks').update(o).eq('id', jdEdit.id) : await sb.from('car_blocks').insert(o);
-  if (error) { $('jErr').textContent = 'Gagal simpan: ' + error.message; return; }
+  const iv = jInvRead();
+  if (iv.err) { $('jErr').textContent = iv.err; return; }
+  if (iv.on && iv.bill === 'ejen' && !$('j_label').value.trim() && iv.agName) o.label = iv.agName.toUpperCase().slice(0, 40);
+  $('jbSave').disabled = true;
+  const { data: row, error } = jdEdit ? await sb.from('car_blocks').update(o).eq('id', jdEdit.id).select().single() : await sb.from('car_blocks').insert(o).select().single();
+  if (error) { $('jbSave').disabled = false; $('jErr').textContent = 'Gagal simpan: ' + error.message; return; }
   $('jov').classList.add('hide'); toast(jdEdit ? 'Jadual dikemas kini' : 'Ditambah ke jadual'); jdMonth = s.slice(0, 7); loadBlocks();
+  try { if (iv.on && row) await (iv.have ? jSyncInvoice(row, iv.have) : jMakeInvoice(row, iv)); }
+  catch (e) { alert('Jadual disimpan, tetapi invois gagal: ' + (e.message || e) + '\nCuba lagi melalui butang 🧾 Invois.'); }
+  finally { $('jbSave').disabled = false; }
 };
 ['j_car','j_start','j_end'].forEach(i => $(i).addEventListener('change', () => { delete $('jbSave').dataset.force; $('jErr').textContent = ''; }));
 $('jDel').onclick = () => { const b = jdEdit; if (b) confirmDel(`Padam "${b.label}" (${fmtD(b.start_date)} – ${fmtD(addDays(b.end_date, -1))}) daripada jadual?`, async () => { await del('car_blocks', b.id); $('jov').classList.add('hide'); await loadBlocks(); return 'Dipadam daripada jadual'; }); };
@@ -3029,6 +3036,11 @@ function docFor(kind, srcKind, x){
   const ex = docs.filter(d => d.source_kind === srcKind && d.source_id === x.id && d.status !== 'batal');
   const inv = ex.find(d => d.kind === 'invois' && d.status === 'aktif');
   if (inv && kind === 'invois' && confirm(`Invois ${inv.number} sudah wujud untuk job ini. Buka invois itu?\n(Tekan Batal untuk cipta invois baru)`)) { location.hash = 'dokumen'; return openDoc(inv); }
+  const pre = docPre(kind, srcKind, x);
+  if (kind === 'resit') { const paidOnline = +x.paid_amount || 0; pre.paid = paidOnline || undefined; pre.pay_method = paidOnline ? 'online' : 'tunai'; if (inv) pre.parent_id = inv.id; }
+  location.hash = 'dokumen'; openDoc(null, pre);
+}
+function docPre(kind, srcKind, x){
   let items = [], disc = 0, dep = 0, cust = x.customer || '', ph = x.phone || '', car = x.car_id;
   const c = carById(car), lbl = c ? carLbl(c) : (x.car_label || '');
   if (srcKind === 'tempahan') {
@@ -3054,11 +3066,113 @@ function docFor(kind, srcKind, x){
     const sum = r2(items.reduce((a, i) => a + i.q * i.p, 0) - disc), want = r2((+x.total || 0) + (+x.delivery_fee || 0));
     if (Math.abs(want - sum) >= 0.01) { if (want > sum) items.push({ d: 'Lain-lain', q: 1, p: r2(want - sum) }); else disc = r2(disc + sum - want); }
   }
-  const pre = { kind, customer: cust, phone: ph, items, discount: disc, deposit: dep, source_kind: srcKind, source_id: x.id, car_id: car };
-  if (kind === 'resit') { const paidOnline = +x.paid_amount || 0; pre.paid = paidOnline || undefined; pre.pay_method = paidOnline ? 'online' : 'tunai'; if (inv) pre.parent_id = inv.id; }
-  location.hash = 'dokumen'; openDoc(null, pre);
+  return { kind, customer: cust, phone: ph, items, discount: disc, deposit: dep, source_kind: srcKind, source_id: x.id, car_id: car };
 }
+const docTotals = p => { const sub = r2(p.items.reduce((a, i) => a + (+i.q || 0) * (+i.p || 0), 0)); return { subtotal: sub, total: r2(sub - (+p.discount || 0) + (+p.deposit || 0)) }; };
 $('jDoc').onclick = () => { const b = jdEdit; if (!b) return; $('jov').classList.add('hide'); docFor(+b.paid_amount > 0 && +b.paid_amount >= (+b.total || 0) ? 'resit' : 'invois', 'jadual', b); };
+
+/* ---------- Jadual → invois automatik (pelanggan / ejen, deposit sudah bayar) ---------- */
+let jBill = 'cust', jPaidM = 'none', jInvHaveDoc = null;
+const jInvOf = b => b && docs.find(d => d.kind === 'invois' && d.source_kind === 'jadual' && d.source_id === b.id && d.status !== 'batal');
+const jSpecial = () => /^(OFF|BELUM MULA|SERVIS)$/i.test($('j_label').value.trim());
+function jInvOpen(b){
+  jInvHaveDoc = jInvOf(b) || null; jBill = 'cust'; jPaidM = 'none';
+  const act = agents.filter(a => a.active !== false);
+  $('j_agent').innerHTML = act.map(a => `<option value="${esc(a.id)}">${esc(a.name)}${a.phone ? ' · ' + esc(a.phone) : ''}</option>`).join('') + '<option value="__lain">✏️ Ejen lain (taip nama)</option>';
+  const lb = (b?.label || '').trim().toLowerCase(), m = act.find(a => a.name.trim().toLowerCase() === lb);
+  if (m) $('j_agent').value = m.id;
+  $('j_agname').value = ''; $('j_agphone').value = ''; $('j_paidamt').value = ''; $('j_pm').value = 'bank';
+  const h = jInvHaveDoc;
+  $('jInvHave').classList.toggle('hide', !h);
+  $('jInvHave').innerHTML = h ? `🧾 <b>${esc(h.number)}</b> · Jumlah ${esc(rm(h.total))} · ${docBal(h) > 0 ? `<b style="color:var(--brand,#d7263d)">Baki ${esc(rm(docBal(h)))}</b>` : '<b style="color:#16a34a">Dibayar penuh</b>'}
+    <button type="button" data-jinv="open">Buka</button>${h.phone ? '<button type="button" data-jinv="wa">💬 Hantar WhatsApp</button>' : ''}${docBal(h) > 0 ? '<button type="button" data-jinv="pay">💵 Terima bayaran</button>' : ''}` : '';
+  $('jInvChkT').textContent = h ? '🔄 Kemas kini invois ikut jumlah dalam borang ini' : '🧾 Jana invois selepas simpan';
+  $('j_inv').checked = !b; jInvUi();
+}
+function jInvUi(){
+  const on = $('j_inv').checked, h = jInvHaveDoc;
+  $('jInvBox').classList.toggle('hide', jSpecial());
+  $('jInvOpt').classList.toggle('hide', !on || !!h);
+  document.querySelectorAll('[data-jbill]').forEach(x => x.setAttribute('aria-pressed', x.dataset.jbill === jBill));
+  document.querySelectorAll('[data-jpaid]').forEach(x => x.setAttribute('aria-pressed', x.dataset.jpaid === jPaidM));
+  const lain = $('j_agent').value === '__lain';
+  $('jInvAg').classList.toggle('hide', jBill !== 'ejen'); $('j_agname').classList.toggle('hide', !lain); $('j_agphone').classList.toggle('hide', !lain);
+  $('jInvPay').classList.toggle('hide', jPaidM === 'none'); $('j_paidamt').classList.toggle('hide', jPaidM !== 'lain');
+  const v = jInvCalc(); let t = '';
+  if (h && on) t = `Invois ${esc(h.number)} akan dikemas kini kepada <b>${esc(rm(v.inv))}</b> (sudah dibayar ${esc(rm(+h.paid || 0))} · baki <b class="bal">${esc(rm(Math.max(0, r2(v.inv - (+h.paid || 0)))))}</b>).`;
+  else if (on && !h) t = v.inv > 0 ? `Invois: sewa ${esc(rm(v.rent))}${v.deliv ? ` + hantar ${esc(rm(v.deliv))}` : ''}${v.dep ? ` + deposit ${esc(rm(v.dep))}` : ''} = <b>${esc(rm(v.inv))}</b>` + (v.paid > 0 ? `<br>✅ Diterima ${esc(rm(v.paid))}${jPaidM === 'dep' ? ' (deposit)' : ''} → ${r2(v.inv - v.paid) > 0 ? `<b class="bal">Baki ${esc(rm(r2(v.inv - v.paid)))}</b> — pelanggan nampak baki sahaja` : '<b style="color:#16a34a">Dibayar penuh</b> — resit dijana sekali'}` : '')
+    + (jPaidM === 'dep' && !v.dep ? '<br>⚠️ Isi <b>Deposit (RM)</b> di atas dahulu.' : '') : '⚠️ Isi <b>Jumlah sewa (RM)</b> untuk jana invois.';
+  $('jInvSum').innerHTML = t; $('jInvSum').classList.toggle('hide', !t || !on);
+}
+function jInvCalc(){
+  const rent = +$('j_total').value || 0, deliv = +$('j_deliv').value || 0, dep = +$('j_deposit').value || 0, inv = r2(rent + deliv + dep);
+  const paid = jPaidM === 'dep' ? dep : jPaidM === 'full' ? inv : jPaidM === 'lain' ? r2(+$('j_paidamt').value || 0) : 0;
+  return { rent, deliv, dep, inv, paid: Math.min(paid, inv) };
+}
+function jInvRead(){
+  const on = $('j_inv').checked && !jSpecial(), h = jInvHaveDoc;
+  if (!on) return { on: false };
+  if (h) return { on: true, have: h };
+  const v = jInvCalc();
+  if (!(v.inv > 0)) return { err: 'Isi Jumlah sewa (RM) untuk jana invois — atau buang tanda "Jana invois".' };
+  if (jPaidM === 'dep' && !v.dep) return { err: 'Pilih "Deposit sahaja" tetapi Deposit (RM) kosong — isi jumlah deposit.' };
+  if (jPaidM === 'lain' && !(v.paid > 0)) return { err: 'Isi jumlah yang sudah diterima.' };
+  let agName = '', agPhone = '';
+  if (jBill === 'ejen') {
+    const a = agents.find(x => x.id === $('j_agent').value);
+    agName = a ? a.name : $('j_agname').value.trim(); agPhone = a ? a.phone || '' : $('j_agphone').value.trim();
+    if (!agName) return { err: 'Pilih atau taip nama ejen untuk invois.' };
+  } else if (!$('j_customer').value.trim()) return { err: 'Isi Nama pelanggan untuk invois — atau buang tanda "Jana invois".' };
+  return { on: true, bill: jBill, agName, agPhone, paid: v.paid, depOnly: jPaidM === 'dep', pm: $('j_pm').value };
+}
+document.querySelectorAll('[data-jbill]').forEach(b => b.onclick = () => { jBill = b.dataset.jbill; jInvUi(); });
+document.querySelectorAll('[data-jpaid]').forEach(b => b.onclick = () => { jPaidM = b.dataset.jpaid; jInvUi(); if (jPaidM === 'lain') $('j_paidamt').focus(); });
+['j_inv','j_agent','j_total','j_deliv','j_deposit','j_paidamt','j_label'].forEach(i => { $(i).addEventListener('input', jInvUi); $(i).addEventListener('change', jInvUi); });
+$('jInvHave').addEventListener('click', e => {
+  const b = e.target.closest('[data-jinv]'), d = jInvHaveDoc; if (!b || !d) return;
+  if (b.dataset.jinv === 'wa') return window.open(`https://wa.me/${waIntl(d.phone)}?text=${encodeURIComponent(dcWaText(d))}`, '_blank', 'noopener');
+  $('jov').classList.add('hide'); location.hash = 'dokumen';
+  if (b.dataset.jinv === 'open') return openDoc(d);
+  openDoc(null, { ...docCopy(d), kind: 'resit', parent_id: d.id, paid: docBal(d), pay_method: 'tunai' });
+});
+async function jMakeInvoice(b, iv){
+  const pre = docPre('invois', 'jadual', b), tt = docTotals(pre), car = carById(b.car_id);
+  let cust = (b.customer || b.label || '').trim(), phone = b.phone || null;
+  if (iv.bill === 'ejen') { pre.items[0].d += `\nPelanggan: ${b.customer || '-'}${b.phone ? ' (' + b.phone + ')' : ''}`; cust = iv.agName; phone = iv.agPhone || null; }
+  const paid = r2(Math.min(iv.paid || 0, tt.total)), bal = r2(tt.total - paid);
+  const notes = paid > 0 ? (iv.depOnly ? `Deposit keselamatan ${rm(paid)} telah diterima. Baki ${rm(bal)} dibayar semasa / sebelum kereta diserahkan.` : bal > 0 ? `Bayaran ${rm(paid)} telah diterima. Baki ${rm(bal)}.` : 'Dibayar penuh. Terima kasih!') : null;
+  const base = { customer: cust, phone, source_kind: 'jadual', source_id: b.id, car_id: b.car_id, owner_id: car?.owner_id || null };
+  const { data: inv, error } = await sb.from('documents').insert({ ...base, kind: 'invois', items: pre.items, discount: pre.discount, deposit: pre.deposit, ...tt, paid: 0, status: 'aktif',
+    issue_date: today(), due_date: b.start_date > today() ? b.start_date : today(), notes }).select().single();
+  if (error) throw error;
+  let rs = null;
+  if (paid > 0) {
+    const item = iv.depOnly ? { d: `Security Deposit (Refundable 7–14 Working days)\nInvois ${inv.number}`, q: 1, p: paid } : { d: `Bayaran bagi invois ${inv.number}`, q: 1, p: paid };
+    const r = await sb.from('documents').insert({ ...base, kind: 'resit', items: [item], discount: 0, deposit: 0, subtotal: paid, total: paid, paid, pay_method: iv.pm, status: 'dibayar', issue_date: today(), parent_id: inv.id,
+      notes: iv.depOnly ? `Bayaran deposit keselamatan bagi invois ${inv.number}. Baki sewa dibayar semasa / sebelum kereta diserahkan.` : `Bayaran bagi invois ${inv.number}.` }).select().single();
+    if (r.error) throw r.error; rs = r.data;
+    const u = await sb.from('documents').update({ paid, status: paid >= +inv.total ? 'dibayar' : 'aktif' }).eq('id', inv.id).select().single();
+    if (!u.error && u.data) Object.assign(inv, u.data);
+  }
+  await loadDocs(); toast(`Invois ${inv.number}${rs ? ' + resit ' + rs.number : ''} dijana`);
+  const wa = waIntl(phone);
+  if (wa && confirm(`Invois ${inv.number} sedia${paid > 0 ? ` (baki ${rm(bal)})` : ''}.\nHantar kepada ${cust} melalui WhatsApp sekarang?`)) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(jInvWaText(inv, b, rs))}`, '_blank', 'noopener');
+}
+function jInvWaText(d, b, rs){
+  const c = carById(b.car_id), co = issuerName(d), bal = docBal(d);
+  return `Salam ${d.customer}, berikut invois *${d.number}* daripada ${co} 🙏\n\n🚗 ${c ? carLbl(c) : b.label}\n📅 ${fmtD(b.start_date)}${b.start_time ? ' ' + t12h(b.start_time) : ''} → ${fmtD(addDays(b.end_date, -1))}${b.end_time ? ' ' + t12h(b.end_time) : ''}${d.customer !== b.customer && b.customer ? `\n👤 Pelanggan: ${b.customer}` : ''}\n\n💰 Jumlah: ${rm(d.total)}`
+    + (+d.paid > 0 ? `\n✅ Sudah dibayar: ${rm(d.paid)}${rs && /deposit/i.test(rs.notes || '') ? ' (deposit)' : ''}\n🔴 *Baki perlu dibayar: ${rm(bal)}*` : `\n🔴 *Perlu dibayar: ${rm(bal)}*`)
+    + (bal > 0 && d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : '') + `\n\n🧾 Invois: ${docUrl(d)}` + (rs ? `\n🧾 Resit ${rs.number}: ${docUrl(rs)}` : '') + `\n\nTerima kasih!`;
+}
+async function jSyncInvoice(b, h){
+  const pre = docPre('invois', 'jadual', b), tt = docTotals(pre);
+  if (h.customer && h.customer !== b.customer && pre.items[0]) pre.items[0].d += `\nPelanggan: ${b.customer || '-'}`;
+  const paid = +h.paid || 0;
+  if (Math.abs(tt.total - +h.total) < 0.01 && JSON.stringify(pre.items) === JSON.stringify(h.items)) return;
+  const { error } = await sb.from('documents').update({ items: pre.items, discount: pre.discount, deposit: pre.deposit, ...tt, status: paid >= tt.total ? 'dibayar' : 'aktif' }).eq('id', h.id);
+  if (error) throw error;
+  await loadDocs(); toast(`Invois ${h.number} dikemas kini — baki ${rm(Math.max(0, r2(tt.total - paid)))}`);
+}
 
 /* ---------- Tetapan dokumen ---------- */
 function loadDocSettings(){

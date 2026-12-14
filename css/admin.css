@@ -781,3 +781,16 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .bl-dup.soft{background:rgba(180,83,9,.1);border-color:rgba(180,83,9,.45)}
 .bl-dup.hide{display:none}
 .bl-dup .btn{justify-self:start}
+
+/* Jadual → invois automatik */
+.jinv{border:1px dashed var(--line,#ddd);border-radius:14px;padding:10px 12px;background:var(--soft)}
+.jinv .av-mode{margin:6px 0}
+.jinv-ag,.jinv-pay{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.jinv-ag select,.jinv-ag input,.jinv-pay input,.jinv-pay select{flex:1;min-width:140px}
+.jinv-sum{font-size:14px;margin-top:6px;line-height:1.5}
+.jinv-sum b{font-size:16px}
+.jinv-sum .bal{color:var(--brand,#d7263d)}
+.jinv-have{font-size:14px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.jinv-have button{padding:5px 12px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--ink);font-weight:700}
+.jinv>label.chk{display:flex;align-items:center;gap:10px;margin:0}
+.jinv>label.chk input{flex:none;width:20px;height:20px}
