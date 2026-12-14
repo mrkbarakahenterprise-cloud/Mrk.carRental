@@ -776,3 +776,4 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .bl-dl{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;background:var(--soft);padding:10px 12px;border-radius:10px;font-size:14px}
 .bl-dl dt{color:var(--mute)}
 .bl-dl dd{margin:0;word-break:break-word}
+.bk-card.bk-bl{outline:3px solid #b91c1c;outline-offset:-3px}

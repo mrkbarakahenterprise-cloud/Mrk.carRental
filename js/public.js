@@ -233,7 +233,7 @@ function bkRender(){
     + line('Jumlah', esc(rm(total)), 'tot')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
-  const who = $('kName').value.trim(), ph = $('kPhone').value.trim();
+  const who = $('kName').value.trim(), ph = $('kPhone').value.trim(), icNo = $('kIc').value.trim().toUpperCase();
   const L = [ownWa ? `Salam, saya lihat kereta ini di laman ${cfg.name || 'Klang Valley Car Rental'}. Saya nak tempah:` : `Salam ${cfg.name || ''}, saya nak tempah:`,
     `No. tempahan: ${bkRefNo}`,
     `${c.brand} ${c.name} (${c.plate})`,
@@ -255,7 +255,7 @@ function bkRender(){
   if (payOn) { const dep = +c.deposit || 0, full = r2(total + dep);
     $('bkPayBox').classList.remove('hide');
     $('bkPayOpts').innerHTML = `<button type="button" class="btn bk-pay" data-kyc="1">🪪 Upload dokumen &amp; bayar online<small>jumlah ${esc(rm(full))}${dep ? ` (termasuk deposit ${esc(rm(dep))})` : ''} · bayar selepas diluluskan</small></button>`; }
-  bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, verify_token: bkTok, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph,
+  bkSnap = { id: bkSnap?.id || (crypto.randomUUID ? crypto.randomUUID() : null), ref: bkRefNo, verify_token: bkTok, car_id: c.id, car_label: carLbl(c), customer: who, phone: ph, ic: icNo || null,
     start_date: st || null, start_time: st ? $('kStartT').value : null, end_date: en || null, end_time: en ? $('kEndT').value : null, days: days || null,
     rate: q.rate, rent_total: q.sub, long_discount: q.ld, extra_hours: xh, extra_fee: xf, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
     delivery: dMode() === 'deliver' ? { address: dest?.label || null, note: $('dNote').value.trim() || null, lat: dest?.lat ?? null, lng: dest?.lng ?? null, km: route ? r2(route.km) : null, approx: !!route?.approx, return: $('dReturn').checked } : null,
@@ -281,7 +281,7 @@ function openBooking(id){
   $('dPickupTxt').textContent = c.location ? `Ambil di ${c.location}.` : '';
   if (canDeliver) { const rate = +cfg.delivery_rate || 0; $('dPickupTxt').textContent += ` Penghantaran: ${rm(rate)}/km ikut jarak jalan raya dari base kami${+cfg.delivery_min ? `, minimum ${rm(cfg.delivery_min)}` : ''}.`; }
   bkRefNo = 'T' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(); bkSnap = null; bkTok = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); $('bkErr').textContent = '';
-  $('kName').value = LS.get('rakas-cname'); $('kPhone').value = LS.get('rakas-cphone');
+  $('kName').value = LS.get('rakas-cname'); $('kPhone').value = LS.get('rakas-cphone'); $('kIc').value = LS.get('rakas-cic');
   dest = null; route = null; $('dRes').innerHTML = ''; $('dInfo').innerHTML = ''; $('dReturn').checked = false;
   const rc = refCode(); $('bkRef').classList.toggle('hide', !rc); $('bkRef').textContent = rc ? `Kod rujukan ${rc} akan disertakan.` : '';
   $('bkRedeem').checked = false; $('bkRedeemBox').classList.add('hide'); $('bkRedeemCode').value = myCode();
@@ -300,14 +300,16 @@ $('bkSum').addEventListener('click', e => {
   const { days } = bkDays(), len = days || 1, f = nextFree(bkCar, $('kStart').value, len);
   $('kStart').value = f; $('kEnd').value = addDays(f, len); $('kEnd').min = f; $('bkErr').textContent = ''; bkRender();
 });
-['kName','kPhone'].forEach(i => $(i).addEventListener('input', () => { $('bkErr').textContent = ''; bkRender(); }));
+['kName','kPhone','kIc'].forEach(i => $(i).addEventListener('input', () => { $('bkErr').textContent = ''; bkRender(); }));
 function bkCheck(){
   const n = $('kName').value.trim(), ph = $('kPhone').value.trim(), err = (t, f) => { $('bkErr').textContent = t; if (f) $(f).focus(); return false; };
   if (bkClash) return err(bkClash);
   if (!$('kStart').value || !$('kEnd').value) return err('Sila pilih tarikh ambil dan pulang.');
   if (n.length < 2) return err('Sila isi nama anda.', 'kName');
   if (waIntl(ph).length < 10) return err('Sila isi no. telefon yang sah.', 'kPhone');
-  LS.set('rakas-cname', n); LS.set('rakas-cphone', ph); bkRender(); return true;
+  const ic = $('kIc').value.replace(/[^0-9A-Za-z]/g, '');
+  if (ic.length < 6) return err('Sila isi No. IC / pasport anda.', 'kIc');
+  LS.set('rakas-cname', n); LS.set('rakas-cphone', ph); LS.set('rakas-cic', $('kIc').value.trim()); bkRender(); return true;
 }
 // simpan rekod tempahan sekali sahaja (WhatsApp & bayaran guna rekod yang sama)
 function bkSave(){

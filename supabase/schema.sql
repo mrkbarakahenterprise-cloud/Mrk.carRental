@@ -1361,3 +1361,6 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- doc_number_global_running (13/12/2026): satu siri berterusan untuk seluruh syarikat (bukan per rakan armada); elak nombor bertindih.
 
 -- car_blocks_ic (14/12/2026): car_blocks.ic — No. IC pelanggan dalam job jadual (untuk semakan senarai hitam).
+
+-- bookings_ic_blacklist_flag (14/12/2026): bookings.ic (pelanggan isi), bl_flag/bl_sure dikira trigger bookings_bl_check (IC/telefon = pasti, nama = mungkin);
+-- blacklist_recheck semak semula tempahan aktif bila senarai hitam berubah.

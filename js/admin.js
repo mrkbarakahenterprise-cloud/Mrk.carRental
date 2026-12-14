@@ -928,13 +928,13 @@ function ago(ts){
   const m = Math.round((Date.now() - new Date(ts)) / 6e4);
   return m < 1 ? 'baru sahaja' : m < 60 ? `${m} minit lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : fmtD(String(ts).slice(0,10));
 }
-const bkWho = b => `${b.customer} · ${b.phone}`;
+const bkWho = b => `${b.customer} · ${b.phone}${b.ic ? ' · IC ' + b.ic : ''}`;
 function bkDates(b){ return b.start_date ? `${fmtD(b.start_date)} ${b.start_time || ''} → ${b.end_date ? fmtD(b.end_date) + ' ' + (b.end_time || '') : '?'}${b.days ? ` (${b.days} hari)` : ''}` : 'Tarikh belum ditetapkan'; }
 function bkCard(b){
   const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
   const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'Klang Valley Car Rental'}.`);
-  return `<article class="bk-card st-${esc(b.status)}">
-    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}${blPill(b.phone, null, b.customer)}</div><span class="small">${esc(ago(b.created_at))}</span></div>
+  return `<article class="bk-card st-${esc(b.status)}${b.bl_flag && b.bl_sure ? " bk-bl" : ""}">
+    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}${(b.bl_flag ? ` <span class="pill p-batal bl-pill" title="${esc(b.bl_flag)}">${b.bl_sure ? '🚫 Senarai hitam' : '⚠️ Nama sama senarai hitam'}: ${esc(b.bl_flag)}</span>` : blPill(b.phone, b.ic, b.customer))}</div><span class="small">${esc(ago(b.created_at))}</span></div>
     ${isOut(b.car_id) ? (o => `<div class="os-note">🔶 <b>Kereta outsource</b> — sahkan dengan pembekal sebelum sahkan kepada pelanggan.${o.cost_day != null ? ` Kos ≈ ${esc(rm(+o.cost_day * (b.days || 1)))} (${esc(rm(o.cost_day))}/hari × ${b.days || 1}).` : ''}<div class="row">${o.supplier_phone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(waIntl(o.supplier_phone))}?text=${encodeURIComponent(`Salam ${o.supplier_name || ''}, ${b.car_label} available tak ${bkDates(b)}? Terima kasih.`)}">💬 WhatsApp ${esc(o.supplier_name || 'pembekal')}</a>` : ''}<button type="button" class="btn sm" data-ossup="${esc(b.id)}">📢 Cari dari pembekal</button></div></div>`)(outOf(b.car_id)) : ''}
     <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
       <div>${esc(bkWho(b))} · <a href="https://wa.me/${esc(wa)}?text=${hi}" target="_blank" rel="noopener">WhatsApp pelanggan</a></div></div>
@@ -963,7 +963,8 @@ function renderBookings(){
   $('bkBadge').textContent = nb; $('bkBadge').classList.toggle('hide', !nb); updateMoreBadge();
   $('bkTabs').innerHTML = [['baru','Baru'],['disahkan','Disahkan'],['selesai','Selesai'],['batal','Batal'],['semua','Semua']].map(([k, l]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${bkFilter === k}">${l} <b>${k === 'semua' ? bookings.length : cnt(k)}</b></button>`).join('');
   const q = $('bkQ').value.trim().toLowerCase();
-  const r = bookings.filter(b => (bkFilter === 'semua' || b.status === bkFilter) && (!q || `${b.ref} ${b.customer} ${b.phone} ${b.car_label}`.toLowerCase().includes(q)));
+  const r = bookings.filter(b => (bkFilter === 'semua' || b.status === bkFilter) && (!q || `${b.ref} ${b.customer} ${b.phone} ${b.ic || ''} ${b.car_label}`.toLowerCase().includes(q)))
+    .sort((a, z) => (['baru','disahkan'].includes(z.status) && z.bl_flag ? 1 : 0) - (['baru','disahkan'].includes(a.status) && a.bl_flag ? 1 : 0));
   $('bkList').innerHTML = r.length ? r.map(bkCard).join('') : `<div class="panel"><p class="empty">${bkFilter === 'baru' ? 'Tiada tempahan baru. Tempahan dari laman web akan muncul di sini secara automatik.' : 'Tiada tempahan.'}</p></div>`;
 }
 $('bkTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { bkFilter = b.dataset.f; renderBookings(); } });
