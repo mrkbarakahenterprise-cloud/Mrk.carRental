@@ -1359,3 +1359,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- Dikecualikan daripada Jadual, kereta kosong harian, Prestasi & GPS; tempahan ditanda untuk sahkan dengan pembekal.
 
 -- doc_number_global_running (13/12/2026): satu siri berterusan untuk seluruh syarikat (bukan per rakan armada); elak nombor bertindih.
+
+-- car_blocks_ic (14/12/2026): car_blocks.ic — No. IC pelanggan dalam job jadual (untuk semakan senarai hitam).

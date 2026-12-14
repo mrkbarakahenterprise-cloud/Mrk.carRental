@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612131314">
+<link rel="stylesheet" href="css/admin.css?v=202612141034">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -464,6 +464,11 @@
   <div id="sdOffers" class="sd-offers"></div>
   <div class="mfoot"><button class="btn" type="button" data-close="sdov">Tutup</button></div>
 </div></div>
+<div class="ov hide bl-ov" id="blpop"><div class="modal bl-modal" role="alertdialog" aria-modal="true" aria-labelledby="blpTitle" aria-describedby="blpBody">
+  <div class="bl-ico">🚫</div><h3 id="blpTitle">AMARAN: Pelanggan dalam senarai hitam</h3>
+  <div id="blpBody"></div>
+  <div class="mfoot"><button class="btn pri" type="button" data-close="blpop">Faham</button></div>
+</div></div>
 <div class="ov hide" id="gpov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="gpTitle">
   <h3 id="gpTitle">📍 Import pautan GPS (WhatsGPS)</h3>
   <p class="small">Dalam WhatsGPS: tekan kereta → <b>Share</b> → <b>Copy</b> (atau kongsi ke WhatsApp sendiri). Ulang untuk setiap kereta, kemudian tampal <b>semua sekali</b> di bawah. Sistem padankan ikut no. plat.</p>
@@ -650,6 +655,7 @@
     <div class="f"><label for="j_etime">Masa pulang</label><input id="j_etime" type="time"></div>
     <div class="f"><label for="j_customer">Nama pelanggan</label><input id="j_customer" maxlength="100"></div>
     <div class="f"><label for="j_phone">No. telefon pelanggan</label><input id="j_phone" inputmode="tel" maxlength="30"></div>
+    <div class="f"><label for="j_ic">No. IC / Pasport pelanggan</label><input id="j_ic" maxlength="30" placeholder="cth 940712085285" autocomplete="off"></div>
     <div class="f"><label for="j_omode">Serahan kereta</label><select id="j_omode"><option value="base">Self pickup — pelanggan ambil di base</option><option value="hantar">Delivery — hantar ke lokasi pelanggan</option></select></div>
     <div class="f"><label for="j_oplace" id="j_oplaceL">Base</label><input id="j_oplace" maxlength="200" list="jBases"><div class="pchips" data-pfor="j_oplace" data-phone="j_phone"></div></div>
     <div class="f full"><label class="chk same-chk"><input type="checkbox" id="j_isame" checked> ↩ Pulangan di tempat sama seperti serahan</label></div>
@@ -1048,14 +1054,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612131314"></script>
-<script src="js/common.js?v=202612131314"></script>
+<script src="js/config.js?v=202612141034"></script>
+<script src="js/common.js?v=202612141034"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612131314"></script>
-<script src="js/idscan.js?v=202612131314"></script>
-<script src="js/waparse.js?v=202612131314"></script>
-<script src="js/admin.js?v=202612131314"></script>
-<script src="js/blur.js?v=202612131314"></script>
-<script src="js/staf-app.js?v=202612131314"></script>
+<script src="js/agreement-pdf.js?v=202612141034"></script>
+<script src="js/idscan.js?v=202612141034"></script>
+<script src="js/waparse.js?v=202612141034"></script>
+<script src="js/admin.js?v=202612141034"></script>
+<script src="js/blur.js?v=202612141034"></script>
+<script src="js/staf-app.js?v=202612141034"></script>
 </body>
 </html>

@@ -765,3 +765,14 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .os-box .os-f{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:8px}
 .os-note{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .os-note .row{gap:6px;margin-top:6px;flex-wrap:wrap}
+.bl-warn{background:#b91c1c;color:#fff;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0;line-height:1.4}
+.bl-warn.soft{background:#b45309}
+.bl-warn.hide{display:none}
+.bl-warn .linkbtn{color:#fff;text-decoration:underline;font-weight:700;margin-left:6px}
+.bl-ov{z-index:2000}
+.bl-modal{border-top:6px solid #b91c1c;max-width:440px}
+.bl-ico{font-size:44px;text-align:center}
+.bl-modal h3{text-align:center;color:#b91c1c}
+.bl-dl{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;background:var(--soft);padding:10px 12px;border-radius:10px;font-size:14px}
+.bl-dl dt{color:var(--mute)}
+.bl-dl dd{margin:0;word-break:break-word}

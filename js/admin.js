@@ -667,6 +667,7 @@ $('jAdd').onclick = () => {
 };
 $('jSave').onclick = async () => {
   if (!$('sfForm').reportValidity()) return; const k = calcSale(); if (!k) return;
+  if (!(await blGuard(sBlRun()))) return;
   const c = cars.find(x => x.id === $('jCar').value); if (!c) return;
   const refC = $('jRef').value.trim().toUpperCase(), redC = $('jRedeemCode').value.trim().toUpperCase();
   if (k.pts && !redC) return toast('Isi kod pelanggan untuk tebus mata');
@@ -933,7 +934,7 @@ function bkCard(b){
   const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
   const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'Klang Valley Car Rental'}.`);
   return `<article class="bk-card st-${esc(b.status)}">
-    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}${blPill(b.phone)}</div><span class="small">${esc(ago(b.created_at))}</span></div>
+    <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}${blPill(b.phone, null, b.customer)}</div><span class="small">${esc(ago(b.created_at))}</span></div>
     ${isOut(b.car_id) ? (o => `<div class="os-note">🔶 <b>Kereta outsource</b> — sahkan dengan pembekal sebelum sahkan kepada pelanggan.${o.cost_day != null ? ` Kos ≈ ${esc(rm(+o.cost_day * (b.days || 1)))} (${esc(rm(o.cost_day))}/hari × ${b.days || 1}).` : ''}<div class="row">${o.supplier_phone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(waIntl(o.supplier_phone))}?text=${encodeURIComponent(`Salam ${o.supplier_name || ''}, ${b.car_label} available tak ${bkDates(b)}? Terima kasih.`)}">💬 WhatsApp ${esc(o.supplier_name || 'pembekal')}</a>` : ''}<button type="button" class="btn sm" data-ossup="${esc(b.id)}">📢 Cari dari pembekal</button></div></div>`)(outOf(b.car_id)) : ''}
     <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
       <div>${esc(bkWho(b))} · <a href="https://wa.me/${esc(wa)}?text=${hi}" target="_blank" rel="noopener">WhatsApp pelanggan</a></div></div>
@@ -1426,7 +1427,7 @@ function openBlock(b, pre = {}){
   const car = cars.find(c => c.id === (b?.car_id || pre.car));
   $('j_car').value = b?.car_id || pre.car || ''; $('j_start').value = b?.start_date || pre.date || today();
   $('j_end').value = b ? addDays(b.end_date, -1) : (pre.date || today()); $('j_label').value = b?.label || ''; $('j_note').value = b?.note || '';
-  $('j_stime').value = b?.start_time || ''; $('j_etime').value = b?.end_time || ''; $('j_customer').value = b?.customer || ''; $('j_phone').value = b?.phone || '';
+  $('j_stime').value = b?.start_time || ''; $('j_etime').value = b?.end_time || ''; $('j_customer').value = b?.customer || ''; $('j_phone').value = b?.phone || ''; $('j_ic').value = b?.ic || '';
   $('j_omode').value = b?.out_mode || 'base'; $('j_imode').value = b?.in_mode || 'base';
   $('j_oplace').value = b?.out_place ?? (car?.location || cfg.base_name || ''); $('j_iplace').value = b?.in_place ?? (car?.location || cfg.base_name || '');
   $('j_isame').checked = !b || ((b.in_place || '').trim().toLowerCase() === (b.out_place || '').trim().toLowerCase() && (b.out_mode === 'hantar') === (b.in_mode === 'ambil'));
@@ -1509,11 +1510,12 @@ function clashWith(carId, s, e, skipId){
 }
 $('jbSave').onclick = async () => {
   if (!$('jForm').reportValidity()) return;
+  if (!(await blGuard(jBlRun()))) return;
   const s = $('j_start').value, last = $('j_end').value;
   if (last < s) { $('jErr').textContent = 'Tarikh "hingga" mesti sama atau selepas tarikh "dari".'; return; }
   const v = id => $(id).value.trim(), n = id => $(id).value === '' ? null : +$(id).value;
   const o = { car_id: $('j_car').value, start_date: s, end_date: addDays(last, 1), note: v('j_note') || null,
-    customer: v('j_customer') || null, phone: v('j_phone') || null, start_time: v('j_stime') || null, end_time: v('j_etime') || null,
+    customer: v('j_customer') || null, phone: v('j_phone') || null, ic: v('j_ic') || null, start_time: v('j_stime') || null, end_time: v('j_etime') || null,
     out_mode: $('j_omode').value, out_place: v('j_oplace') || null, in_mode: $('j_imode').value, in_place: v('j_iplace') || null, total: n('j_total'), deposit: n('j_deposit'), delivery_fee: n('j_deliv'), runner_fee: n('j_runfee'), runner_name: v('j_runner') || null };
   o.label = (v('j_label') || v('j_customer') || 'TEMPAHAN').toUpperCase().slice(0, 40);
   const cl = clashWith(o.car_id, o.start_date, o.end_date, jdEdit?.id);
@@ -1622,7 +1624,7 @@ const kycUrl = b => new URL('semak.html?k=' + b.verify_token, location.href).hre
 let kyB = null;
 async function openKyc(b){
   kyB = b; $('kyReason').value = b.verify_note || '';
-  $('kyInfo').innerHTML = `<b>${esc(b.ref)}</b> · ${esc(b.customer)} · ${esc(b.phone)}<br>${esc(b.car_label)} · ${esc(bkDates(b))}<br>Anggaran <b>${esc(rm(b.est_total))}</b>${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''} · ${esc(KY_ST[b.verify_status]?.[0] || '')}${blPill(b.phone)}`;
+  $('kyInfo').innerHTML = `<b>${esc(b.ref)}</b> · ${esc(b.customer)} · ${esc(b.phone)}<br>${esc(b.car_label)} · ${esc(bkDates(b))}<br>Anggaran <b>${esc(rm(b.est_total))}</b>${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''} · ${esc(KY_ST[b.verify_status]?.[0] || '')}${blPill(b.phone, null, b.customer)}`;
   const docs = Array.isArray(b.verify_docs) ? b.verify_docs : [];
   $('kyDocs').innerHTML = ['ic','licence','selfie','bill'].map(k => `<figure><div class="ky-img" id="kyImg_${k}">${docs.some(d => d.kind === k) ? 'Memuatkan…' : '<span class="small">Tiada</span>'}</div><figcaption>${KY_LBL[k]}</figcaption></figure>`).join('');
   $('kyApprove').disabled = $('kyReject').disabled = !docs.length;
@@ -1872,7 +1874,7 @@ function renderAgreements(){
   $('gBody').innerHTML = r.length ? r.map(a => `<tr><td><b>${esc(a.ref)}</b></td><td><b>${esc(a.customer?.name || '—')}</b><div class="small">${esc(a.customer?.phone || '')}</div></td>
     <td>${esc([a.vehicle?.model, a.vehicle?.plate].filter(Boolean).join(' · ') || '—')}</td>
     <td>${a.pickup?.date ? esc(fmtD(a.pickup.date)) + ' → ' + esc(fmtD(a.ret?.date || '')) : '—'}</td>
-    <td><span class="pill p-g-${esc(agrStCls(a))}">${esc(agrStLabel(a))}</span>${a.signed_at ? `<div class="small">${esc(ago(a.signed_at))}</div>` : ''}</td>
+    <td><span class="pill p-g-${esc(agrStCls(a))}">${esc(agrStLabel(a))}</span>${(h => h ? `<div><span class="pill p-batal" title="${esc(h.x.reason || '')}">${h.sure ? '🚫 Senarai hitam' : '⚠️ Nama sama senarai hitam'}</span></div>` : '')(blFind({ name: a.customer?.name, phone: a.customer?.phone, ic: a.customer?.ic }))}${a.signed_at ? `<div class="small">${esc(ago(a.signed_at))}</div>` : ''}</td>
     <td><div class="acts"><button class="pri-s" data-g="${esc(a.id)}">Buka</button></div></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">${agrs.length ? 'Tiada padanan.' : 'Belum ada perjanjian. Tekan "+ Perjanjian baru", atau "Perjanjian" pada kad tempahan.'}</td></tr>`;
 }
@@ -1944,6 +1946,7 @@ function fillAgreement(a){
   $('g_x1l').value = K.extra1_label || ''; $('g_x1').value = K.extra1 ?? ''; $('g_x2l').value = K.extra2_label || ''; $('g_x2').value = K.extra2 ?? '';
   document.querySelectorAll('#gAcc [data-acc]').forEach(c => c.checked = !!X[c.dataset.acc]?.[c.dataset.io]);
   $('g_remarks').value = a.remarks || ''; $('g_self').checked = !!a.self_fill; gSelfUpd(); gTotalUpd();
+  { const h = gBlRun(); if (h) blPopup(h); }
   $('g_r_same').checked = !R.location || (R.location || '').trim().toLowerCase() === (P.location || '').trim().toLowerCase(); gSameApply(); pchipsRender($('gForm'));
 }
 function gSameApply(){ const same = $('g_r_same').checked; $('g_r_locF').classList.toggle('hide', same); if (same) $('g_r_location').value = $('g_p_location').value; }
@@ -2054,7 +2057,7 @@ async function saveAgreement(){
   } catch (err) { $('gErr').textContent = 'Gagal simpan: ' + (err.message || err); return null; }
   finally { $('gSave').disabled = false; $('gSave').textContent = 'Simpan'; }
 }
-$('gSave').onclick = saveAgreement;
+$('gSave').onclick = async () => { if (!(await blGuard(gBlRun()))) return; saveAgreement(); };
 $('gVerify').onclick = async () => {
   const a = gEdit; if (!a) return;
   const { error } = await sb.from('agreements').update({ verified_at: new Date().toISOString(), verified_by: me }).eq('id', a.id);
@@ -2198,7 +2201,44 @@ function blHit(phone, ic){
   const p = phKey(phone), i = icKey(ic);
   return blist.find(x => (p && phKey(x.phone) === p) || (i && i.length >= 6 && icKey(x.ic) === i));
 }
-const blPill = (phone, ic) => { const h = blHit(phone, ic); return h ? ` <span class="pill p-batal bl-pill" title="${esc(h.reason)}">🚫 Senarai hitam: ${esc(h.reason)}</span>` : ''; };
+const nmKey = s => String(s || '').toUpperCase().replace(/\b(BIN|BINTI|BT|BTE|A\/L|A\/P|AL|AP)\b/g, ' ').replace(/[^A-Z]/g, '');
+/* semakan penuh: telefon / IC = padanan pasti; nama sama = kemungkinan */
+function blFind({ name, phone, ic } = {}){
+  const p = phKey(phone), i = icKey(ic), n = nmKey(name);
+  const by = x => (i && i.length >= 6 && icKey(x.ic) === i) ? 'No. IC' : (p && p.length >= 8 && phKey(x.phone) === p) ? 'No. telefon' : null;
+  for (const x of blist) { const v = by(x); if (v) return { x, via: v, sure: true }; }
+  if (n.length >= 8) { const x = blist.find(y => nmKey(y.name) === n); if (x) return { x, via: 'Nama', sure: false }; }
+  return null;
+}
+const blSeen = new Set();
+function blPopup(h, force){
+  const k = h.x.id + (h.sure ? 's' : 'n'); if (blSeen.has(k) && !force) return; blSeen.add(k);
+  const x = h.x;
+  $('blpTitle').textContent = h.sure ? 'AMARAN: Pelanggan dalam senarai hitam' : 'Perhatian: Nama sama dengan senarai hitam';
+  $('blpBody').innerHTML = `<p>${h.sure ? `Padanan <b>${esc(h.via)}</b> dengan rekod senarai hitam:` : 'Nama pelanggan ini <b>sama</b> dengan rekod senarai hitam. Sila semak No. IC sebelum teruskan:'}</p>
+    <dl class="bl-dl"><dt>Nama</dt><dd>${esc(x.name || '—')}</dd><dt>No. IC</dt><dd>${esc(x.ic || '—')}</dd><dt>Telefon</dt><dd>${esc(x.phone || '—')}</dd><dt>Sebab</dt><dd><b>${esc(x.reason || '—')}</b></dd><dt>Ditambah</dt><dd>${esc(fmtD(String(x.created_at || '').slice(0, 10)))}</dd></dl>
+    <p class="small">Jangan teruskan sewaan tanpa kelulusan pengurus.</p>`;
+  $('blpop').classList.remove('hide');
+}
+/* pasang semakan pada borang: medan nama/telefon/IC → banner + popup */
+function blWatch(ids, before){
+  const run = () => {
+    const h = blFind({ name: $(ids.name)?.value, phone: $(ids.phone)?.value, ic: $(ids.ic)?.value });
+    let el = $(ids.warn); if (!el) { el = document.createElement('div'); el.id = ids.warn; el.className = 'bl-warn'; $(before).before(el); }
+    el.innerHTML = h ? `${h.sure ? '🚫 <b>SENARAI HITAM</b>' : '⚠️ <b>Nama sama dengan senarai hitam</b>'} — ${esc(h.x.name || '')} · ${esc(h.x.reason || '')} <button type="button" class="linkbtn">Lihat</button>` : '';
+    el.classList.toggle('hide', !h); el.classList.toggle('soft', !!h && !h.sure);
+    const b = el.querySelector('button'); if (b) b.onclick = () => blPopup(h, true);
+    return h;
+  };
+  const chk = () => { const h = run(); if (h) blPopup(h); };
+  [ids.name, ids.phone, ids.ic].filter(Boolean).forEach(i => { $(i)?.addEventListener('change', chk); $(i)?.addEventListener('blur', chk); $(i)?.addEventListener('input', run); });
+  return run;
+}
+const jBlRun = blWatch({ name:'j_customer', phone:'j_phone', ic:'j_ic', warn:'jBlWarn' }, 'jErr');
+const sBlRun = blWatch({ name:'jCust', phone:'jPhone', warn:'sBlWarn' }, 'jSave');
+const gBlRun = blWatch({ name:'g_name', phone:'g_phone', ic:'g_ic', warn:'gBlWarn' }, 'gSave');
+async function blGuard(h){ return !h || confirm(`${h.sure ? '🚫 Pelanggan ini dalam SENARAI HITAM' : '⚠️ Nama sama dengan senarai hitam'} (${h.x.name || ''} — ${h.x.reason || ''}).\n\nTeruskan simpan juga?`); }
+const blPill = (phone, ic, name) => { const h = blFind({ phone, ic, name }); return h ? ` <span class="pill p-batal bl-pill" title="${esc(h.x.reason)}">${h.sure ? '🚫 Senarai hitam' : '⚠️ Nama sama senarai hitam'}: ${esc(h.x.reason)}</span>` : ''; };
 function openBl(pre = {}){
   $('bl_name').value = pre.name || ''; $('bl_phone').value = pre.phone || ''; $('bl_ic').value = pre.ic || ''; $('bl_reason').value = '';
   $('blErr').textContent = ''; $('blov').classList.remove('hide'); $('bl_reason').focus();
@@ -2212,12 +2252,7 @@ $('blSave').onclick = async () => {
   if (error) { $('blErr').textContent = 'Gagal: ' + error.message; return; }
   $('blov').classList.add('hide'); toast('Ditambah ke senarai hitam'); reloadBl();
 };
-function jBlWarn(){
-  const h = blHit($('j_phone').value);
-  let el = $('jBlWarn'); if (!el) { el = document.createElement('p'); el.id = 'jBlWarn'; el.className = 'bl-warn'; $('jErr').before(el); }
-  el.textContent = h ? `🚫 Pelanggan ini dalam senarai hitam: ${h.reason}` : '';
-}
-$('j_phone').addEventListener('input', jBlWarn);
+function jBlWarn(){ const h = jBlRun(); if (h) blPopup(h); }
 
 /* ---------- Serah & pulang bergambar ---------- */
 const jobLink = key => { const m = String(key || '').match(/^(jd|bk|sl|ag)-(out|in)-(.+)$/); if (!m) return {};
