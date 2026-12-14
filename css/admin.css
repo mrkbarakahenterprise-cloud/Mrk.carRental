@@ -777,3 +777,7 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .bl-dl dt{color:var(--mute)}
 .bl-dl dd{margin:0;word-break:break-word}
 .bk-card.bk-bl{outline:3px solid #b91c1c;outline-offset:-3px}
+.bl-dup{background:rgba(185,28,28,.1);border:1px solid rgba(185,28,28,.45);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0;display:grid;gap:6px}
+.bl-dup.soft{background:rgba(180,83,9,.1);border-color:rgba(180,83,9,.45)}
+.bl-dup.hide{display:none}
+.bl-dup .btn{justify-self:start}

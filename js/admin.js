@@ -2240,17 +2240,37 @@ const sBlRun = blWatch({ name:'jCust', phone:'jPhone', warn:'sBlWarn' }, 'jSave'
 const gBlRun = blWatch({ name:'g_name', phone:'g_phone', ic:'g_ic', warn:'gBlWarn' }, 'gSave');
 async function blGuard(h){ return !h || confirm(`${h.sure ? '🚫 Pelanggan ini dalam SENARAI HITAM' : '⚠️ Nama sama dengan senarai hitam'} (${h.x.name || ''} — ${h.x.reason || ''}).\n\nTeruskan simpan juga?`); }
 const blPill = (phone, ic, name) => { const h = blFind({ phone, ic, name }); return h ? ` <span class="pill p-batal bl-pill" title="${esc(h.x.reason)}">${h.sure ? '🚫 Senarai hitam' : '⚠️ Nama sama senarai hitam'}: ${esc(h.x.reason)}</span>` : ''; };
+let blDupHit = null;
+function blDupCheck(){
+  const h = blFind({ name: $('bl_name').value, phone: $('bl_phone').value, ic: $('bl_ic').value }); blDupHit = h;
+  const x = h?.x;
+  $('blDup').innerHTML = h ? `${h.sure ? `⚠️ <b>Sudah ada dalam senarai hitam</b> (sama ${esc(h.via)})` : 'ℹ️ <b>Nama yang sama sudah ada</b> — semak sama ada orang yang sama'}:
+    <div class="small">${esc(x.name || '—')} · IC ${esc(x.ic || '—')} · Tel ${esc(x.phone || '—')} · ${esc(x.reason || '')} · ditambah ${esc(fmtD(String(x.created_at || '').slice(0, 10)))}</div>
+    ${h.sure ? `<button type="button" class="btn sm" id="blAppend">➕ Tambah sebab baru pada rekod sedia ada</button>` : ''}` : '';
+  $('blDup').classList.toggle('hide', !h); $('blDup').classList.toggle('soft', !!h && !h.sure);
+  $('blSave').textContent = h?.sure ? 'Kemas kini rekod sedia ada' : 'Simpan';
+  const ap = $('blAppend'); if (ap) ap.onclick = () => $('blSave').click();
+}
+['bl_name','bl_phone','bl_ic'].forEach(i => $(i).addEventListener('input', blDupCheck));
 function openBl(pre = {}){
   $('bl_name').value = pre.name || ''; $('bl_phone').value = pre.phone || ''; $('bl_ic').value = pre.ic || ''; $('bl_reason').value = '';
-  $('blErr').textContent = ''; $('blov').classList.remove('hide'); $('bl_reason').focus();
+  $('blErr').textContent = ''; blDupCheck(); $('blov').classList.remove('hide'); $('bl_reason').focus();
 }
 $('blNew').onclick = () => openBl();
 $('blSave').onclick = async () => {
   if (!$('blForm').reportValidity()) return;
   const o = { name: $('bl_name').value.trim() || null, phone: $('bl_phone').value.trim() || null, ic: $('bl_ic').value.trim() || null, reason: $('bl_reason').value.trim() };
   if (!o.phone && !o.ic) { $('blErr').textContent = 'Isi telefon atau no. IC.'; return; }
+  blDupCheck();
+  if (blDupHit?.sure) {   // rekod sama sudah wujud — gabung, jangan buat rekod kedua
+    const x = blDupHit.x, up = { reason: x.reason && x.reason.toLowerCase().includes(o.reason.toLowerCase()) ? x.reason : [x.reason, o.reason].filter(Boolean).join(' / ').slice(0, 300) };
+    if (!x.ic && o.ic) up.ic = o.ic; if (!x.phone && o.phone) up.phone = o.phone; if (!x.name && o.name) up.name = o.name;
+    const { error } = await sb.from('blacklist').update(up).eq('id', x.id);
+    if (error) { $('blErr').textContent = 'Gagal: ' + error.message; return; }
+    $('blov').classList.add('hide'); toast('Rekod sedia ada dikemas kini (tiada rekod berganda)'); reloadBl(); return;
+  }
   const { error } = await sb.from('blacklist').insert(o);
-  if (error) { $('blErr').textContent = 'Gagal: ' + error.message; return; }
+  if (error) { $('blErr').textContent = /blacklist_(ic|phone)_uq|duplicate/i.test(error.message) ? 'No. IC / telefon ini sudah ada dalam senarai hitam.' : 'Gagal: ' + error.message; return; }
   $('blov').classList.add('hide'); toast('Ditambah ke senarai hitam'); reloadBl();
 };
 function jBlWarn(){ const h = jBlRun(); if (h) blPopup(h); }

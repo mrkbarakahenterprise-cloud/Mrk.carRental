@@ -1364,3 +1364,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 
 -- bookings_ic_blacklist_flag (14/12/2026): bookings.ic (pelanggan isi), bl_flag/bl_sure dikira trigger bookings_bl_check (IC/telefon = pasti, nama = mungkin);
 -- blacklist_recheck semak semula tempahan aktif bila senarai hitam berubah.
+
+-- blacklist_no_duplicates (14/12/2026): indeks unik pada IC & telefon ternormal (blacklist_ic_uq, blacklist_phone_uq); 1 rekod berganda Tamilarasan dibuang.
