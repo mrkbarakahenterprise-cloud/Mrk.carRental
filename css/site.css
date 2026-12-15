@@ -475,3 +475,35 @@ html.lbx-on,html.lbx-on body{overflow:hidden}
 :root[data-theme=dark] .btn-ask{background:#0f2e1d;color:#7ee2a8;border-color:#1f5a38}
 .cars.compact .btn-ask{min-height:38px;padding:0 10px;font-size:13px}
 .cars.compact .ph-price{display:none}
+/* ---------- Servis pemandu ---------- */
+.ch-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ch-card{display:grid;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;color:var(--ink);font:inherit;cursor:pointer;text-decoration:none;transition:transform .15s,border-color .15s}
+.ch-card:hover{transform:translateY(-2px);border-color:var(--brand,#d7263d)}
+.ch-card i{font-style:normal;font-size:30px}.ch-card b{font-size:16px}.ch-card span{font-size:13px;color:var(--mute);line-height:1.35}
+.bk.ch{max-width:560px}
+.ch-kinds{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 12px}
+.ch-kinds button{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font:700 13px/1 inherit;cursor:pointer}
+.ch-kinds button[aria-pressed=true]{background:var(--brand,#d7263d);border-color:var(--brand,#d7263d);color:#fff}
+.ch-q{display:flex;gap:6px}.ch-q input{flex:1;min-width:0}.ch-q .btn{flex:none;padding:0 12px}
+.ch-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ch-quick button{border:1px dashed var(--line);background:var(--soft,#f3f4f6);color:var(--ink);border-radius:10px;padding:6px 10px;font:600 12px/1 inherit;cursor:pointer}
+.ch-res{display:grid;gap:4px;margin-top:6px}.ch-res button{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font:500 13px/1.3 inherit;cursor:pointer}
+.ch-km{margin:0 0 8px;font-weight:700}
+.ch-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch-grid .fld.hide{display:none}
+.ch-veh{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ch-veh button{position:relative;display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px;font:inherit;cursor:pointer}
+.ch-veh button b{font-size:13px}.ch-veh button small{font-size:11px;color:var(--mute);line-height:1.2}
+.ch-veh button[aria-pressed=true]{border-color:var(--brand,#d7263d);background:rgba(215,38,61,.06)}
+.ch-veh button.nofit{opacity:.5}
+.ch-veh em{position:absolute;top:-8px;right:6px;font-style:normal;background:#16a34a;color:#fff;font-size:10px;font-weight:800;border-radius:99px;padding:2px 6px}
+.ch-sum{background:var(--soft,#f6f7f9);border-radius:14px;padding:10px 12px;margin:10px 0}
+.ch-sum .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}
+.ch-sum .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-size:17px}.ch-sum .tot b{color:var(--brand,#d7263d)}
+.ch-sum .inc{margin:6px 0 0;color:#16a34a;font-weight:600}
+.ch-ok{font-size:14px;color:#166534;font-weight:600}
+.ch-go{width:100%;margin-top:6px}
+.ch-fine{color:var(--mute);margin:8px 0 0;font-size:12px}
+@media(max-width:560px){.ch-veh{grid-template-columns:repeat(2,1fr)}.ch-cards{grid-template-columns:repeat(2,1fr)}}
+.fld.hide,.ch-route .fld.hide{display:none}
+.ch-card{align-content:start}

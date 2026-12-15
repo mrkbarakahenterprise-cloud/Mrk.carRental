@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612151846">
+<link rel="stylesheet" href="css/site.css?v=202612151908">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -122,6 +122,18 @@
   <div class="cars" id="list"></div>
 </div></section>
 
+<section class="sec ch-sec" id="pemandu"><div class="wrap">
+  <div class="sec-h"><div><div class="eyebrow">Baharu</div><h2>Perlukan pemandu? 🧑‍✈️</h2><p>Hantar ke airport, sewa ikut jam, sehari penuh, pakej tour — atau sewa pemandu sahaja untuk kereta anda.</p></div></div>
+  <div class="ch-cards" id="chCards">
+    <button type="button" class="ch-card" data-ch="transfer"><i>✈️</i><b>Pindah / Airport</b><span>KLIA, KLIA2, hotel, point-to-point · sehala</span></button>
+    <button type="button" class="ch-card" data-ch="jam"><i>⏱️</i><b>Ikut jam</b><span>Mesyuarat, majlis, urusan · min 3 jam</span></button>
+    <button type="button" class="ch-card" data-ch="harian"><i>📅</i><b>Sehari penuh</b><span>Pemandu + kenderaan sepanjang hari</span></button>
+    <button type="button" class="ch-card" data-ch="tour"><i>🏙️</i><b>Pakej tour</b><span>KL City, Putrajaya, Genting, Melaka</span></button>
+    <button type="button" class="ch-card" data-ch="pemandu"><i>🧑‍✈️</i><b>Pemandu sahaja</b><span>Kami pandu kereta anda sendiri</span></button>
+    <a class="ch-card" href="#kereta" id="chOwnCar"><i>🚗</i><b>Kereta kami + pemandu</b><span>Pilih kereta di katalog, tanda add-on "Pemandu"</span></a>
+  </div>
+</div></section>
+
 <section class="sec rvw hide" id="ulasan" aria-labelledby="rvwH"><div class="wrap">
   <div class="sec-h"><div><div class="eyebrow">Ulasan pelanggan</div><h2 id="rvwH">Kata pelanggan kami</h2></div><div class="rvw-avg" id="rvwAvg"></div></div>
   <div class="rvw-row" id="rvwList"></div>
@@ -160,6 +172,37 @@
 
 
 <!-- Borang tempahan -->
+<div class="bk-ov hide" id="chOv"><div class="bk ch" role="dialog" aria-modal="true" aria-labelledby="chTitle">
+  <button type="button" class="bk-x" data-chclose aria-label="Tutup">×</button>
+  <div class="eyebrow">Servis pemandu</div><h3 id="chTitle">Tempah pemandu</h3>
+  <div class="ch-kinds" id="chKinds" role="radiogroup"></div>
+  <div class="fld hide" id="chTourF"><label for="chTour">Pakej tour</label><select id="chTour"></select><p class="small" id="chTourD"></p></div>
+  <div class="ch-route">
+    <div class="fld"><label for="chFrom">📍 Lokasi jemput</label><div class="ch-q"><input id="chFrom" placeholder="Hotel, taman, alamat…" autocomplete="off"><button type="button" class="btn" data-chfind="from">Cari</button><button type="button" class="btn" data-chgps title="Guna lokasi saya">📍</button></div>
+      <div class="ch-quick" data-qfor="from"></div><div class="ch-res" id="chFromR"></div></div>
+    <div class="fld" id="chToF"><label for="chTo">🏁 Lokasi hantar</label><div class="ch-q"><input id="chTo" placeholder="KLIA, hotel, alamat…" autocomplete="off"><button type="button" class="btn" data-chfind="to">Cari</button></div>
+      <div class="ch-quick" data-qfor="to"></div><div class="ch-res" id="chToR"></div></div>
+    <p class="small ch-km" id="chKm"></p>
+  </div>
+  <div class="ch-grid">
+    <div class="fld"><label for="chDate">Tarikh</label><input id="chDate" type="date"></div>
+    <div class="fld"><label for="chTime">Masa jemput</label><input id="chTime" type="time" value="09:00"></div>
+    <div class="fld" id="chHoursF"><label for="chHours">Berapa jam</label><input id="chHours" type="number" min="1" max="48" step="0.5" value="3"></div>
+    <div class="fld" id="chPaxF"><label for="chPax">👥 Penumpang</label><input id="chPax" type="number" min="1" max="60" value="2"></div>
+    <div class="fld" id="chBagF"><label for="chBag">🧳 Beg</label><input id="chBag" type="number" min="0" max="60" value="1"></div>
+    <div class="fld" id="chFlightF"><label for="chFlight">✈️ No. penerbangan</label><input id="chFlight" maxlength="20" placeholder="cth MH0607" class="caps"></div>
+  </div>
+  <div class="fld" id="chVF"><label>Kenderaan dicadangkan</label><div class="ch-veh" id="chVeh"></div></div>
+  <div class="ch-sum" id="chSum"></div>
+  <div class="ch-grid">
+    <div class="fld"><label for="chName">Nama anda</label><input id="chName" maxlength="100" autocomplete="name"></div>
+    <div class="fld"><label for="chPhone">No. telefon</label><input id="chPhone" inputmode="tel" maxlength="30" autocomplete="tel" placeholder="012-345 6789"></div>
+  </div>
+  <div class="fld"><label for="chNote">Nota (pilihan)</label><input id="chNote" maxlength="300" placeholder="cth: perlu kerusi bayi, singgah 1 tempat"></div>
+  <p class="bk-err" id="chErr" role="alert"></p>
+  <button type="button" class="btn btn-pri ch-go" id="chGo">💬 Hantar permintaan ke WhatsApp</button>
+  <p class="small ch-fine">Harga di atas ialah anggaran. Staf kami akan sahkan harga, kenderaan dan pemandu (berlesen & berdaftar dengan APAD) melalui WhatsApp.</p>
+</div></div>
 <div class="bk-ov hide" id="bkOv"><div class="bk" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
   <button type="button" class="bk-x" data-bkclose aria-label="Tutup">×</button>
   <div class="bk-head"><div class="bk-ph" id="bkPh"></div><div><div class="eyebrow">Tempahan</div><h3 id="bkTitle"></h3><div class="sub" id="bkSub"></div></div></div>
@@ -214,8 +257,9 @@
 <a class="fab waLink hide" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612151846"></script>
-<script src="js/common.js?v=202612151846"></script>
-<script src="js/public.js?v=202612151846"></script>
+<script src="js/config.js?v=202612151908"></script>
+<script src="js/common.js?v=202612151908"></script>
+<script src="js/public.js?v=202612151908"></script>
+<script src="js/charter.js?v=202612151908"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612151846">
+<link rel="stylesheet" href="css/admin.css?v=202612151908">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -76,6 +76,7 @@
   <a href="#tempahan"><svg class="ico"><use href="#i-inbox"/></svg>Tempahan<span class="nbadge hide" id="bkBadge"></span></a>
   <a href="#perjanjian" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Perjanjian<span class="nbadge hide" id="agBadge"></span></a>
   <a href="#runner" class="m-more"><svg class="ico"><use href="#i-car"/></svg>Tugasan runner<span class="nbadge hide" id="runBadge"></span></a>
+  <a href="#trip" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Trip pemandu<span class="nbadge hide" id="trBadge"></span></a>
   <a href="#serah" class="m-more"><svg class="ico"><use href="#i-cam"/></svg>Serah &amp; pulang</a>
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
@@ -292,6 +293,13 @@
     <div class="chips" id="spTabs"></div>
     <div id="spList" class="sp-list"></div>
   </div>
+  <div id="pTrip" class="hide">
+    <div class="bar"><div><h2>🧑‍✈️ Trip pemandu</h2><div class="sub">Permintaan servis pemandu dari laman web. Cari pemandu berlesen (PSV / berdaftar APAD), agih, dan sahkan dengan pelanggan.</div></div>
+      <div class="row"><a class="btn" href="index.html?servis=transfer" target="_blank">+ Trip manual</a><button class="btn" type="button" id="trRates">💲 Harga servis</button></div></div>
+    <div class="hi-kpis" id="trKpi"></div>
+    <div class="chipbar" id="trTabs"></div>
+    <div id="trList" class="tr-list"></div>
+  </div>
   <div id="pNotis" class="hide">
     <div class="bar"><div><h2>🔔 Notifikasi</h2><div class="sub">Semua perkara yang perlu tindakan. Tekan untuk terus ke tempatnya.</div></div></div>
     <div id="ntList" class="nt-list"></div>
@@ -488,6 +496,43 @@
   <div class="bl-ico">🚫</div><h3 id="blpTitle">AMARAN: Pelanggan dalam senarai hitam</h3>
   <div id="blpBody"></div>
   <div class="mfoot"><button class="btn pri" type="button" data-close="blpop">Faham</button></div>
+</div></div>
+<div class="ov hide" id="trov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="trTitle">
+  <h3 id="trTitle">Agih trip</h3>
+  <div class="tr-info" id="trInfo"></div>
+  <form id="trForm" class="fgrid">
+    <div class="f"><label for="tr_status">Status</label><select id="tr_status"><option value="baru">Baru</option><option value="dicari">Sedang cari pemandu</option><option value="diagih">Diagih — pemandu sah</option><option value="jalan">Dalam perjalanan</option><option value="selesai">Selesai</option><option value="batal">Batal</option></select></div>
+    <div class="f"><label for="tr_price">Harga kepada pelanggan (RM)</label><input id="tr_price" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="tr_dname">Nama pemandu</label><input id="tr_dname" maxlength="80"></div>
+    <div class="f"><label for="tr_dphone">Telefon pemandu</label><input id="tr_dphone" inputmode="tel" maxlength="30"></div>
+    <div class="f"><label for="tr_dveh">Kenderaan (model &amp; plat)</label><input id="tr_dveh" maxlength="80" placeholder="cth Toyota Alphard · VAS1122"></div>
+    <div class="f"><label for="tr_dcost">Bayaran kepada pemandu (RM)</label><input id="tr_dcost" type="number" min="0" step="0.01"></div>
+    <div class="f full"><label class="chk"><input type="checkbox" id="tr_ok"> ✅ Pemandu disahkan: ada lesen PSV / permit APAD, atau berdaftar dengan app e-hailing yang sah</label></div>
+    <div class="f"><label for="tr_paid">Sudah dibayar pelanggan (RM)</label><input id="tr_paid" type="number" min="0" step="0.01"></div>
+    <div class="f full"><label for="tr_note">Nota staf</label><input id="tr_note" maxlength="300"></div>
+    <p class="small full" id="trCalc"></p>
+  </form>
+  <p class="bk-err" id="trErr" role="alert"></p>
+  <div class="mfoot"><button class="btn del" type="button" id="trDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="trov">Batal</button><button class="btn pri" type="button" id="trSave">Simpan</button></div>
+</div></div>
+<div class="ov hide" id="trrov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="trrTitle">
+  <h3 id="trrTitle">💲 Harga servis pemandu</h3>
+  <p class="small" style="color:var(--mute);margin:0 0 10px">Harga anggaran yang pelanggan nampak di laman web. Harga sebenar disahkan staf untuk setiap trip.</p>
+  <div class="tr-rates" id="trrTable"></div>
+  <div class="fgrid">
+    <div class="f"><label for="trr_minh">Minimum jam (ikut jam)</label><input id="trr_minh" type="number" min="1" step="0.5"></div>
+    <div class="f"><label for="trr_dayh">Jam sehari penuh</label><input id="trr_dayh" type="number" min="1" step="0.5"></div>
+    <div class="f"><label for="trr_night">Caj awal pagi / lewat malam (RM)</label><input id="trr_night" type="number" min="0" step="0.01"></div>
+    <div class="f"><label>Waktu caj malam</label><div style="display:flex;gap:6px"><input id="trr_nf" type="time"><input id="trr_nt" type="time"></div></div>
+    <div class="f"><label for="trr_dh">Pemandu sahaja — sejam (RM)</label><input id="trr_dh" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="trr_dd">Pemandu sahaja / add-on kereta — sehari (RM)</label><input id="trr_dd" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="trr_dmin">Pemandu sahaja — minimum jam</label><input id="trr_dmin" type="number" min="1" step="0.5"></div>
+    <div class="f"><label class="chk"><input type="checkbox" id="trr_car"> Tunjuk add-on "Pemandu" pada setiap kereta katalog</label></div>
+    <div class="f full"><label for="trr_inc">Termasuk dalam harga</label><input id="trr_inc" maxlength="120"></div>
+    <div class="f full"><label for="trr_tours">Pakej tour (satu baris: Nama | jam | harga tetap (kosong = ikut jam) | penerangan)</label><textarea id="trr_tours" rows="5"></textarea></div>
+  </div>
+  <p class="bk-err" id="trrErr" role="alert"></p>
+  <div class="mfoot"><button class="btn" type="button" id="trrReset">Guna nilai asal</button><span style="flex:1"></span><button class="btn" type="button" data-close="trrov">Batal</button><button class="btn pri" type="button" id="trrSave">Simpan harga</button></div>
 </div></div>
 <div class="ov hide" id="pmov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
   <h3 id="pmTitle">Kod diskaun baru</h3>
@@ -1108,14 +1153,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612151846"></script>
-<script src="js/common.js?v=202612151846"></script>
+<script src="js/config.js?v=202612151908"></script>
+<script src="js/common.js?v=202612151908"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612151846"></script>
-<script src="js/idscan.js?v=202612151846"></script>
-<script src="js/waparse.js?v=202612151846"></script>
-<script src="js/admin.js?v=202612151846"></script>
-<script src="js/blur.js?v=202612151846"></script>
-<script src="js/staf-app.js?v=202612151846"></script>
+<script src="js/agreement-pdf.js?v=202612151908"></script>
+<script src="js/idscan.js?v=202612151908"></script>
+<script src="js/waparse.js?v=202612151908"></script>
+<script src="js/admin.js?v=202612151908"></script>
+<script src="js/blur.js?v=202612151908"></script>
+<script src="js/staf-app.js?v=202612151908"></script>
 </body>
 </html>

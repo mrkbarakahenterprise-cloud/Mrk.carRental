@@ -1,6 +1,7 @@
 // Laman pelanggan Klang Valley Car Rental
 {
 let cars = [], cfg = {}, cat = '', loaded = false, busy = [], bkPromo = null, qPrice = '';
+window.pubCfg = () => cfg;
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 
 configNotice();

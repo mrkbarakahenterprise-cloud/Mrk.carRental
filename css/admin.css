@@ -898,3 +898,21 @@ button.brow:hover,button.brow[aria-expanded=true]{background:var(--soft)}
 @media(max-width:860px){.fab-wrap{bottom:calc(92px + env(safe-area-inset-bottom))}}
 body:has(.ov:not(.hide)) .fab-wrap,body:has(.more-sheet:not(.hide)) .fab-wrap,body:has(#login:not(.hide)) .fab-wrap{display:none}
 body:has(#nav.hide) .fab-wrap{display:none}
+
+/* ---------- Trip pemandu ---------- */
+.tr-list{display:grid;gap:12px}
+.tr-card{background:var(--card);border:1px solid var(--line);border-left:5px solid #1f6feb;border-radius:16px;padding:14px;display:grid;gap:8px}
+.tr-card.s-baru,.tr-card.s-dicari{border-left-color:#d7263d}.tr-card.s-selesai{border-left-color:#16a34a}.tr-card.s-batal{border-left-color:#9ca3af;opacity:.7}
+.tr-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tr-h b{font-size:16px}
+.tr-rt{font-size:14px;line-height:1.55}.tr-rt a{font-size:12px;margin-left:6px}
+.tr-m{display:flex;gap:6px;flex-wrap:wrap}
+.tr-drv{display:flex;align-items:center;gap:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:14px;flex-wrap:wrap}
+.tr-av{width:32px;height:32px;border-radius:50%;background:#dbeafe;color:#1e40af;display:grid;place-items:center;font-weight:900;font-size:13px}
+.tr-acts{display:flex;gap:6px;flex-wrap:wrap}
+.tr-acts button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.tr-acts .pri{background:var(--brand,#d7263d);color:#fff;border-color:var(--brand,#d7263d)}
+.tr-info{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;margin-bottom:10px}
+.tr-rates table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px}
+.tr-rates th{text-align:left;font-size:12px;color:var(--mute);padding:4px}.tr-rates td{padding:3px}
+.tr-rates input{width:100%;min-width:56px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--card);color:var(--ink);font:inherit}
+.tr-rates .wrapx{overflow-x:auto}

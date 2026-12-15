@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps(), loadSupply(), loadOut(), loadPromo()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps(), loadSupply(), loadOut(), loadPromo(), loadTrips()]);
   booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500); if (location.hash === "#statistik") loadStats();
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis', trip:'pTrip'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -1108,7 +1108,7 @@ function renderHariIni(){
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
   const IC = { '#perjanjian':'📝', '#runner':'🚚', '#serah':'📸', '#dokumen':'🧾', '#kod':'🏷️', '#statistik':'📊', '#pembekal':'🔎', '#gps':'📍', '#prestasi':'📈', '#kos':'🔧', '#laporan':'📑',
-    '#pelanggan':'👥', '#ulasan':'⭐', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#senarai-hitam':'⛔', '#hitam':'⛔' };
+    '#pelanggan':'👥', '#ulasan':'⭐', '#trip':'🧑‍✈️', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#senarai-hitam':'⛔', '#hitam':'⛔' };
   const els = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide'));
   let html = '<div class="mg-head"><b>Lagi</b><span>Semua alat, dikumpul ikut tugas</span></div>', open = false, foot = [];
   els.forEach(el => {
@@ -2268,7 +2268,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -3140,6 +3140,7 @@ $('jDoc').onclick = () => { const b = jdEdit; if (!b) return; $('jov').classList
 
 /* ---------- Notifikasi: satu tempat untuk semua perkara yang perlu tindakan ---------- */
 const NT = {
+  trBadge:  ['🧑‍✈️', 'Trip pemandu', 'Permintaan servis pemandu belum diagih', '#0ea5e9'],
   bkBadge:  ['📥', 'Tempahan baru', 'Tempahan dari laman web / ejen belum disahkan', '#d7263d', () => { bkFilter = 'baru'; renderBookings(); }],
   agBadge:  ['📝', 'Perjanjian', 'Perjanjian belum lengkap / belum ditandatangan pelanggan', '#7c3aed'],
   runBadge: ['🚚', 'Tugasan runner', 'Hantar / ambil kereta hari ini yang belum selesai', '#1f6feb'],
@@ -3179,6 +3180,113 @@ $('ntList').addEventListener('click', e => { const a = e.target.closest('[data-n
   document.querySelectorAll('.side .nbadge').forEach(b => { if (b.id !== 'ntBadge' && b.id !== 'moreBadge') mo.observe(b, { attributes: true, childList: true, characterData: true, subtree: true }); }); }
 // badge pada tab Tempahan: terus tunjuk tempahan baru
 document.querySelector('.side a[href="#tempahan"]')?.addEventListener('click', () => { if (bookings.some(b => b.status === 'baru')) { bkFilter = 'baru'; setTimeout(renderBookings, 30); } });
+
+/* ---------- Trip pemandu (servis pemandu / charter) ---------- */
+let trips = [], trFilter = 'aktif', trEdit = null;
+const TR_ST = { baru: ['Baru', 'r'], dicari: ['Cari pemandu', 'o'], diagih: ['Diagih', 'b'], jalan: ['Dalam perjalanan', 'b'], selesai: ['Selesai', 'g'], batal: ['Batal', 'x'] };
+async function loadTrips(){
+  const { data, error } = await sb.from('charter_trips').select('*').order('trip_date', { ascending: true }).order('trip_time', { ascending: true }).limit(500);
+  if (error) { console.warn('trip', error.message); return; }
+  trips = data || []; trBadgeUp(); if (location.hash === '#trip') renderTrips();
+}
+function trBadgeUp(){ const n = trips.filter(t => ['baru', 'dicari'].includes(t.status) && t.trip_date >= today()).length; $('trBadge').textContent = n; $('trBadge').classList.toggle('hide', !n); }
+const trTitle = t => `${CH_KIND[t.kind] || t.kind}${t.tour ? ' · ' + t.tour : ''}${t.hours && ['jam', 'pemandu', 'harian'].includes(t.kind) ? ` · ${+t.hours} jam` : ''}`;
+const trVc = t => t.vclass === 'pemandu' ? 'Kereta pelanggan' : (charterRates(cfg).classes[t.vclass]?.name || t.vclass || '—');
+const trPrice = t => +t.price_final || +t.est_total || 0;
+const trMap = (txt, la, ln) => la != null ? `https://www.google.com/maps?q=${la},${ln}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(txt || '')}`;
+function renderTrips(){
+  const t0 = today(), act = trips.filter(t => !['selesai', 'batal'].includes(t.status));
+  const td = trips.filter(t => t.trip_date === t0 && t.status !== 'batal');
+  $('trKpi').innerHTML = `<div class="hi-kpi"><b>${td.length}</b><span>Trip hari ini</span></div><div class="hi-kpi k-due"><b>${trips.filter(t => ['baru', 'dicari'].includes(t.status) && t.trip_date >= t0).length}</b><span>Belum agih</span></div>`
+    + `<div class="hi-kpi k-in"><b>${act.filter(t => t.status === 'diagih').length}</b><span>Diagih</span></div><div class="hi-kpi"><b>${esc(rm(trips.filter(t => t.status === 'selesai' && (t.trip_date || '').startsWith(t0.slice(0, 7))).reduce((a, t) => a + trPrice(t) - (+t.driver_cost || 0), 0)))}</b><span>Untung bulan ini</span></div>`;
+  const F = [['aktif', 'Aktif', act.length], ['baru', 'Baru'], ['dicari', 'Cari pemandu'], ['diagih', 'Diagih'], ['selesai', 'Selesai'], ['batal', 'Batal'], ['semua', 'Semua', trips.length]];
+  $('trTabs').innerHTML = F.map(([k, l, n]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${trFilter === k}">${l} <b>${n ?? trips.filter(t => t.status === k).length}</b></button>`).join('');
+  const L = trips.filter(t => trFilter === 'semua' || (trFilter === 'aktif' ? !['selesai', 'batal'].includes(t.status) : t.status === trFilter));
+  $('trList').innerHTML = L.length ? L.map(t => { const [sl, sc] = TR_ST[t.status] || [t.status, 'x'], p = trPrice(t), bal = r2(p - (+t.paid || 0));
+    return `<article class="tr-card s-${esc(t.status)}"><div class="tr-h"><b>${esc(fmtD(t.trip_date))}${t.trip_time ? ' · ' + esc(t12h(t.trip_time.slice(0, 5))) : ''} · ${esc(trTitle(t))}</b><span class="hp ${sc}">${esc(sl)}</span></div>
+      <div class="tr-rt">🟢 ${esc(t.pickup)}<a href="${esc(trMap(t.pickup, t.pickup_lat, t.pickup_lng))}" target="_blank" rel="noopener">peta</a>${t.dropoff ? `<br>🟥 ${esc(t.dropoff)}<a href="${esc(trMap(t.dropoff, t.drop_lat, t.drop_lng))}" target="_blank" rel="noopener">peta</a>${t.km ? ` <span class="small">· ${esc(t.km)} km</span>` : ''}` : ''}</div>
+      <div class="tr-m"><span class="hp x">${esc(t.ref)}</span><span class="hp x">👤 ${esc(t.customer)} · ${esc(t.phone)}</span>${t.pax ? `<span class="hp x">👥 ${t.pax} · 🧳 ${t.luggage ?? 0}</span>` : ''}<span class="hp x">🚐 ${esc(trVc(t))}</span>${t.flight ? `<span class="hp b">✈️ ${esc(t.flight)}</span>` : ''}
+        ${p ? `<span class="hp ${bal > 0 ? 'o' : 'g'}">${t.price_final ? '' : 'Anggaran '}${esc(rm(p))}${+t.paid ? ` · baki ${esc(rm(bal))}` : ''}</span>` : '<span class="hp r">Perlu sebut harga</span>'}</div>
+      ${t.notes ? `<div class="small">📝 ${esc(t.notes)}</div>` : ''}
+      <div class="tr-drv">${t.driver_name ? `<span class="tr-av">${esc(t.driver_name.trim().slice(0, 2).toUpperCase())}</span><b>${esc(t.driver_name)}</b><span class="small">${esc(t.driver_phone || '')}${t.driver_vehicle ? ' · ' + esc(t.driver_vehicle) : ''}${t.driver_ok ? ' · ✅ PSV/APAD' : ' · ⚠️ belum sah lesen'}${t.driver_cost ? ' · bayar ' + esc(rm(t.driver_cost)) : ''}</span>` : '<span class="small">Pemandu: belum diagih</span>'}</div>
+      <div class="tr-acts"><button type="button" class="pri" data-tr="edit" data-id="${esc(t.id)}">✏️ Agih / kemas kini</button><button type="button" data-tr="job" data-id="${esc(t.id)}">📢 Kongsi job ke pemandu</button><button type="button" data-tr="cust" data-id="${esc(t.id)}">💬 Sahkan dengan pelanggan</button>${t.driver_phone ? `<button type="button" data-tr="drv" data-id="${esc(t.id)}">🧑‍✈️ Hantar ke pemandu</button>` : ''}${p ? `<button type="button" data-tr="inv" data-id="${esc(t.id)}">🧾 Invois</button>` : ''}</div></article>`; }).join('')
+    : '<div class="panel nt-ok"><b>🧑‍✈️</b>Tiada trip. Permintaan dari bahagian "Perlukan pemandu?" di laman web akan muncul di sini.</div>';
+}
+function trJobText(t){ // untuk group pemandu — tiada maklumat peribadi pelanggan
+  const area = s => String(s || '').split(',').slice(0, 2).join(',').trim();
+  return [`🚘 *JOB PEMANDU · ${t.ref}*`, `${trTitle(t)}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${area(t.pickup)}`, t.dropoff ? `🟥 Hantar: ${area(t.dropoff)}${t.km ? ` (${t.km} km)` : ''}` : null,
+    t.pax ? `👥 ${t.pax} penumpang · 🧳 ${t.luggage ?? 0} beg` : null, `🚐 Kenderaan: ${trVc(t)}`, t.flight ? `✈️ ${t.flight}` : null, t.driver_cost ? `💵 Bayaran pemandu: ${rm(t.driver_cost)}` : '💵 Bayaran: PM',
+    '', '⚠️ Wajib ada lesen PSV / permit APAD atau berdaftar dengan app e-hailing sah.', 'Berminat? Balas dengan nama, kenderaan & plat.'].filter(x => x !== null).join('\n');
+}
+function trCustText(t){
+  const p = trPrice(t), bal = r2(p - (+t.paid || 0)), co = cfg.name || 'Klang Valley Car Rental';
+  return [`Salam ${t.customer}, terima kasih kerana menempah servis pemandu ${co} 🙏`, '', `*${trTitle(t)}* · No. ${t.ref}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${t.pickup}`, t.dropoff ? `🟥 Hantar: ${t.dropoff}` : null,
+    t.driver_name ? `\n🧑‍✈️ Pemandu: ${t.driver_name}${t.driver_phone ? ' · ' + t.driver_phone : ''}` : null, t.driver_vehicle ? `🚐 Kenderaan: ${t.driver_vehicle}` : null,
+    p ? `\n💰 Harga: ${rm(p)}${+t.paid ? `\n✅ Sudah dibayar: ${rm(t.paid)}\n🔴 Baki: ${rm(bal)}` : ''}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n');
+}
+function trDrvText(t){
+  return [`Salam ${t.driver_name || ''}, job anda disahkan ✅`, '', `*${trTitle(t)}* · ${t.ref}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${t.pickup}`, `   ${trMap(t.pickup, t.pickup_lat, t.pickup_lng)}`,
+    t.dropoff ? `🟥 Hantar: ${t.dropoff}` : null, t.dropoff ? `   ${trMap(t.dropoff, t.drop_lat, t.drop_lng)}` : null, t.flight ? `✈️ Penerbangan: ${t.flight}` : null,
+    `👤 Pelanggan: ${t.customer} · ${t.phone}`, t.pax ? `👥 ${t.pax} penumpang · 🧳 ${t.luggage ?? 0} beg` : null, t.notes ? `📝 ${t.notes}` : null,
+    (+t.price_final && +t.paid < +t.price_final) ? `💵 Kutip baki: ${rm(r2(+t.price_final - (+t.paid || 0)))}` : null, t.driver_cost ? `Bayaran anda: ${rm(t.driver_cost)}` : null].filter(x => x !== null).join('\n');
+}
+$('trTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { trFilter = b.dataset.f; renderTrips(); } });
+$('trList').addEventListener('click', e => {
+  const b = e.target.closest('[data-tr]'); if (!b) return; const t = trips.find(x => x.id === b.dataset.id); if (!t) return;
+  const a = b.dataset.tr;
+  if (a === 'edit') return trOpen(t);
+  if (a === 'job') return window.open(`https://wa.me/?text=${encodeURIComponent(trJobText(t))}`, '_blank', 'noopener');
+  if (a === 'cust') return window.open(`https://wa.me/${waIntl(t.phone)}?text=${encodeURIComponent(trCustText(t))}`, '_blank', 'noopener');
+  if (a === 'drv') return window.open(`https://wa.me/${waIntl(t.driver_phone)}?text=${encodeURIComponent(trDrvText(t))}`, '_blank', 'noopener');
+  if (a === 'inv') { const p = trPrice(t); location.hash = 'dokumen';
+    openDoc(null, { kind: 'invois', customer: t.customer, phone: t.phone, items: [{ d: `${trTitle(t)} (${t.ref})\n${fmtD(t.trip_date)}${t.trip_time ? ' ' + t12h(t.trip_time.slice(0, 5)) : ''} · ${t.pickup}${t.dropoff ? ' → ' + t.dropoff : ''}`, q: 1, p }], discount: 0, deposit: 0, source_kind: 'trip', source_id: t.id }); }
+});
+function trOpen(t){
+  trEdit = t; $('trErr').textContent = '';
+  $('trTitle').textContent = `${t.ref} · ${trTitle(t)}`;
+  $('trInfo').innerHTML = `📅 <b>${esc(fmtD(t.trip_date))}${t.trip_time ? ' · ' + esc(t12h(t.trip_time.slice(0, 5))) : ''}</b><br>🟢 ${esc(t.pickup)}${t.dropoff ? `<br>🟥 ${esc(t.dropoff)}${t.km ? ' · ' + esc(t.km) + ' km' : ''}` : ''}<br>👤 ${esc(t.customer)} · ${esc(t.phone)}${t.pax ? ` · 👥 ${t.pax} · 🧳 ${t.luggage ?? 0}` : ''} · 🚐 ${esc(trVc(t))}${t.est_total ? `<br>Anggaran laman web: <b>${esc(rm(t.est_total))}</b>` : ''}`;
+  $('tr_status').value = t.status; $('tr_price').value = t.price_final ?? t.est_total ?? ''; $('tr_dname').value = t.driver_name || ''; $('tr_dphone').value = t.driver_phone || ''; $('tr_dveh').value = t.driver_vehicle || '';
+  $('tr_dcost').value = t.driver_cost ?? ''; $('tr_ok').checked = !!t.driver_ok; $('tr_paid').value = +t.paid || ''; $('tr_note').value = t.staff_note || '';
+  trCalc(); $('trov').classList.remove('hide');
+}
+function trCalc(){ const p = +$('tr_price').value || 0, c = +$('tr_dcost').value || 0, pd = +$('tr_paid').value || 0;
+  $('trCalc').innerHTML = p ? `Untung: <b>${esc(rm(r2(p - c)))}</b>${pd ? ` · Baki pelanggan: <b>${esc(rm(r2(p - pd)))}</b>` : ''}` : ''; }
+['tr_price', 'tr_dcost', 'tr_paid'].forEach(i => $(i).addEventListener('input', trCalc));
+$('tr_dname').addEventListener('input', () => { if ($('tr_dname').value.trim() && ['baru', 'dicari'].includes($('tr_status').value)) $('tr_status').value = 'diagih'; });
+$('trSave').onclick = async () => {
+  const t = trEdit; if (!t) return; const n = id => $(id).value === '' ? null : +$(id).value;
+  if (['diagih', 'jalan', 'selesai'].includes($('tr_status').value) && !$('tr_dname').value.trim()) { $('trErr').textContent = 'Isi nama pemandu dahulu.'; return; }
+  if (['diagih', 'jalan'].includes($('tr_status').value) && !$('tr_ok').checked && !confirm('Lesen PSV / permit APAD pemandu belum disahkan. Teruskan?')) return;
+  const o = { status: $('tr_status').value, price_final: n('tr_price'), driver_name: $('tr_dname').value.trim() || null, driver_phone: $('tr_dphone').value.trim() || null, driver_vehicle: $('tr_dveh').value.trim() || null,
+    driver_cost: n('tr_dcost'), driver_ok: $('tr_ok').checked, paid: n('tr_paid') || 0, staff_note: $('tr_note').value.trim() || null };
+  const { error } = await sb.from('charter_trips').update(o).eq('id', t.id);
+  if (error) { $('trErr').textContent = 'Gagal simpan: ' + error.message; return; }
+  $('trov').classList.add('hide'); toast(`Trip ${t.ref} dikemas kini`); await loadTrips(); renderTrips();
+};
+$('trDel').onclick = () => { const t = trEdit; if (t) confirmDel(`Padam trip ${t.ref}?`, async () => { await del('charter_trips', t.id); $('trov').classList.add('hide'); await loadTrips(); renderTrips(); return 'Trip dipadam'; }); };
+/* harga servis */
+function trrOpen(R){
+  R = R || charterRates(cfg);
+  $('trrTable').innerHTML = `<div class="wrapx"><table><tr><th>Kelas</th><th>Penumpang</th><th>Beg</th><th>Pindah: asas</th><th>Sekm</th><th>Minimum</th><th>Sejam</th><th>Sehari</th></tr>`
+    + ['sedan', 'mpv', 'van', 'bus'].map(k => { const C = R.classes[k] || {}; const f = (n, v) => `<td><input data-c="${k}" data-n="${n}" type="number" min="0" step="0.01" value="${v ?? ''}"${k === 'bus' && !['pax', 'bags'].includes(n) ? ' placeholder="sebut harga"' : ''}></td>`;
+      return `<tr><td><b>${esc(C.name || k)}</b></td>${f('pax', C.pax)}${f('bags', C.bags)}${f('base', C.base)}${f('per_km', C.per_km)}${f('min', C.min)}${f('hour', C.hour)}${f('day', C.day)}</tr>`; }).join('') + '</table></div>';
+  $('trr_minh').value = R.min_hours; $('trr_dayh').value = R.day_hours; $('trr_night').value = R.night_fee; $('trr_nf').value = R.night_from; $('trr_nt').value = R.night_to;
+  $('trr_dh').value = R.driver_hour; $('trr_dd').value = R.driver_day; $('trr_dmin').value = R.driver_min_hours; $('trr_car').checked = R.car_driver !== false; $('trr_inc').value = R.includes || '';
+  $('trr_tours').value = (R.tours || []).map(t => [t.name, t.hours, t.price || '', t.desc || ''].join(' | ')).join('\n');
+  $('trrErr').textContent = ''; $('trrov').classList.remove('hide');
+}
+$('trRates').onclick = () => trrOpen();
+$('trrReset').onclick = () => trrOpen(CHARTER_DEF);
+$('trrSave').onclick = async () => {
+  const cur = charterRates(cfg), classes = {};
+  ['sedan', 'mpv', 'van', 'bus'].forEach(k => { const C = { ...(cur.classes[k] || CHARTER_DEF.classes[k]) }; $('trrTable').querySelectorAll(`[data-c="${k}"]`).forEach(i => { C[i.dataset.n] = i.value === '' ? null : +i.value; }); C.quote = k === 'bus' ? !(C.base || C.hour || C.day) : false; classes[k] = C; });
+  const tours = $('trr_tours').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(([name, h, pr, desc]) => ({ name: name.slice(0, 60), hours: +h || 0, price: +pr || null, desc: (desc || '').slice(0, 120) }));
+  const R = { classes, tours, min_hours: +$('trr_minh').value || 3, day_hours: +$('trr_dayh').value || 10, night_fee: +$('trr_night').value || 0, night_from: $('trr_nf').value || '00:00', night_to: $('trr_nt').value || '06:00',
+    driver_hour: +$('trr_dh').value || 0, driver_day: +$('trr_dd').value || 0, driver_min_hours: +$('trr_dmin').value || 1, car_driver: $('trr_car').checked, includes: $('trr_inc').value.trim() };
+  const { error } = await sb.from('settings').update({ charter_rates: R }).eq('id', 1);
+  if (error) { $('trrErr').textContent = 'Gagal simpan: ' + error.message; return; }
+  cfg.charter_rates = R; $('trrov').classList.add('hide'); toast('Harga servis pemandu disimpan'); renderTrips();
+};
 
 /* ---------- Kod diskaun ---------- */
 let promos = [], pmEdit = null, pmKind = 'pct', pmCarsMode = 'all';

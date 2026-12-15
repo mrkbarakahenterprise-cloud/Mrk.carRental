@@ -137,7 +137,7 @@ function waIntl(s){
 // ---------- Add-on (car seat, Touch 'n Go, dll) ----------
 // Setiap kereta: addons = [{ name, price, per: 'hari' | 'sewa' }]
 const ADDON_PRESETS = ['Car seat (bayi)', 'Child seat / booster', "Kad Touch 'n Go"];
-const addonList = c => (Array.isArray(c?.addons) ? c.addons : []).filter(a => a && a.name && +a.price >= 0);
+const addonList = c => { const L = (Array.isArray(c?.addons) ? c.addons : []).filter(a => a && a.name && +a.price >= 0); const G = typeof cfg !== 'undefined' ? cfg : (window.pubCfg ? window.pubCfg() : null), R = G && G.id ? charterRates(G) : null; if (R && +R.driver_day > 0 && R.car_driver !== false && !L.some(a => /pemandu/i.test(a.name))) L.push({ name: '🧑‍✈️ Pemandu (' + (R.day_hours || 10) + ' jam/hari)', price: +R.driver_day, per: 'hari' }); return L; };
 const addonCost = (a, days) => r2((+a.price || 0) * (a.per === 'hari' ? Math.max(1, days || 1) : 1));
 const addonLabel = a => `${a.name} (${rm(a.price)}${a.per === 'hari' ? '/hari' : ' sekali'})`;
 
@@ -365,3 +365,46 @@ const kvTrack = (function(){
   }
   return track;
 })();
+
+// ---------- Servis pemandu (charter) ----------
+const CHARTER_DEF = {
+  classes: {
+    sedan: { name: 'Sedan', pax: 3, bags: 2, eg: 'City / Vios / Bezza', base: 40, per_km: 1.6, min: 60, hour: 50, day: 400 },
+    mpv:   { name: 'MPV', pax: 6, bags: 5, eg: 'Alza / Serena / Alphard', base: 70, per_km: 2.2, min: 120, hour: 90, day: 750 },
+    van:   { name: 'Van', pax: 10, bags: 10, eg: 'Starex / Staria / Hiace', base: 90, per_km: 2.6, min: 150, hour: 100, day: 850 },
+    bus:   { name: 'Bas mini / bas', pax: 40, bags: 40, eg: 'Coaster / bas persiaran', quote: true }
+  },
+  min_hours: 3, day_hours: 10, night_fee: 30, night_from: '00:00', night_to: '06:00',
+  driver_hour: 35, driver_day: 250, driver_min_hours: 4,
+  includes: 'Pemandu berlesen, minyak & tol',
+  tours: [
+    { name: 'KL City Tour', hours: 6, desc: 'Batu Caves · Dataran Merdeka · KLCC · Bukit Bintang' },
+    { name: 'Putrajaya Tour', hours: 5, desc: 'Masjid Putra · Jambatan Seri Wawasan · Taman Botani' },
+    { name: 'Genting Highlands', hours: 10, desc: 'Pergi-balik · Chin Swee · Skyworld' },
+    { name: 'Melaka Day Trip', hours: 12, desc: 'Jonker Street · A Famosa · Stadthuys' }
+  ]
+};
+const charterRates = cfg => { const r = cfg?.charter_rates || {}; return { ...CHARTER_DEF, ...r, classes: { ...CHARTER_DEF.classes, ...(r.classes || {}) }, tours: Array.isArray(r.tours) && r.tours.length ? r.tours : CHARTER_DEF.tours }; };
+const CH_KIND = { transfer: '✈️ Pindah / Airport', jam: '⏱️ Ikut jam', harian: '📅 Sehari penuh', tour: '🏙️ Pakej tour', pemandu: '🧑‍✈️ Pemandu sahaja' };
+function chSuggest(R, pax, bags){
+  pax = +pax || 1; bags = +bags || 0;
+  return ['sedan', 'mpv', 'van', 'bus'].find(k => R.classes[k] && pax <= R.classes[k].pax && bags <= R.classes[k].bags) || 'bus';
+}
+function chNight(R, t){ if (!t) return false; const f = R.night_from || '00:00', z = R.night_to || '06:00'; return f <= z ? (t >= f && t < z) : (t >= f || t < z); }
+// anggaran harga: { total, lines:[[label, rm]], quote:bool }
+function chQuote(R, o){
+  const L = [], k = o.kind;
+  if (k === 'pemandu') {
+    const h = Math.max(+o.hours || 0, +R.driver_min_hours || 0), days = Math.ceil(h / (+R.day_hours || 10));
+    const byH = r2(h * (+R.driver_hour || 0)), byD = r2(days * (+R.driver_day || 0)), v = +R.driver_day ? Math.min(byH, byD) : byH;
+    L.push([v === byH ? `Pemandu ${h} jam × ${rm(R.driver_hour)}` : `Pemandu ${days} hari × ${rm(R.driver_day)}`, v]);
+  } else {
+    const C = R.classes[o.vclass] || {}; if (C.quote || !C.name) return { total: 0, lines: [], quote: true };
+    if (k === 'transfer') { if (!(o.km > 0)) return { total: 0, lines: [], quote: true }; const v = Math.round(Math.max(+C.min || 0, (+C.base || 0) + (+C.per_km || 0) * o.km)); L.push([`${C.name} · ${o.km.toFixed(1)} km`, v]); }
+    if (k === 'jam') { const h = Math.max(+o.hours || 0, +R.min_hours || 0); L.push([`${C.name} · ${h} jam × ${rm(C.hour)}`, r2(h * (+C.hour || 0))]); }
+    if (k === 'harian') L.push([`${C.name} · sehari (${R.day_hours} jam)`, +C.day || 0]);
+    if (k === 'tour') { const T = (R.tours || []).find(t => t.name === o.tour) || {}; const v = +T.price || r2((+T.hours || 0) * (+C.hour || 0)); L.push([`${o.tour || 'Tour'} · ${C.name}${T.price ? '' : ` · ${T.hours} jam`}`, v]); }
+  }
+  if (+R.night_fee && chNight(R, o.time)) L.push([`Caj awal pagi / lewat malam`, +R.night_fee]);
+  return { total: r2(L.reduce((a, x) => a + x[1], 0)), lines: L, quote: false };
+}

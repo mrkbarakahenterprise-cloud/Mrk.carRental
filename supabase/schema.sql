@@ -1374,3 +1374,10 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- betulkan est_total ikut diskaun sebenar dan tambah promo_codes.used. Lihat migrasi 'promo_codes'.
 -- promo_no_stacking: kod diskaun dikira atas harga biasa (cars.price × hari), tidak digabung dengan harga promo / diskaun sewa panjang / pakej.
 -- Laman pelanggan pilih yang lebih jimat (kod atau promosi sedia ada); trigger betulkan rent_total/long_discount/est_total.
+
+-- ===== Servis pemandu / charter (2026-12-15) =====
+-- settings.charter_rates (jsonb, null = nilai asal CHARTER_DEF dalam js/common.js).
+-- charter_trips (staf sahaja): ref Cxxxxxx, kind transfer|jam|harian|tour|pemandu, lokasi, tarikh/masa, pax, beg, vclass, est_total,
+--   status baru→dicari→diagih→jalan→selesai|batal, pemandu (nama/telefon/kenderaan/kos, driver_ok = PSV/APAD disahkan), price_final, paid.
+-- charter_submit(p jsonb) → {ref} (anon; validasi + had 5 permintaan / 10 minit / telefon).
+-- documents.source_kind tambah 'trip'.
