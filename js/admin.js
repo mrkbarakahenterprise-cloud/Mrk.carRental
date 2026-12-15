@@ -2362,7 +2362,7 @@ function osSupplyFromBooking(b){
 }
 /* ---- Statistik pelawat ---- */
 let stDays = 30;
-const SRC_L = { terus:'Terus / WhatsApp', facebook:'Facebook', instagram:'Instagram', google:'Google', tiktok:'TikTok', whatsapp:'WhatsApp', tinyurl:'Pautan pendek', x:'X / Twitter', youtube:'YouTube', threads:'Threads', bing:'Bing' };
+const SRC_L = { terus:'Terus / WhatsApp', facebook:'Facebook', instagram:'Instagram', google:'Google', tiktok:'TikTok', whatsapp:'WhatsApp', tinyurl:'Pautan pendek', x:'X / Twitter', youtube:'YouTube', threads:'Threads', bing:'Bing', gmaps:'Google Maps / Bisnes', 'fb-group':'Group Facebook', 'fb-page':'Page Facebook', ig:'Instagram', 'wa-status':'Status WhatsApp', 'wa-group':'Group WhatsApp' };
 const pctS = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
 const hbar = (L, lab, val, extra) => { const mx = Math.max(1, ...L.map(val)); return L.map(x => `<div class="st-row"><span class="st-lab">${lab(x)}</span><span class="st-bar"><i style="width:${Math.max(2, val(x) / mx * 100)}%"></i></span><b>${val(x)}</b>${extra ? `<span class="small">${extra(x)}</span>` : ''}</div>`).join(''); };
 async function loadStats(){
@@ -2380,7 +2380,7 @@ async function loadStats(){
     .map(([l, v, b]) => `<div class="st-fn"><span>${l}</span><span class="st-bar"><i style="width:${b ? Math.max(2, v / b * 100) : 0}%"></i></span><b>${v}</b><span class="small">${pctS(v, b)}</span></div>`).join('');
   $('stSrc').innerHTML = S.sources.length ? hbar(S.sources, x => esc(SRC_L[x.src] || x.src), x => x.v, x => pctS(x.v, S.visitors)) : none('Belum ada data.');
   const base = new URL('index.html', location.href).href;
-  $('stLinks').innerHTML = `<p class="small">Guna pautan berlabel bila kongsi, supaya nampak saluran mana yang bawa pelanggan:</p>` + [['fb-group','Group Facebook'],['fb-page','Page Facebook'],['ig','Instagram'],['tiktok','TikTok'],['wa-status','Status WhatsApp'],['wa-group','Group WhatsApp']]
+  $('stLinks').innerHTML = `<p class="small">Guna pautan berlabel bila kongsi, supaya nampak saluran mana yang bawa pelanggan:</p>` + [['gmaps','Google Maps / Bisnes'],['google','Google (lain-lain)'],['fb-group','Group Facebook'],['fb-page','Page Facebook'],['ig','Instagram'],['tiktok','TikTok'],['x','X / Twitter'],['threads','Threads'],['wa-status','Status WhatsApp'],['wa-group','Group WhatsApp']]
     .map(([k, l]) => `<div class="st-link"><span>${l}</span><code>${esc(base)}?src=${k}</code><button type="button" class="btn sm" data-cp="${esc(base)}?src=${k}">Salin</button></div>`).join('');
   $('stCars').innerHTML = S.cars.length ? hbar(S.cars, x => { const c = cars.find(k => k.id === x.car_id); return c ? `${esc(c.brand)} ${esc(c.name)} <span class="small">${esc(c.plate)}</span>` : 'Kereta dipadam'; }, x => x.v, x => `${x.ph} gambar · ${x.bk} tempah · ${x.wa} WA`) : none('Belum ada data.');
   const DV = { mobile:'📱 Telefon', tablet:'📲 Tablet', desktop:'💻 Komputer' };
