@@ -608,15 +608,24 @@ function renderJualan(){
     + (ded ? `<div class="stat"><b>${esc(rm(ded))}</b>Potongan deposit (saman / kerosakan)</div>` : '')
     + `<div class="stat r"><b>${un.length}</b>Belum selesai bayar (${esc(rm(un.reduce((a,s) => a + (+s.total||0), 0)))})</div>`;
   renderDeposits();
-  const by = {}; r.forEach(s => { const x = by[s.car_id||s.car_label] = by[s.car_id||s.car_label] || {l:s.car_label, v:0, n:0}; x.v += +s.total||0; x.n++; });
+  const by = {}; r.forEach(s => { const k = s.car_id || s.car_label, x = by[k] = by[k] || {k, l:s.car_label, v:0, n:0, d:0, L:[]}; x.v += +s.total||0; x.n++; x.d += +s.days||0; x.L.push(s); });
   const arr = Object.values(by).sort((a,b) => b.v - a.v), mx = arr[0]?.v || 1;
-  $('jBars').innerHTML = arr.length ? arr.map(x => `<div class="brow"><span>${esc(x.l)}</span><div class="btrack"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><b>${esc(rm(x.v))} · ${x.n}×</b></div>`).join('') : '<p class="small">Tiada sewaan bulan ini.</p>';
+  $('jBars').innerHTML = arr.length ? '<p class="small" style="margin:0 0 4px">Tekan kereta untuk lihat senarai job.</p>' + arr.map(x => { const op = jBarOpen.has(x.k);
+    return `<button type="button" class="brow" data-jbc="${esc(x.k)}" aria-expanded="${op}"><span>${esc(x.l)}</span><div class="btrack"><i style="width:${(x.v/mx*100).toFixed(1)}%"></i></div><b>${esc(rm(x.v))} · ${x.n}× <span class="bchev">${op ? '▴' : '▾'}</span></b></button>`
+      + (op ? `<div class="bdet">${x.L.slice().sort((a, z) => (a.start_date || '') < (z.start_date || '') ? -1 : 1).map(s => `<div class="bjob"><div><b>${esc(fmtD(s.start_date))} → ${esc(fmtD(s.end_date))}</b> <span class="small">${+s.days ? esc(s.days) + ' hari' : ''}</span><div class="small">${esc(s.customer || '—')}${s.phone ? ' · ' + esc(s.phone) : ''}</div></div>`
+        + `<div class="bjr"><b>${esc(rm(s.total))}</b><div class="small">${+s.rate ? esc(rm(s.rate)) + '/hari · ' : ''}<span class="pay-${s.payment === 'Dibayar' ? 'ok' : 'no'}">${esc(s.payment || '—')}</span></div><button type="button" data-sed="${esc(s.id)}">✏️</button></div></div>`).join('')}`
+        + `<div class="bsum small">${x.n} job · ${x.d} hari · purata ${esc(rm(x.d ? x.v / x.d : 0))}/hari · jumlah <b>${esc(rm(x.v))}</b></div></div>` : ''); }).join('') : '<p class="small">Tiada sewaan bulan ini.</p>';
   $('jBody').innerHTML = r.length ? r.map(s => `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(s.car_label)}</td><td>${esc(s.customer)}${s.phone ? `<br><span class="small">${esc(s.phone)}</span>` : ''}${s.referral_code ? `<br><span class="small">Rujukan: ${esc(s.referral_code)}</span>` : ''}${s.points_redeemed ? `<br><span class="small">Tebus ${esc(s.points_redeemed)} mata</span>` : ''}</td><td class="num">${esc(s.days)}</td><td class="num"><b>${esc(Number(s.total||0).toFixed(2))}</b>${+s.delivery_fee || +s.deposit ? `<div class="small">${+s.delivery_fee ? 'hantar ' + esc(rm(s.delivery_fee)) : ''}${+s.delivery_fee && +s.deposit ? ' · ' : ''}${+s.deposit ? 'dep ' + esc(rm(s.deposit)) + ' (' + esc(DEP_ST[s.deposit_status] || '') + ')' : ''}</div>` : ''}</td>
     <td><select data-pay="${esc(s.id)}" aria-label="Status bayaran">${PAY.map(p => `<option${s.payment===p?' selected':''}>${p}</option>`).join('')}</select></td>
     <td><div class="acts">${payOn && s.payment !== 'Dibayar' ? `<button data-spay="${esc(s.id)}">💳</button>` : ''}<button data-sed="${esc(s.id)}" title="Sunting">✏️ Sunting</button><button data-sdoc="${esc(s.id)}" title="Invois / resit">🧾</button><button data-srv="${esc(s.id)}" title="Minta ulasan">⭐</button><button class="del" data-sdl="${esc(s.id)}">Padam</button></div>${+s.paid_amount ? `<div class="small">online ${esc(rm(s.paid_amount))}</div>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="7" class="empty">Tiada rekod untuk bulan ini. Tekan “Rekod sewaan”.</td></tr>`;
 }
 $('jMonth').addEventListener('input', renderJualan);
+const jBarOpen = new Set();
+$('jBars').addEventListener('click', e => {
+  const ed = e.target.closest('[data-sed]'); if (ed) { const b = $('jBody').querySelector(`[data-sed="${CSS.escape(ed.dataset.sed)}"]`); if (b) b.click(); return; }
+  const r = e.target.closest("[data-jbc]"); if (!r) return; const k = r.dataset.jbc; jBarOpen.has(k) ? jBarOpen.delete(k) : jBarOpen.add(k); renderJualan();
+});
 const jPkgOn = () => document.querySelector('input[name=jMode]:checked')?.value === 'pakej';
 function jModeSet(pk){ document.querySelector(`input[name=jMode][value=${pk ? 'pakej' : 'hari'}]`).checked = true; $('jRateF').classList.toggle('hide', pk); $('jPkgF').classList.toggle('hide', !pk); $('jRate').required = !pk; $('jPkg').required = pk; }
 document.querySelectorAll('input[name=jMode]').forEach(r => r.addEventListener('change', () => { const pk = jPkgOn(); if (pk && !+$('jPkg').value && $('jStart').value && $('jEnd').value) $('jPkg').value = r2(nDays($('jStart').value, $('jEnd').value) * (+$('jRate').value || 0)) || ''; jModeSet(pk); calcSale(); }));
