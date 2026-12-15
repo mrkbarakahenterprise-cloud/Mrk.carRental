@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612150117">
+<link rel="stylesheet" href="css/site.css?v=202612151447">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -188,6 +188,10 @@
     <label class="chk"><input type="checkbox" id="bkRedeem"> Saya ada mata Klang Valley Car Rental dan mahu tebus</label>
     <div class="hide" id="bkRedeemBox"><input id="bkRedeemCode" class="caps" maxlength="12" placeholder="Kod rujukan saya" autocapitalize="characters"><p class="small">Staf akan semak baki dan tolak mata daripada jumlah sewaan.</p></div>
   </div>
+  <div class="bk-promo" id="bkPromo">
+    <div class="bk-promo-row"><input id="kPromo" class="caps" maxlength="20" placeholder="🏷️ Kod diskaun (jika ada)" autocapitalize="characters" autocomplete="off" aria-label="Kod diskaun"><button type="button" class="btn" id="kPromoGo">Guna</button></div>
+    <p class="small" id="kPromoMsg" role="status"></p>
+  </div>
   <p class="bk-busy hide" id="bkBusy"></p>
   <div class="bk-sum" id="bkSum"></div>
   <div class="bk-who">
@@ -209,8 +213,8 @@
 <a class="fab waLink hide" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-wa"/></svg></a>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612150117"></script>
-<script src="js/common.js?v=202612150117"></script>
-<script src="js/public.js?v=202612150117"></script>
+<script src="js/config.js?v=202612151447"></script>
+<script src="js/common.js?v=202612151447"></script>
+<script src="js/public.js?v=202612151447"></script>
 </body>
 </html>

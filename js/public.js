@@ -1,6 +1,6 @@
 // Laman pelanggan Klang Valley Car Rental
 {
-let cars = [], cfg = {}, cat = '', loaded = false, busy = [];
+let cars = [], cfg = {}, cat = '', loaded = false, busy = [], bkPromo = null;
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 
 configNotice();
@@ -212,7 +212,8 @@ function bkRender(){
   const picked = [...document.querySelectorAll('#bkAddons input:checked')].map(x => addonList(c)[+x.value]).filter(Boolean);
   const adds = picked.map(a => ({ a, cost: addonCost(a, d) }));
   const dl = deliveryFee();
-  const total = r2(q.total + xf + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0));
+  const pBase = r2(q.sub - (q.ld || 0)), pd = promoDisc(pBase, days || 1);
+  const total = r2(q.total + xf + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0) - pd);
   const line = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
   const clash = (st || en) && busyFor(c, st, en), up = upcoming(c);
   const ho = clash && st && clashes(c, st, en).filter(b => b.start_date > st).sort((a, b) => a.start_date < b.start_date ? -1 : 1)[0];
@@ -230,6 +231,7 @@ function bkRender(){
     + (dl ? line(`Penghantaran ${dl.kmBill} km × ${esc(rm(dl.rate))}${dl.legs === 2 ? ' × 2 hala' : ''}${dl.fee > dl.kmBill * dl.rate * dl.legs ? ' (caj minimum)' : ''}`, esc(rm(dl.fee))) : (dMode() === 'deliver' ? `<div class="row"><span>Penghantaran</span><b class="muted">${dest ? 'mengira…' : 'pilih lokasi'}</b></div>` : ''))
     + (() => { const hint = [[7, +c.price_week, 'seminggu (7 hari)'], [30, +c.price_month, 'sebulan (30 hari)']].find(([n, p]) => p > 0 && d < n && p < q.total);
         return hint ? `<p class="bk-tip">💡 Sewa ${hint[2]} cuma ${esc(rm(hint[1]))} — lebih murah daripada ${d} hari (${esc(rm(q.total))}).</p>` : ''; })()
+    + (pd ? line(`Kod diskaun ${esc(bkPromo.code)}${bkPromo.kind === 'pct' ? ` (${esc(pctTxt(bkPromo.value))}%)` : ''}`, '-' + esc(rm(pd)), 'disc promo') : '')
     + line('Jumlah', esc(rm(total)), 'tot')
     + (c.deposit ? `<div class="dep">Deposit ${esc(rm(c.deposit))} (dipulangkan)</div>` : '');
   const ownWa = waIntl(c.booking_wa), wa = ownWa || waIntl(cfg.whatsapp);
@@ -248,6 +250,7 @@ function bkRender(){
     xh ? `Lebih masa: ${xh} jam × ${rm(hr)} = ${rm(xf)}` : null,
     ...adds.map(x => `Add-on ${x.a.name}: ${rm(x.cost)}`),
     dl ? `Penghantaran: ${dl.kmBill} km × ${rm(dl.rate)}${dl.legs === 2 ? ' × 2 hala' : ''} = ${rm(dl.fee)}` : null,
+    pd ? `Kod diskaun ${bkPromo.code}: -${rm(pd)}` : null,
     `Jumlah anggaran: ${rm(total)}`,
     refCode() ? `Kod rujukan: ${refCode()}` : null,
     $('bkRedeem').checked ? `Ingin tebus mata Klang Valley Car Rental (kod ${($('bkRedeemCode').value || '').trim().toUpperCase() || 'akan dimaklumkan'})` : null, c.deposit ? `Deposit: ${rm(c.deposit)}` : null, '', 'Masih ada?'].filter(x => x !== null);
@@ -259,7 +262,7 @@ function bkRender(){
     start_date: st || null, start_time: st ? $('kStartT').value : null, end_date: en || null, end_time: en ? $('kEndT').value : null, days: days || null,
     rate: q.rate, rent_total: q.sub, long_discount: q.ld, extra_hours: xh, extra_fee: xf, addons: adds.map(x => ({ name: x.a.name, price: +x.a.price, per: x.a.per, cost: x.cost })), addons_total: r2(adds.reduce((s, x) => s + x.cost, 0)),
     delivery: dMode() === 'deliver' ? { address: dest?.label || null, note: $('dNote').value.trim() || null, lat: dest?.lat ?? null, lng: dest?.lng ?? null, km: route ? r2(route.km) : null, approx: !!route?.approx, return: $('dReturn').checked } : null,
-    delivery_fee: dl ? dl.fee : 0, est_total: total, deposit: c.deposit || null, referral_code: refCode() || null,
+    delivery_fee: dl ? dl.fee : 0, est_total: total, promo_code: pd ? bkPromo.code : null, promo_discount: pd, deposit: c.deposit || null, referral_code: refCode() || null,
     redeem_code: $('bkRedeem').checked ? (($('bkRedeemCode').value || '').trim().toUpperCase() || null) : null, sent_to: ownWa ? 'pemilik' : 'syarikat' };
   $('bkNote').textContent = ownWa ? 'Tempahan dihantar terus kepada pemilik kereta ini.' : `Tempahan dihantar kepada ${cfg.name || 'Klang Valley Car Rental'}.`;
 }
@@ -286,6 +289,7 @@ function openBooking(id){
   const rc = refCode(); $('bkRef').classList.toggle('hide', !rc); $('bkRef').textContent = rc ? `Kod rujukan ${rc} akan disertakan.` : '';
   $('bkRedeem').checked = false; $('bkRedeemBox').classList.add('hide'); $('bkRedeemCode').value = myCode();
   $('bkPts').classList.toggle('hide', cfg.aff_enabled === false);
+  bkPromo = null; $('kPromo').value = (LS.get('kv-promo') || '').toUpperCase(); $('kPromoMsg').innerHTML = ''; if ($('kPromo').value) promoApply(true);
   bkRender(); $('bkOv').classList.remove('hide'); document.body.style.overflow = 'hidden';
   setTimeout(() => $('bkOv').querySelector('.bk').focus?.(), 0);
 }
@@ -329,6 +333,37 @@ $('bkPayOpts').addEventListener('click', async e => {
   } catch (err) { $('bkErr').textContent = err.message; all.forEach(x => x.disabled = false); b.innerHTML = t; }
 });
 const bkSent = new Map();
+/* ---------- Kod diskaun ---------- */
+
+function promoDisc(base, days){
+  const p = bkPromo; if (!p) return 0;
+  if ((p.min_days && days < p.min_days) || (p.min_total && base < +p.min_total)) return 0;
+  let d = p.kind === 'rm' ? +p.value : r2(base * +p.value / 100);
+  if (p.max_discount) d = Math.min(d, +p.max_discount);
+  return r2(Math.max(0, Math.min(d, base)));
+}
+async function promoApply(quiet){
+  const code = $('kPromo').value.trim().toUpperCase(), msg = $('kPromoMsg');
+  if (!code) { bkPromo = null; msg.innerHTML = ''; LS.set('kv-promo', ''); bkRender(); return; }
+  if (!sb || !bkCar) return;
+  const { days, st } = bkDays(), d = days || 1, q = quote(bkCar, d, st, cfg.long_tiers);
+  $('kPromoGo').disabled = true; msg.textContent = 'Menyemak kod…';
+  const { data, error } = await sb.rpc('promo_calc', { p_code: code, p_car: bkCar.id, p_base: r2(q.sub - (q.ld || 0)), p_days: d, p_phone: $('kPhone').value.trim() || null });
+  $('kPromoGo').disabled = false;
+  if (error || !data) { bkPromo = null; msg.innerHTML = '<span class="bad">Tidak dapat semak kod sekarang. Cuba lagi.</span>'; return bkRender(); }
+  if (!data.ok) { bkPromo = null; msg.innerHTML = `<span class="bad">❌ ${esc(data.msg)}</span>`; if (!quiet) $('kPromo').focus(); return bkRender(); }
+  bkPromo = data; LS.set('kv-promo', code);
+  msg.innerHTML = `<span class="ok">✅ Kod ${esc(data.code)} digunakan — jimat ${esc(data.kind === 'pct' ? pctTxt(data.value) + '%' : rm(data.value))}${data.max_discount && data.kind === 'pct' ? ` (maks ${esc(rm(data.max_discount))})` : ''}</span> <button type="button" class="linkbtn" id="kPromoX">Buang</button>`;
+  bkRender();
+}
+$('kPromoGo').addEventListener('click', () => promoApply());
+$('kPromo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); promoApply(); } });
+$('kPromo').addEventListener('input', () => { if (bkPromo && $('kPromo').value.trim().toUpperCase() !== bkPromo.code) { bkPromo = null; $('kPromoMsg').innerHTML = ''; bkRender(); } });
+$('kPromoMsg').addEventListener('click', e => { if (e.target.id === 'kPromoX') { $('kPromo').value = ''; promoApply(); } });
+// semak semula kod bila tarikh berubah (syarat min hari)
+['kStart','kEnd','kStartT','kEndT'].forEach(i => $(i).addEventListener('change', () => { if (bkPromo || $('kPromo').value.trim()) promoApply(true); }));
+// pautan ?kod=RAYA10 → isi automatik
+{ const k = new URLSearchParams(location.search).get('kod'); if (k && /^[A-Za-z0-9_-]{3,20}$/.test(k)) LS.set('kv-promo', k.toUpperCase()); }
 document.querySelectorAll('input[name=dmode]').forEach(r => r.addEventListener('change', () => { $('dBox').classList.toggle('hide', dMode() !== 'deliver'); if (dMode() === 'deliver') $('dAddr').focus(); bkRender(); }));
 $('dReturn').addEventListener('change', bkRender);
 $('bkRedeem').addEventListener('change', () => { $('bkRedeemBox').classList.toggle('hide', !$('bkRedeem').checked); bkRender(); });

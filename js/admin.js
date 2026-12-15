@@ -45,7 +45,7 @@ async function boot(){
   lockSettings();
   $('loginForm').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   route(); if (isOwner) loadStaff(); await payEnabled().catch(() => false); $('jPayWrap').classList.toggle('hide', !payOn);
-  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps(), loadSupply(), loadOut()]);
+  await Promise.all([loadCars(), loadSales(), loadMiles(), loadSettings(), loadFleet(), loadAff(), loadBookings(), loadAgents(), loadAgreements(), loadBlocks(), loadRunnerMarks(), loadPayments(), loadPartners(), loadOps(), loadDocs(), loadReviews(), loadFixed(), loadGps(), loadSupply(), loadOut(), loadPromo()]);
   booted = true; renderOverdue(); renderIdle(); setTimeout(idleDaily, 1500); if (location.hash === "#statistik") loadStats();
   sb.channel('payments-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'payments' }, p => { if (p.new?.status === 'dibayar' && p.old?.status !== 'dibayar') toast(`💰 Bayaran diterima: ${rm(p.new.amount_paid)} — ${p.new.customer || p.new.ref}`); loadPayments(); loadBookings(); loadBlocks(); loadSales(); setTimeout(loadDocs, 1500); }).subscribe();
   sb.channel('owners-staff').on('postgres_changes', { event:'UPDATE', schema:'public', table:'fleet_owners' }, p => { if (p.new?.user_id && !p.new?.approved_at && !owners.find(x => x.id === p.new.id && x.user_id)) toast(`🚗 Rakan ${p.new.name} sudah daftar portal — ${isOwner ? 'sila luluskan di tab Fleet' : 'menunggu kelulusan pemilik'}`); loadFleet(); }).subscribe();
@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -941,7 +941,7 @@ function bkCard(b){
     <div class="bk-grid">
       ${adds.length ? `<div><span class="small">Add-on</span>${adds.map(a => `<div>${esc(a.name)} · ${esc(rm(a.cost))}</div>`).join('')}</div>` : ''}
       ${d ? `<div><span class="small">Penghantaran</span><div>${esc(d.address || 'Alamat belum diberi')}${d.note ? ' (' + esc(d.note) + ')' : ''}</div><div>${d.km != null ? esc(Number(d.km).toFixed(1)) + ' km' + (d.approx ? ' (anggaran)' : '') + ' · ' : ''}${esc(rm(b.delivery_fee))}${d.return ? ' · 2 hala' : ''}</div>${d.lat != null ? `<div><a href="https://www.google.com/maps?q=${esc(d.lat)},${esc(d.lng)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://waze.com/ul?ll=${esc(d.lat)},${esc(d.lng)}&navigate=yes" target="_blank" rel="noopener">Waze</a></div>` : ''}</div>` : '<div><span class="small">Cara terima</span><div>Ambil sendiri</div></div>'}
-      <div><span class="small">${b.agent_id ? 'Harga ejen' : 'Anggaran'}</span><div><b>${esc(rm(b.est_total))}</b>${b.retail_total ? ` <span class="small">(runcit ${esc(rm(b.retail_total))})</span>` : ''}${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}${+b.extra_hours > 0 ? `<div class="small">termasuk lebih masa ${esc(+b.extra_hours)} jam = ${esc(rm(b.extra_fee))}</div>` : ''}</div>
+      <div><span class="small">${b.agent_id ? 'Harga ejen' : 'Anggaran'}</span><div><b>${esc(rm(b.est_total))}</b>${b.retail_total ? ` <span class="small">(runcit ${esc(rm(b.retail_total))})</span>` : ''}${b.deposit ? ` + deposit ${esc(rm(b.deposit))}` : ''}</div>${b.long_discount > 0 ? `<div class="small">diskaun sewa panjang ${esc(rm(b.long_discount))}</div>` : ''}${+b.promo_discount > 0 ? `<div class="bk-promo-n">🏷️ Kod ${esc(b.promo_code)} −${esc(rm(b.promo_discount))}</div>` : ''}${+b.extra_hours > 0 ? `<div class="small">termasuk lebih masa ${esc(+b.extra_hours)} jam = ${esc(rm(b.extra_fee))}</div>` : ''}</div>
       ${b.referral_code || b.redeem_code ? `<div><span class="small">Mata ganjaran</span>${b.referral_code ? `<div>Rujukan: <b>${esc(b.referral_code)}</b></div>` : ''}${b.redeem_code ? `<div>Mahu tebus: <b>${esc(b.redeem_code)}</b></div>` : ''}</div>` : ''}
     </div>
     ${b.staff_note ? `<div class="small app-note">Nota staf: ${esc(b.staff_note)}</div>` : ''}
@@ -2201,7 +2201,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -3070,6 +3070,80 @@ function docPre(kind, srcKind, x){
 }
 const docTotals = p => { const sub = r2(p.items.reduce((a, i) => a + (+i.q || 0) * (+i.p || 0), 0)); return { subtotal: sub, total: r2(sub - (+p.discount || 0) + (+p.deposit || 0)) }; };
 $('jDoc').onclick = () => { const b = jdEdit; if (!b) return; $('jov').classList.add('hide'); docFor(+b.paid_amount > 0 && +b.paid_amount >= (+b.total || 0) ? 'resit' : 'invois', 'jadual', b); };
+
+/* ---------- Kod diskaun ---------- */
+let promos = [], pmEdit = null, pmKind = 'pct', pmCarsMode = 'all';
+async function loadPromo(){
+  const { data, error } = await sb.from('promo_codes').select('*').order('created_at', { ascending: false });
+  if (error) { console.warn('promo', error.message); return; }
+  promos = data || []; if (location.hash === '#kod') renderPromo();
+}
+const pmState = p => { const t = today(); if (!p.active) return ['x', 'Tidak aktif']; if (p.end_date && t > p.end_date) return ['x', 'Tamat']; if (p.max_uses && (+p.used || 0) >= p.max_uses) return ['x', 'Habis']; if (p.start_date && t < p.start_date) return ['w', 'Belum mula']; return ['', 'Aktif']; };
+const pmValTxt = p => p.kind === 'pct' ? `${pctTxt(p.value)}%` : rm(p.value);
+const pmRules = p => [p.kind === 'pct' && p.max_discount ? `maks ${rm(p.max_discount)}` : '', p.min_days ? `min ${p.min_days} hari` : '', p.min_total ? `min sewa ${rm(p.min_total)}` : '',
+  p.start_date || p.end_date ? `${p.start_date ? fmtD(p.start_date) : '…'} – ${p.end_date ? fmtD(p.end_date) : '…'}` : '', p.once_per_phone ? 'sekali / pelanggan' : '',
+  p.car_ids?.length ? `${p.car_ids.length} kereta: ${p.car_ids.slice(0, 3).map(id => carById(id)?.plate || '?').join(', ')}${p.car_ids.length > 3 ? '…' : ''}` : 'semua kereta'].filter(Boolean);
+const pmLink = p => { const u = new URL('index.html', location.href); u.searchParams.set('kod', p.code); return u.href; };
+function renderPromo(){
+  const act = promos.filter(p => !pmState(p)[0]), used = promos.reduce((a, p) => a + (+p.used || 0), 0);
+  const bk = bookings.filter(b => +b.promo_discount > 0 && b.status !== 'batal'), save = bk.reduce((a, b) => a + (+b.promo_discount || 0), 0);
+  $('pmStats').innerHTML = `<div class="stat g"><b>${act.length}</b>Kod aktif</div><div class="stat"><b>${used}</b>Kali digunakan</div><div class="stat y"><b>${esc(rm(save))}</b>Diskaun diberi</div>`;
+  $('pmList').innerHTML = promos.length ? promos.map(p => { const [c, t] = pmState(p), u = +p.used || 0, pc = p.max_uses ? Math.min(100, (u / p.max_uses) * 100) : 0;
+    return `<div class="pm-card${c === 'x' ? ' off' : ''}"><div class="pm-top"><span class="pm-codeb">${esc(p.code)}</span><span class="pm-val">−${esc(pmValTxt(p))}</span><span class="pm-st ${c}">${esc(t)}</span></div>
+      <div class="pm-meta">${pmRules(p).map(x => `<span>${esc(x)}</span>`).join('')}</div>
+      <div class="pm-meta"><span>Digunakan <b>${u}</b>${p.max_uses ? ` / ${p.max_uses}` : ''} kali</span>${p.note ? `<span>📝 ${esc(p.note)}</span>` : ''}</div>${p.max_uses ? `<div class="pm-bar"><i style="width:${pc}%"></i></div>` : ''}
+      <div class="pm-acts"><button type="button" data-pm="copy" data-id="${esc(p.id)}">📋 Salin kod</button><button type="button" data-pm="share" data-id="${esc(p.id)}">💬 Kongsi WhatsApp</button><button type="button" data-pm="edit" data-id="${esc(p.id)}">✏️ Ubah</button><button type="button" data-pm="tog" data-id="${esc(p.id)}">${p.active ? '⏸ Nyahaktif' : '▶️ Aktifkan'}</button></div></div>`; }).join('')
+    : '<div class="empty">Belum ada kod diskaun. Tekan <b>+ Kod baru</b> untuk cipta kod pertama — cth RAYA10 (10%) atau JIMAT20 (RM20).</div>';
+}
+function pmShareText(p){
+  return `🎉 Kod diskaun *${p.code}* — jimat ${p.kind === 'pct' ? pctTxt(p.value) + '%' : rm(p.value)} sewa kereta di ${cfg.brand_title || cfg.name || 'Klang Valley Car Rental'}!` + (p.kind === 'pct' && p.max_discount ? ` (maks ${rm(p.max_discount)})` : '')
+    + (p.min_days ? `\nSah untuk sewa ${p.min_days} hari ke atas.` : '') + (p.end_date ? `\nSah hingga ${fmtD(p.end_date)}.` : '')
+    + `\n\nTempah di sini (kod dimasukkan automatik):\n${pmLink(p)}`;
+}
+$('pmList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pm]'); if (!b) return; const p = promos.find(x => x.id === b.dataset.id); if (!p) return;
+  if (b.dataset.pm === 'copy') { try { await navigator.clipboard.writeText(p.code); toast(`Kod ${p.code} disalin`); } catch { prompt('Salin kod:', p.code); } }
+  if (b.dataset.pm === 'share') window.open(`https://wa.me/?text=${encodeURIComponent(pmShareText(p))}`, '_blank', 'noopener');
+  if (b.dataset.pm === 'edit') pmOpen(p);
+  if (b.dataset.pm === 'tog') { const { error } = await sb.from('promo_codes').update({ active: !p.active }).eq('id', p.id); if (error) return toast('Gagal: ' + error.message); toast(p.active ? `Kod ${p.code} dinyahaktif` : `Kod ${p.code} diaktifkan`); loadPromo(); }
+});
+function pmUi(){
+  document.querySelectorAll('[data-pmk]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmk === pmKind));
+  document.querySelectorAll('[data-pmc]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pmc === pmCarsMode));
+  $('pm_valueL').textContent = pmKind === 'pct' ? 'Diskaun (%)' : 'Diskaun (RM)'; $('pm_value').max = pmKind === 'pct' ? 100 : '';
+  $('pm_maxF').classList.toggle('hide', pmKind !== 'pct'); $('pmCars').classList.toggle('hide', pmCarsMode !== 'pick');
+  const v = +$('pm_value').value || 0, ex = 300;
+  $('pmPrev').innerHTML = v ? `Contoh: sewa ${esc(rm(ex))} → diskaun <b>${esc(rm(Math.min(ex, pmKind === 'pct' ? Math.min(r2(ex * v / 100), +$('pm_max').value || Infinity) : v)))}</b>` : '';
+}
+function pmOpen(p){
+  pmEdit = p || null; $('pmTitle').textContent = p ? `Ubah kod ${p.code}` : 'Kod diskaun baru'; $('pmErr').textContent = '';
+  pmKind = p?.kind || 'pct'; pmCarsMode = p?.car_ids?.length ? 'pick' : 'all';
+  $('pm_code').value = p?.code || ''; $('pm_value').value = p?.value ?? ''; $('pm_max').value = p?.max_discount ?? ''; $('pm_mindays').value = p?.min_days ?? ''; $('pm_mintotal').value = p?.min_total ?? '';
+  $('pm_start').value = p?.start_date || ''; $('pm_end').value = p?.end_date || ''; $('pm_uses').value = p?.max_uses ?? ''; $('pm_once').checked = p ? p.once_per_phone : true; $('pm_active').checked = p ? p.active : true; $('pm_note').value = p?.note || '';
+  const sel = new Set(p?.car_ids || []);
+  $('pmCars').innerHTML = [...cars].sort(byName).map(c => `<label><input type="checkbox" value="${esc(c.id)}"${sel.has(c.id) ? ' checked' : ''}> ${esc(c.brand)} ${esc(c.name)} (${esc(c.plate)})</label>`).join('');
+  $('pmDel').classList.toggle('hide', !p); pmUi(); $('pmov').classList.remove('hide');
+}
+$('pmAdd').onclick = () => pmOpen(null);
+$('pmGen').onclick = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; $('pm_code').value = 'KV' + [...crypto.getRandomValues(new Uint8Array(5))].map(x => a[x % a.length]).join(''); };
+document.querySelectorAll('[data-pmk]').forEach(b => b.onclick = () => { pmKind = b.dataset.pmk; pmUi(); });
+document.querySelectorAll('[data-pmc]').forEach(b => b.onclick = () => { pmCarsMode = b.dataset.pmc; pmUi(); });
+['pm_value','pm_max'].forEach(i => $(i).addEventListener('input', pmUi));
+$('pm_code').addEventListener('input', () => { const v = $('pm_code').value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''); if (v !== $('pm_code').value) $('pm_code').value = v; });
+$('pmSave').onclick = async () => {
+  if (!$('pmForm').reportValidity()) return;
+  const n = id => $(id).value === '' ? null : +$(id).value, code = $('pm_code').value.trim().toUpperCase();
+  const ids = pmCarsMode === 'pick' ? [...$('pmCars').querySelectorAll('input:checked')].map(x => x.value) : null;
+  if (pmCarsMode === 'pick' && !ids.length) { $('pmErr').textContent = 'Pilih sekurang-kurangnya satu kereta, atau pilih "Semua kereta".'; return; }
+  if ($('pm_start').value && $('pm_end').value && $('pm_end').value < $('pm_start').value) { $('pmErr').textContent = 'Tarikh tamat mesti selepas tarikh mula.'; return; }
+  if (promos.some(p => p.code.toUpperCase() === code && p.id !== pmEdit?.id)) { $('pmErr').textContent = `Kod ${code} sudah wujud.`; return; }
+  const o = { code, kind: pmKind, value: n('pm_value'), max_discount: pmKind === 'pct' ? n('pm_max') : null, min_days: n('pm_mindays'), min_total: n('pm_mintotal'),
+    start_date: $('pm_start').value || null, end_date: $('pm_end').value || null, max_uses: n('pm_uses'), once_per_phone: $('pm_once').checked, active: $('pm_active').checked, car_ids: ids, note: $('pm_note').value.trim() || null };
+  const { error } = pmEdit ? await sb.from('promo_codes').update(o).eq('id', pmEdit.id) : await sb.from('promo_codes').insert(o);
+  if (error) { $('pmErr').textContent = 'Gagal simpan: ' + (/promo_codes_code_uq|duplicate/.test(error.message) ? `kod ${code} sudah wujud.` : error.message); return; }
+  $('pmov').classList.add('hide'); toast(pmEdit ? `Kod ${code} dikemas kini` : `Kod ${code} dicipta`); loadPromo();
+};
+$('pmDel').onclick = () => { const p = pmEdit; if (p) confirmDel(`Padam kod ${p.code}?${p.used ? ` Ia sudah digunakan ${p.used} kali (rekod tempahan kekal).` : ''}`, async () => { await del('promo_codes', p.id); $('pmov').classList.add('hide'); await loadPromo(); return `Kod ${p.code} dipadam`; }); };
 
 /* ---------- Jadual → invois automatik (pelanggan / ejen, deposit sudah bayar) ---------- */
 let jBill = 'cust', jPaidM = 'none', jInvHaveDoc = null;

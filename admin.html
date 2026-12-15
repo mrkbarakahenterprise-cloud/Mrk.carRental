@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612150117">
+<link rel="stylesheet" href="css/admin.css?v=202612151447">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -79,6 +79,7 @@
   <div class="ngrp m-more">Kewangan</div>
   <a href="#jualan"><svg class="ico"><use href="#i-money"/></svg>Jualan<span class="nbadge hide" id="jlBadge"></span></a>
   <a href="#dokumen" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Invois &amp; resit<span class="nbadge hide" id="dcBadge"></span></a>
+  <a href="#kod" class="m-more"><svg class="ico"><use href="#i-money"/></svg>Kod diskaun</a>
   <a href="#statistik" class="m-more"><svg class="ico"><use href="#i-chart"/></svg>Statistik pelawat</a>
   <a href="#pembekal" class="m-more"><svg class="ico"><use href="#i-users"/></svg>Cari unit pembekal<span class="nbadge hide" id="spBadge"></span></a>
   <a href="#gps" class="m-more"><svg class="ico"><use href="#i-car"/></svg>GPS kenderaan</a>
@@ -282,6 +283,12 @@
     <div class="chips" id="spTabs"></div>
     <div id="spList" class="sp-list"></div>
   </div>
+  <div id="pPromo" class="hide">
+    <div class="bar"><div><h2>🏷️ Kod diskaun</h2><div class="sub">Kod untuk pelanggan masukkan semasa tempah di laman web. Diskaun dikira pada harga sewa (bukan deposit / caj hantar) dan disemak semula oleh sistem.</div></div>
+      <div class="acts"><button class="btn pri" type="button" id="pmAdd">+ Kod baru</button></div></div>
+    <div class="stats" id="pmStats"></div>
+    <div id="pmList" class="pm-list"></div>
+  </div>
   <div id="pGps" class="hide">
     <div class="bar"><div><h2>📍 GPS kenderaan</h2><div class="sub">Pautan lokasi WhatsGPS setiap kereta. Tampal pautan (WhatsGPS → Share → Copy) di kereta berkenaan dan tekan Simpan. Staf sahaja.</div></div>
       <div class="acts"><a class="btn" href="https://www.whatsgps.com/" target="_blank" rel="noopener">🌐 Buka WhatsGPS</a><button class="btn" type="button" id="gpsImp2">📋 Import beramai</button></div></div>
@@ -468,6 +475,26 @@
   <div class="bl-ico">🚫</div><h3 id="blpTitle">AMARAN: Pelanggan dalam senarai hitam</h3>
   <div id="blpBody"></div>
   <div class="mfoot"><button class="btn pri" type="button" data-close="blpop">Faham</button></div>
+</div></div>
+<div class="ov hide" id="pmov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <h3 id="pmTitle">Kod diskaun baru</h3>
+  <form id="pmForm" class="fgrid">
+    <div class="f"><label for="pm_code">Kod</label><div class="pm-code"><input id="pm_code" class="caps" required maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" placeholder="RAYA10" autocapitalize="characters" autocomplete="off"><button type="button" class="btn" id="pmGen" title="Jana kod rawak">🎲</button></div><span class="small">3–20 huruf / nombor, tanpa jarak</span></div>
+    <div class="f"><label>Jenis diskaun</label><div class="av-mode" role="radiogroup"><button type="button" data-pmk="pct" aria-pressed="true">% Peratus</button><button type="button" data-pmk="rm" aria-pressed="false">RM Tetap</button></div></div>
+    <div class="f"><label for="pm_value" id="pm_valueL">Diskaun (%)</label><input id="pm_value" type="number" min="0.01" step="0.01" required></div>
+    <div class="f" id="pm_maxF"><label for="pm_max">Diskaun maksimum (RM)</label><input id="pm_max" type="number" min="1" step="0.01" placeholder="Tiada had"></div>
+    <div class="f"><label for="pm_mindays">Minimum hari sewa</label><input id="pm_mindays" type="number" min="1" step="1" placeholder="Tiada"></div>
+    <div class="f"><label for="pm_mintotal">Minimum harga sewa (RM)</label><input id="pm_mintotal" type="number" min="0" step="0.01" placeholder="Tiada"></div>
+    <div class="f"><label for="pm_start">Mula</label><input id="pm_start" type="date"></div>
+    <div class="f"><label for="pm_end">Tamat</label><input id="pm_end" type="date"></div>
+    <div class="f"><label for="pm_uses">Had penggunaan</label><input id="pm_uses" type="number" min="1" step="1" placeholder="Tiada had"></div>
+    <div class="f"><label class="chk"><input type="checkbox" id="pm_once" checked> Sekali sahaja setiap no. telefon</label><label class="chk"><input type="checkbox" id="pm_active" checked> Aktif</label></div>
+    <div class="f full"><label>Kereta</label><div class="av-mode" role="radiogroup"><button type="button" data-pmc="all" aria-pressed="true">Semua kereta</button><button type="button" data-pmc="pick" aria-pressed="false">Pilih kereta</button></div><div id="pmCars" class="pm-cars hide"></div></div>
+    <div class="f full"><label for="pm_note">Nota (dalaman)</label><input id="pm_note" maxlength="200" placeholder="Cth: promo Raya untuk pelanggan tetap / influencer Ali"></div>
+    <p class="small full" id="pmPrev"></p>
+  </form>
+  <p class="bk-err" id="pmErr" role="alert"></p>
+  <div class="mfoot"><button class="btn del hide" type="button" id="pmDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="pmov">Batal</button><button class="btn pri" type="button" id="pmSave">Simpan</button></div>
 </div></div>
 <div class="ov hide" id="gpov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="gpTitle">
   <h3 id="gpTitle">📍 Import pautan GPS (WhatsGPS)</h3>
@@ -1066,14 +1093,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612150117"></script>
-<script src="js/common.js?v=202612150117"></script>
+<script src="js/config.js?v=202612151447"></script>
+<script src="js/common.js?v=202612151447"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612150117"></script>
-<script src="js/idscan.js?v=202612150117"></script>
-<script src="js/waparse.js?v=202612150117"></script>
-<script src="js/admin.js?v=202612150117"></script>
-<script src="js/blur.js?v=202612150117"></script>
-<script src="js/staf-app.js?v=202612150117"></script>
+<script src="js/agreement-pdf.js?v=202612151447"></script>
+<script src="js/idscan.js?v=202612151447"></script>
+<script src="js/waparse.js?v=202612151447"></script>
+<script src="js/admin.js?v=202612151447"></script>
+<script src="js/blur.js?v=202612151447"></script>
+<script src="js/staf-app.js?v=202612151447"></script>
 </body>
 </html>

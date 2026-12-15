@@ -1366,3 +1366,9 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- blacklist_recheck semak semula tempahan aktif bila senarai hitam berubah.
 
 -- blacklist_no_duplicates (14/12/2026): indeks unik pada IC & telefon ternormal (blacklist_ic_uq, blacklist_phone_uq); 1 rekod berganda Tamilarasan dibuang.
+
+-- ===== Kod diskaun (2026-12-15) =====
+-- promo_codes (staf sahaja): kod, jenis rm/pct, nilai, maks diskaun, min hari, min sewa, tarikh, had guna, sekali/telefon, kereta tertentu.
+-- promo_calc(code, car, base, days, phone) → jsonb {ok, discount,...} (anon boleh panggil; tiada senarai kod didedahkan).
+-- bookings.promo_code / promo_discount; trigger bookings_promo (before insert) semak semula kod di server,
+-- betulkan est_total ikut diskaun sebenar dan tambah promo_codes.used. Lihat migrasi 'promo_codes'.
