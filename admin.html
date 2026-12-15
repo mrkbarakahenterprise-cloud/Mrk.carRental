@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612151817">
+<link rel="stylesheet" href="css/admin.css?v=202612151846">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -71,7 +71,7 @@
 <nav class="side hide" id="nav">
   <a class="brand" href="#"><img class="logo-img" src="assets/logos/kv-logo.webp" width="256" height="256" alt="Klang Valley Car Rental"><span><span class="bName">Klang Valley Car Rental</span><small>Panel staf</small></span></a>
   <div class="ngrp m-more">Operasi</div>
-  <a href="#utama"><svg class="ico"><use href="#i-home"/></svg>Utama</a>
+  <a href="#utama"><svg class="ico"><use href="#i-home"/></svg>Hari ini</a>
   <a href="#jadual"><svg class="ico"><use href="#i-cal"/></svg>Jadual</a>
   <a href="#tempahan"><svg class="ico"><use href="#i-inbox"/></svg>Tempahan<span class="nbadge hide" id="bkBadge"></span></a>
   <a href="#perjanjian" class="m-more"><svg class="ico"><use href="#i-doc"/></svg>Perjanjian<span class="nbadge hide" id="agBadge"></span></a>
@@ -116,6 +116,12 @@
   <!-- UTAMA -->
   <div id="pUtama" class="hide">
     <div class="bar"><div><h2 id="hello">Selamat datang</h2><div class="sub" id="todayTxt"></div></div><div class="row"><button class="btn pri" type="button" data-avopen>🔎 Semak kereta kosong</button><button class="btn" id="refreshBtn">↻ Muat semula</button></div></div>
+    <div class="hi-kpis" id="hiKpi"></div>
+    <div class="hi-grid">
+      <div class="panel hi-card" id="hiOutP"><div class="panel-h"><h3 class="h">🚗 Keluar hari ini</h3><a class="small" href="#runner">Runner ›</a></div><div id="hiOut"></div></div>
+      <div class="panel hi-card" id="hiInP"><div class="panel-h"><h3 class="h">🔁 Pulang hari ini</h3><a class="small" href="#runner">Runner ›</a></div><div id="hiIn"></div></div>
+      <div class="panel hi-card hi-act" id="hiActP"><div class="panel-h"><h3 class="h">⚠️ Perlu tindakan</h3><a class="small" href="#notis">Notis ›</a></div><div id="hiAct"></div></div>
+    </div>
     <div class="stats" id="uStats"></div>
     <div class="panel idle-panel" id="idPanel">
       <div class="panel-h"><h3 class="h">🚨 Kereta belum ada tempahan</h3>
@@ -681,6 +687,8 @@
 <!-- Borang blok jadual -->
 <div class="ov hide" id="jov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="jTitle">
   <h3 id="jTitle">Tambah tempahan</h3>
+  <div class="jsteps" id="jSteps" role="tablist"><button type="button" data-jst="1"><i></i><span>① Kereta &amp; tarikh</span></button><button type="button" data-jst="2"><i></i><span>② Pelanggan</span></button><button type="button" data-jst="3"><i></i><span>③ Harga &amp; invois</span></button></div>
+  <div class="jsum hide" id="jSum"></div>
   <form id="jForm" class="fgrid">
     <div class="f full"><label for="j_car">Kereta</label><select id="j_car" required></select></div>
     <div class="f"><label for="j_start">Tarikh ambil</label><input id="j_start" type="date" required></div>
@@ -688,7 +696,7 @@
     <div class="f"><label for="j_end">Tarikh pulang (hari terakhir)</label><input id="j_end" type="date" required></div>
     <div class="f"><label for="j_etime">Masa pulang</label><input id="j_etime" type="time"></div>
     <div class="f"><label for="j_customer">Nama pelanggan</label><input id="j_customer" maxlength="100"></div>
-    <div class="f"><label for="j_phone">No. telefon pelanggan</label><input id="j_phone" inputmode="tel" maxlength="30"></div>
+    <div class="f"><label for="j_phone">No. telefon pelanggan</label><input id="j_phone" inputmode="tel" maxlength="30"><div class="jcustn hide" id="jCustN"></div></div>
     <div class="f"><label for="j_ic">No. IC / Pasport pelanggan</label><input id="j_ic" maxlength="30" placeholder="cth 940712085285" autocomplete="off"></div>
     <div class="f"><label for="j_omode">Serahan kereta</label><select id="j_omode"><option value="base">Self pickup — pelanggan ambil di base</option><option value="hantar">Delivery — hantar ke lokasi pelanggan</option></select></div>
     <div class="f"><label for="j_oplace" id="j_oplaceL">Base</label><input id="j_oplace" maxlength="200" list="jBases"><div class="pchips" data-pfor="j_oplace" data-phone="j_phone"></div></div>
@@ -717,7 +725,7 @@
   </form>
   <datalist id="jLabels"></datalist><datalist id="jBases"></datalist>
   <p class="bk-err" id="jErr" role="alert"></p>
-  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><button class="btn hide" type="button" id="jDoc">🧾 Invois</button><button class="btn hide" type="button" id="jRv">⭐ Minta ulasan</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov">Batal</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
+  <div class="mfoot"><button class="btn del hide" type="button" id="jDel">Padam</button><button class="btn ok hide" type="button" id="jSale">💰 Rekod jualan</button><button class="btn hide" type="button" id="jPayB">💳 Pautan bayaran</button><button class="btn hide" type="button" id="jDoc">🧾 Invois</button><button class="btn hide" type="button" id="jRv">⭐ Minta ulasan</button><span style="flex:1"></span><button class="btn" type="button" data-close="jov" id="jCancel">Batal</button><button class="btn hide" type="button" id="jPrev">‹ Kembali</button><button class="btn pri hide" type="button" id="jNext">Seterusnya ›</button><button class="btn pri" type="button" id="jbSave">Simpan</button></div>
 </div></div>
 
 <!-- Tampal mesej WhatsApp -->
@@ -1100,14 +1108,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612151817"></script>
-<script src="js/common.js?v=202612151817"></script>
+<script src="js/config.js?v=202612151846"></script>
+<script src="js/common.js?v=202612151846"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612151817"></script>
-<script src="js/idscan.js?v=202612151817"></script>
-<script src="js/waparse.js?v=202612151817"></script>
-<script src="js/admin.js?v=202612151817"></script>
-<script src="js/blur.js?v=202612151817"></script>
-<script src="js/staf-app.js?v=202612151817"></script>
+<script src="js/agreement-pdf.js?v=202612151846"></script>
+<script src="js/idscan.js?v=202612151846"></script>
+<script src="js/waparse.js?v=202612151846"></script>
+<script src="js/admin.js?v=202612151846"></script>
+<script src="js/blur.js?v=202612151846"></script>
+<script src="js/staf-app.js?v=202612151846"></script>
 </body>
 </html>

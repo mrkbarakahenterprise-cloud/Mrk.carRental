@@ -845,3 +845,56 @@ button.brow:hover,button.brow[aria-expanded=true]{background:var(--soft)}
 .bjr button{border:1px solid var(--line,#ddd);background:var(--soft);border-radius:8px;padding:3px 8px;color:var(--ink)}
 .bsum{border-top:1px solid var(--line,#e5e7eb);padding-top:6px;margin-top:2px}
 .pay-ok{color:#16a34a;font-weight:700}.pay-no{color:#d97706;font-weight:700}
+
+/* ---------- Halaman Hari ini ---------- */
+#uStats{display:none}
+#pUtama .dash>.panel:nth-child(1),#pUtama .dash>.panel:nth-child(2){display:none}
+.hi-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+.hi-kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}
+.hi-kpi b{display:block;font-size:26px;font-weight:900;line-height:1.1}.hi-kpi span{font-size:12px;color:var(--mute);font-weight:600}
+.hi-kpi.k-out b{color:#1f6feb}.hi-kpi.k-in b{color:#16a34a}.hi-kpi.k-due b{color:#d7263d}
+.hi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}
+.hi-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.hi-row:first-child{border-top:0}
+.hi-tm{font-weight:900;font-size:14px;width:58px;flex:none}
+.hi-tx{flex:1;min-width:0}.hi-tx b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hi-tx small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap;flex:none}
+.hp.g{background:#dcfce7;color:#166534}.hp.o{background:#fef3c7;color:#92400e}.hp.r{background:#fee2e2;color:#991b1b}.hp.b{background:#dbeafe;color:#1e40af}.hp.x{background:#f3f4f6;color:#374151}
+:root[data-theme=dark] .hp.g{background:#123b24;color:#86efac}:root[data-theme=dark] .hp.o{background:#3b2f10;color:#fcd34d}:root[data-theme=dark] .hp.r{background:#3d1518;color:#fca5a5}:root[data-theme=dark] .hp.b{background:#152a4d;color:#93c5fd}:root[data-theme=dark] .hp.x{background:#262a33;color:#d1d5db}
+.hi-act{border-left:5px solid #d7263d}
+.hi-none{color:var(--mute);font-size:14px;padding:8px 0}
+@media(max-width:560px){.hi-kpis{gap:8px}.hi-kpi b{font-size:22px}.hi-kpi span{font-size:11px}}
+
+/* ---------- Borang tempahan 3 langkah ---------- */
+.jsteps{display:flex;gap:6px;margin:0 0 12px}
+.jsteps button{flex:1;background:none;border:0;padding:0;color:var(--mute);font:700 12px/1.2 inherit;text-align:center;cursor:pointer}
+.jsteps i{display:block;height:6px;border-radius:9px;background:var(--line,#e5e7eb);margin-bottom:6px}
+.jsteps button.done{color:#16a34a}.jsteps button.done i{background:#16a34a}
+.jsteps button.on{color:var(--brand,#d7263d)}.jsteps button.on i{background:var(--brand,#d7263d)}
+.jsum{display:flex;gap:10px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 12px}
+.jsum img{width:64px;height:46px;object-fit:cover;border-radius:10px;flex:none;background:#ddd}
+.jsum .tx{flex:1;min-width:0}.jsum b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jsum small{display:block;color:var(--mute);font-size:12px}
+.jsum .hp{flex:none}
+#jForm [data-step].jhide{display:none!important}
+.jcustn{font-size:12px;font-weight:700;margin-top:4px;color:#16a34a}.jcustn.new{color:var(--mute);font-weight:600}
+
+/* ---------- Menu Lagi grid ---------- */
+.more-sheet.more-grid{left:8px;right:8px;min-width:0;max-height:calc(100vh - 110px);overflow:auto;padding:12px 12px 14px;display:block;background:var(--bg,#f3f4f7);border:1px solid var(--line);color:var(--ink)}
+.mg-head{padding:2px 4px 8px}.mg-head b{display:block;font-size:22px;font-weight:900}.mg-head span{font-size:13px;color:var(--mute)}
+.mg-grp{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;padding:10px 4px 6px}
+.mg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.more-sheet .mg-it{display:grid!important;justify-items:center;gap:4px;padding:10px 4px!important;background:var(--card)!important;border:1px solid var(--line)!important;border-radius:14px!important;color:var(--ink)!important;font-size:11.5px!important;font-weight:700;text-align:center!important;line-height:1.2;position:relative}
+.mg-it i{font-style:normal;font-size:24px;line-height:1}
+.mg-it em{position:absolute;top:4px;right:6px;font-style:normal;background:#ff3b30;color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+.mg-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.more-sheet .mg-foot a,.more-sheet .mg-foot button{width:auto!important;flex:1 1 45%;justify-content:center;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px!important;padding:10px!important;font-size:13px!important}
+/* ---------- Butang (+) ---------- */
+.fab-wrap{position:fixed;right:16px;bottom:24px;z-index:40;display:grid;justify-items:end;gap:10px}
+.fab{width:58px;height:58px;border-radius:50%;border:0;background:var(--brand,#d7263d);color:#fff;font-size:34px;line-height:1;box-shadow:0 8px 20px rgba(215,38,61,.45);cursor:pointer;transition:transform .2s}
+.fab-wrap.open .fab{transform:rotate(45deg);background:#15181e}
+.fab-menu{display:none;gap:8px;justify-items:end}
+.fab-wrap.open .fab-menu{display:grid}
+.fab-menu button{background:#15181e;color:#fff;border:0;border-radius:12px;padding:11px 14px;font:700 14px/1 inherit;box-shadow:0 6px 16px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer}
+@media(max-width:860px){.fab-wrap{bottom:calc(92px + env(safe-area-inset-bottom))}}
+body:has(.ov:not(.hide)) .fab-wrap,body:has(.more-sheet:not(.hide)) .fab-wrap,body:has(#login:not(.hide)) .fab-wrap{display:none}
+body:has(#nav.hide) .fab-wrap{display:none}

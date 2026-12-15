@@ -1050,22 +1050,76 @@ function renderUtama(){
   const due = sales.filter(s => s.payment !== 'Dibayar').sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
   $('uDue').innerHTML = due.slice(0, 8).map(s => li(`${esc(s.customer)} · ${esc(rm(s.total))}`, `${esc(s.car_label)} · ${esc(fmtD(s.start_date))}`, `<span class="pill p-baru">${esc(s.payment)}</span>`, '#jualan')).join('') + (due.length > 8 ? `<p class="small">+${due.length - 8} lagi</p>` : '') || none('Semua bayaran selesai.');
   const al = alertList();
-  opsUtama();
+  opsUtama(); try { renderHariIni(); } catch (e) { console.warn('hari ini', e); }
   if (booted) renderIdle();
   $('uRem').innerHTML = al.map(([bad, x]) => li(esc(x), '', bad ? '<span class="pill p-batal">Lewat</span>' : '<span class="pill p-baru">Hampir</span>', '#kereta')).join('') || none('Tiada peringatan.');
 }
 $('refreshBtn').onclick = async () => { await Promise.all([loadCars(), loadSales(), loadBookings()]); toast('Dikemas kini'); };
 
+/* ---------- Butang (+) tindakan cepat ---------- */
+{
+  const fab = document.createElement('div'); fab.className = 'fab-wrap'; fab.id = 'fabWrap';
+  fab.innerHTML = `<div class="fab-menu" id="fabMenu"><button type="button" data-fab="book">📅 Tempahan baru</button><button type="button" data-fab="sale">💰 Rekod jualan</button><button type="button" data-fab="wa">💬 Tampal mesej WhatsApp</button><button type="button" data-fab="av">🔎 Semak kereta kosong</button></div><button type="button" class="fab" id="fabBtn" aria-label="Tindakan cepat" aria-expanded="false">+</button>`;
+  document.body.appendChild(fab);
+  const close = () => { fab.classList.remove('open'); $('fabBtn').setAttribute('aria-expanded', false); };
+  $('fabBtn').onclick = e => { e.stopPropagation(); const o = fab.classList.toggle('open'); $('fabBtn').setAttribute('aria-expanded', o); };
+  document.addEventListener('click', e => { if (!e.target.closest('#fabWrap')) close(); });
+  $('fabMenu').addEventListener('click', e => { const b = e.target.closest('[data-fab]'); if (!b) return; close(); const k = b.dataset.fab;
+    const go = (h, fn) => { if (location.hash !== h) location.hash = h; setTimeout(fn, 120); };
+    if (k === 'book') go('#jadual', () => $('jdAdd').click());
+    if (k === 'sale') go('#jualan', () => $('jAdd').click());
+    if (k === 'wa') go('#jadual', () => $('jdWa').click());
+    if (k === 'av') document.querySelector('[data-avopen]')?.click(); });
+}
+
+/* ---------- Halaman "Hari ini" ---------- */
+function renderHariIni(){
+  if (!$('hiKpi')) return;
+  const t = today(), J = runnerJobs(t), OUT = new Set(['hantar','serah','keluar']);
+  const outs = J.filter(j => OUT.has(j.type)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const ins = J.filter(j => !OUT.has(j.type)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+  const busy = new Set(cars.filter(c => carSpans(c.id).some(x => !/^(OFF)$/i.test(x.label) && x.s <= t && t < x.e)).map(c => c.id));
+  const free = cars.filter(c => c.status !== 'servis' && !isOut(c.id) && !busy.has(c.id));
+  const due = sales.filter(s => s.payment !== 'Dibayar' && s.start_date && s.start_date <= t);
+  const lateDocs = docs.filter(d => d.kind === 'invois' && d.status === 'aktif' && d.due_date && d.due_date < t && docBal(d) > 0);
+  $('hiKpi').innerHTML = `<a class="hi-kpi k-out" href="#runner"><b>${outs.length}</b><span>Keluar</span></a><a class="hi-kpi k-in" href="#runner"><b>${ins.length}</b><span>Pulang</span></a>`
+    + `<button type="button" class="hi-kpi" data-avopen><b>${free.length}</b><span>Kosong</span></button><a class="hi-kpi k-due" href="#jualan"><b>${due.length + lateDocs.length}</b><span>Tertunggak</span></a>`;
+  const pill = j => {
+    const m = rMarks.get(j.key + '|' + t) || {};
+    if (m.done_at) return '<span class="hp g">✓ Siap</span>';
+    const blk = j.blockId && blocks.find(b => b.id === j.blockId), inv = blk && jInvOf(blk);
+    if (inv) return docBal(inv) > 0 ? `<span class="hp o">Baki ${esc(rm(docBal(inv)))}</span>` : '<span class="hp g">Dibayar</span>';
+    if (m.runner || blk?.runner_name) return `<span class="hp b">Runner: ${esc((m.runner || blk.runner_name).split(' ')[0])}</span>`;
+    if (j.unconf) return '<span class="hp r">Belum sah</span>';
+    return OUT.has(j.type) ? '<span class="hp x">Belum keluar</span>' : '<span class="hp x">Belum pulang</span>';
+  };
+  const row = j => `<a class="hi-row" href="#runner"><span class="hi-tm">${j.time ? esc(t12h(j.time).replace(/\s?(pagi|petang|malam|tengah hari)/i, '')) : '—'}</span><span class="hi-tx"><b>${esc((j.car || '').replace(/^\S+\s/, ''))}</b><small>${esc(j.name || '—')}${j.place ? ' · ' + esc(j.place) : ''}</small></span>${pill(j)}</a>`;
+  $('hiOut').innerHTML = outs.map(row).join('') || '<p class="hi-none">Tiada kereta keluar hari ini.</p>';
+  $('hiIn').innerHTML = ins.map(row).join('') || '<p class="hi-none">Tiada kereta pulang hari ini.</p>';
+  const A = [];
+  if (due.length) A.push([`${due.length} bayaran belum selesai`, `${rm(due.reduce((a, s) => a + (+s.total || 0), 0))} belum dikutip`, '#jualan', 'r', 'Kutip ›']);
+  if (lateDocs.length) A.push([`${lateDocs.length} invois lewat bayar`, `Baki ${rm(lateDocs.reduce((a, d) => a + docBal(d), 0))}`, '#dokumen', 'r', 'Lihat ›']);
+  (typeof ntItems === 'function' ? ntItems() : []).filter(x => !['jlBadge','runBadge','dcBadge','pfBadge'].includes(x.id)).forEach(x => A.push([`${x.n} · ${x.t}`, x.d, x.href, 'o', 'Buka ›']));
+  const late = typeof lateReturns === 'function' ? lateReturns().filter(x => x.time || x.date < t) : [];
+  if (late.length) A.unshift([`${late.length} kereta lewat dipulangkan`, late.slice(0, 2).map(x => `${x.car?.plate || ''} ${x.who || ''}`).join(' · '), '#runner', 'r', 'Hubungi ›']);
+  $('hiAct').innerHTML = A.map(([b, s, h, c, l]) => `<a class="hi-row" href="${esc(h)}"><span class="hi-tx"><b>${esc(b)}</b><small>${esc(s)}</small></span><span class="hp ${c}">${esc(l)}</span></a>`).join('') || '<p class="hi-none">✅ Semua beres — tiada perkara tertunggak.</p>';
+}
+
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
-  const items = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide') && !['#ulasan','#runner','#gps'].includes(el.getAttribute('href')));
-  // pintasan utama di atas menu Lagi
-  const rvN = +$('rvBadge').textContent || 0;
-  const runN = +$('runBadge').textContent || 0;
-  $('moreSheet').innerHTML = `<a href="#runner" class="more-hero more-run"><span class="mh-ico">🚚</span><span><b>Tugasan runner</b><small>Hantar, ambil &amp; pulang hari ini</small></span>${runN ? `<span class="nbadge">${runN}</span>` : ''}</a><a href="#gps" class="more-hero more-gps"><span class="mh-ico">📍</span><span><b>GPS kenderaan</b><small>Lokasi semua kereta (WhatsGPS)</small></span>${gpsExpN() ? `<span class="nbadge">${gpsExpN()}</span>` : ''}</a><a href="#ulasan" class="more-hero"><span class="mh-ico">⭐</span><span><b>Ulasan pelanggan</b><small>Jemput, semak &amp; terbit ulasan</small></span>${rvN ? `<span class="nbadge">${rvN}</span>` : ''}</a>` + items.map(el => el.classList.contains('ngrp') ? `<div class="ngrp">${esc(el.textContent)}</div>` : el.tagName === 'A'
-    ? `<a href="${esc(el.getAttribute('href'))}"${el.target ? ' target="_blank"' : ''}>${el.innerHTML}</a>`
-    : `<button type="button" data-act="${esc(el.id)}">${el.innerHTML}</button>`).join('');
-  $('moreSheet').querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  const IC = { '#perjanjian':'📝', '#runner':'🚚', '#serah':'📸', '#dokumen':'🧾', '#kod':'🏷️', '#statistik':'📊', '#pembekal':'🔎', '#gps':'📍', '#prestasi':'📈', '#kos':'🔧', '#laporan':'📑',
+    '#pelanggan':'👥', '#ulasan':'⭐', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#senarai-hitam':'⛔', '#hitam':'⛔' };
+  const els = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide'));
+  let html = '<div class="mg-head"><b>Lagi</b><span>Semua alat, dikumpul ikut tugas</span></div>', open = false, foot = [];
+  els.forEach(el => {
+    if (el.classList.contains('ngrp')) { if (open) html += '</div>'; html += `<div class="mg-grp">${esc(el.textContent)}</div><div class="mg-grid">`; open = true; return; }
+    const href = el.getAttribute('href'), bd = el.querySelector('.nbadge'), n = bd && !bd.classList.contains('hide') ? +bd.textContent || 0 : 0, lbl = el.textContent.replace(/\d+$/, '').trim();
+    if (!href || el.classList.contains('ext')) { foot.push(href ? `<a href="${esc(href)}" target="_blank">${esc(lbl)}</a>` : `<button type="button" data-act="${esc(el.id)}">${esc(lbl)}</button>`); return; }
+    html += `<a class="mg-it" href="${esc(href)}"><i>${IC[href] || '•'}</i><span>${esc(lbl)}</span>${n ? `<em>${n}</em>` : ''}</a>`;
+  });
+  if (open) html += '</div>';
+  html += `<div class="mg-foot"><button type="button" data-theme-toggle>🌓 Mod gelap / terang</button>${foot.join('')}</div>`;
+  $('moreSheet').innerHTML = html; $('moreSheet').classList.add('more-grid');
 }
 function updateMoreBadge(){
   const n = ['appBadge','reqBadge','agBadge','egBadge','inBadge','rvBadge','dcBadge','spBadge'].reduce((t, id) => t + ($(id) && !$(id).classList.contains('hide') ? +$(id).textContent || 0 : 0), 0);
@@ -1073,6 +1127,7 @@ function updateMoreBadge(){
 }
 $('moreBtn').onclick = () => { buildMore(); const open = $('moreSheet').classList.toggle('hide') === false; $('moreBtn').setAttribute('aria-expanded', open); };
 $('moreSheet').addEventListener('click', e => {
+  if (!e.target.closest('a,button')) return;
   const b = e.target.closest('[data-act]'); if (b && $(b.dataset.act)) $(b.dataset.act).click();
   $('moreSheet').classList.add('hide'); $('moreBtn').setAttribute('aria-expanded', false);
 });
@@ -1213,7 +1268,7 @@ const rDate = () => $('rDate').value || addDays(today(), rDay);
 async function loadRunnerMarks(){
   const { data, error } = await sb.from('runner_jobs').select('*').gte('job_date', addDays(today(), -1));
   if (error) { console.warn(error.message); return; }
-  rMarks = new Map((data || []).map(r => [r.job_key + '|' + r.job_date, r])); renderRunner();
+  rMarks = new Map((data || []).map(r => [r.job_key + '|' + r.job_date, r])); renderRunner(); try { renderHariIni(); } catch (e) {}
 }
 const mapQ = (addr, lat, lng) => lat != null && lng != null ? { g:`https://www.google.com/maps?q=${lat},${lng}`, w:`https://waze.com/ul?ll=${lat},${lng}&navigate=yes` }
   : addr ? { g:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`, w:`https://waze.com/ul?q=${encodeURIComponent(addr)}&navigate=yes` } : null;
@@ -1341,7 +1396,7 @@ const labelColor = l => /^(OFF|SERVIS|BELUM MULA)$/i.test(l) ? '#868e96' : /^LAI
 async function loadBlocks(){
   const { data, error } = await sb.from('car_blocks').select('*').order('start_date');
   if (error) { console.warn(error.message); return; }
-  blocks = data || []; renderJadual(); if (!$('jlov').classList.contains('hide')) renderJobList(); renderRunner(); renderPendingSales(); if (booted) renderOverdue();
+  blocks = data || []; renderJadual(); if (!$('jlov').classList.contains('hide')) renderJobList(); renderRunner(); renderPendingSales(); if (booted) renderOverdue(); try { renderHariIni(); } catch (e) {}
 }
 // semua tempoh sibuk sesebuah kereta: blok, jualan, tempahan disahkan  → [{s, e(eksklusif), label, kind, ref}]
 function carSpans(carId){
@@ -1443,7 +1498,7 @@ function openBlock(b, pre = {}){
   $('j_isame').checked = !b || ((b.in_place || '').trim().toLowerCase() === (b.out_place || '').trim().toLowerCase() && (b.out_mode === 'hantar') === (b.in_mode === 'ambil'));
   $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd(); jSameApply(); pchipsRender($('jov'));
   $('jInfo').textContent = b?.source === 'sheet' ? 'Diimport daripada Google Sheet.' : b?.source === 'whatsapp' ? 'Dicipta daripada mesej WhatsApp.' : '';
-  $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); jInvOpen(b); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
+  $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); jInvOpen(b); jStepInit(b); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
   $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jRv').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
 }
 $('jdAdd').onclick = () => openBlock(null);
@@ -2907,7 +2962,7 @@ const docBal = d => r2(Math.max(0, (+d.total || 0) - (+d.paid || 0)));
 async function loadDocs(){
   const { data, error } = await sb.from('documents').select('*').order('created_at', { ascending:false }).limit(1000);
   if (error) { console.warn(error.message); return; }
-  docs = data || []; renderDocs();
+  docs = data || []; renderDocs(); try { renderHariIni(); } catch (e) {}
 }
 function dcStatus(d){
   if (d.kind === 'resit') return ['Resit', 'p-disahkan'];
@@ -3198,6 +3253,50 @@ $('pmSave').onclick = async () => {
   $('pmov').classList.add('hide'); toast(pmEdit ? `Kod ${code} dikemas kini` : `Kod ${code} dicipta`); loadPromo();
 };
 $('pmDel').onclick = () => { const p = pmEdit; if (p) confirmDel(`Padam kod ${p.code}?${p.used ? ` Ia sudah digunakan ${p.used} kali (rekod tempahan kekal).` : ''}`, async () => { await del('promo_codes', p.id); $('pmov').classList.add('hide'); await loadPromo(); return `Kod ${p.code} dipadam`; }); };
+
+/* ---------- Borang tempahan 3 langkah ---------- */
+const J_STEP = { 1: ['j_car','j_start','j_stime','j_end','j_etime'], 2: ['j_customer','j_phone','j_ic','j_omode','j_oplace','j_isame','j_imode','j_iplace','j_label'], 3: ['j_total','j_deposit','j_deliv','j_runfee','j_runner','j_note','jInvBox','jInfo'] };
+let jStep = 1;
+(() => { Object.entries(J_STEP).forEach(([n, ids]) => ids.forEach(id => { const el = $(id); const f = el && (el.id === 'jInvBox' || el.id === 'jInfo' ? el : el.closest('.f')); if (f) f.dataset.step = n; })); })();
+function jStepInit(b){ jStep = 1; jStepShow(); jCustNote(); }
+function jStepOk(n){
+  if (n === 1) { if (!$('j_car').value) return 'Pilih kereta.'; if (!$('j_start').value || !$('j_end').value) return 'Pilih tarikh ambil & pulang.'; if ($('j_end').value < $('j_start').value) return 'Tarikh pulang mesti selepas tarikh ambil.'; }
+  return '';
+}
+function jStepShow(){
+  const edit = !!jdEdit;
+  document.querySelectorAll('#jForm [data-step]').forEach(f => f.classList.toggle('jhide', +f.dataset.step !== jStep));
+  document.querySelectorAll('#jSteps [data-jst]').forEach(x => { const n = +x.dataset.jst; x.classList.toggle('on', n === jStep); x.classList.toggle('done', n < jStep); x.setAttribute('aria-selected', n === jStep); });
+  $('jPrev').classList.toggle('hide', jStep === 1); $('jNext').classList.toggle('hide', jStep === 3);
+  $('jNext').textContent = jStep === 1 ? 'Seterusnya: Pelanggan ›' : 'Seterusnya: Harga ›';
+  $('jbSave').classList.toggle('hide', !edit && jStep !== 3); $('jCancel').classList.toggle('hide', jStep > 1 && !edit);
+  jSumRender(); $('jErr').textContent = '';
+  const m = document.querySelector('#jov .modal'); if (m) m.scrollTop = 0;
+}
+function jSumRender(){
+  const c = carById($('j_car').value), s = $('j_start').value, e = $('j_end').value;
+  if (jStep === 1 || !c || !s || !e) { $('jSum').classList.add('hide'); return; }
+  const eEx = addDays(e, 1), clash = carSpans(c.id).find(x => !(jdEdit && x.ref === jdEdit) && x.s < eEx && s < x.e && !/^OFF$/i.test(x.label || ''));
+  const img = c.image_url || (Array.isArray(c.images) && c.images[0]?.url) || '';
+  const n = Math.max(1, Math.round((pd(eEx) - pd(s)) / 864e5));
+  $('jSum').innerHTML = `${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tx"><b>${esc(c.brand + ' ' + c.name)} · ${esc(c.plate)}</b><small>${esc(fmtD(s))}${$('j_stime').value ? ' ' + esc($('j_stime').value) : ''} → ${esc(fmtD(e))}${$('j_etime').value ? ' ' + esc($('j_etime').value) : ''} · ${n} hari</small></div>`
+    + (clash ? `<span class="hp r">Bertindih: ${esc(clash.label || '')}</span>` : '<span class="hp g">Kosong ✓</span>');
+  $('jSum').classList.remove('hide');
+}
+function jCustNote(){
+  const ph = normPh($('j_phone').value), el = $('jCustN');
+  if (ph.length < 9) { el.classList.add('hide'); return; }
+  const n = blocks.filter(b => b !== jdEdit && normPh(b.phone) === ph).length + sales.filter(s => normPh(s.phone) === ph && !blocks.some(b => b.sale_id === s.id)).length;
+  el.className = 'jcustn' + (n ? '' : ' new'); el.textContent = n ? `✓ Pelanggan lama · ${n} kali sewa` : 'Pelanggan baru';
+}
+const normPh = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('60')) d = d.slice(1); if (!d.startsWith('0') && d) d = '0' + d; return d; };
+$('j_phone').addEventListener('input', jCustNote);
+$('jNext').onclick = () => { const er = jStepOk(jStep); if (er) { $('jErr').textContent = er; return; } jStep = Math.min(3, jStep + 1); jStepShow(); };
+$('jPrev').onclick = () => { jStep = Math.max(1, jStep - 1); jStepShow(); };
+$('jSteps').addEventListener('click', e => { const b = e.target.closest('[data-jst]'); if (!b) return; const n = +b.dataset.jst;
+  if (n > jStep && !jdEdit) { for (let k = jStep; k < n; k++) { const er = jStepOk(k); if (er) { $('jErr').textContent = er; return; } } }
+  jStep = n; jStepShow(); });
+['j_car','j_start','j_end','j_stime','j_etime'].forEach(i => $(i).addEventListener('change', jSumRender));
 
 /* ---------- Jadual → invois automatik (pelanggan / ejen, deposit sudah bayar) ---------- */
 let jBill = 'cust', jPaidM = 'none', jInvHaveDoc = null;

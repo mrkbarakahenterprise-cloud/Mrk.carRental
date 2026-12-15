@@ -1,6 +1,6 @@
 // Laman pelanggan Klang Valley Car Rental
 {
-let cars = [], cfg = {}, cat = '', loaded = false, busy = [], bkPromo = null;
+let cars = [], cfg = {}, cat = '', loaded = false, busy = [], bkPromo = null, qPrice = '';
 const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
 
 configNotice();
@@ -117,7 +117,8 @@ function render(){
     hint.classList.toggle('hide', !sp.bad);
   } else hint.classList.add('hide');
 
-  let r = cars.filter(c => (!loc || c.location === loc) && (!cat || c.category === cat)
+  const [pLo, pHi] = (qPrice || '0-1e9').split('-').map(Number);
+  let r = cars.filter(c => (!qPrice || (priceOn(c, st) >= pLo && priceOn(c, st) < pHi)) && (!loc || c.location === loc) && (!cat || c.category === cat)
     && (!seats || +c.seats >= seats) && (!only || availOn(c, st, en)) && (!feat || featList(c).includes(feat)));
   r.sort((a,b) => sort === 'name' ? byName(a,b) : sort === '-price' ? priceOn(b, st) - priceOn(a, st) : priceOn(a, st) - priceOn(b, st));
 
@@ -136,18 +137,18 @@ function render(){
     const wa = waIntl(c.booking_wa) || coWa;
     const pic = carPics(c);
     return `<article class="car">
-      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span>${q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
+      <div class="ph">${pic}${badge}<span class="cat">${esc(c.category)}</span><span class="ph-price">${esc(rm(q.rate))}<small>/hari</small></span>${q.promo ? `<span class="promo-tag">PROMO -${esc(pctTxt(c.promo_percent))}%</span>` : ''}</div>
       <div class="bd">
         <div><h3>${esc(c.brand)} ${esc(c.name)}</h3>${revData?.cars?.[c.id] ? `<div class="c-rate" title="${esc(revData.cars[c.id].n)} ulasan">★ ${esc(revData.cars[c.id].avg)} <span>(${esc(revData.cars[c.id].n)})</span></div>` : ''}<div class="sub">${[c.year, c.location].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="specs"><span>${icon('i-seat')}${esc(c.seats)} tempat</span><span>${icon('i-gear')}${esc(c.transmission)}</span><span>${icon('i-fuel')}${esc(c.fuel)}</span></div>
-        ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 4).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 4 ? `<li class="more" title="${esc(featList(c).slice(4).join(', '))}">+${featList(c).length - 4} lagi</li>` : ''}</ul>` : ''}
+        ${featList(c).length ? `<ul class="feats">${featList(c).slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('')}${featList(c).length > 3 ? `<li class="more" title="${esc(featList(c).slice(3).join(', '))}">+${featList(c).length - 3} lagi</li>` : ''}</ul>` : ''}
         ${addonList(c).length ? `<div class="addon-line">+ Add-on: ${addonList(c).map(a => esc(a.name)).join(', ')}</div>` : ''}
         ${c.notes ? `<div class="note">${esc(c.notes)}</div>` : ''}
         ${(ps => ps.length ? `<div class="plans"><span class="pl"><small>Harian</small><b>${esc(rm(c.price))}</b><span class="per">sehari</span></span>${ps.map(p => `<span class="pl"><small>${p.k}</small><b>${esc(rm(p.price))}</b><span class="per">${p.per}</span>${p.pct > 0 ? `<em>jimat ${p.pct}%</em>` : ''}</span>`).join('')}</div>` : '')(planSummary(c, cfg.long_tiers))}
         ${q.promo ? `<div class="promo-line">${icon('i-tag')}${esc(c.promo_label || 'Promosi')} -${esc(pctTxt(c.promo_percent))}%${c.promo_end ? ' · sehingga ' + esc(fmtD(c.promo_end)) : ''}</div>` : ''}
         <div class="ft">
           <div class="price"><small>${q.promo ? `<s>${esc(rm(c.price))}</s> Harga promosi` : 'Dari'}</small><b>${esc(rm(q.rate))}<em> /hari</em></b>${days ? `<div class="tot">${days} hari${xh ? ` + ${xh} jam` : ''}: ${esc(rm(r2(q.total + xh * hourRate(c, cfg))))}${q.plan !== 'harian' ? ` <span class="save">pakej ${q.plan}</span>` : q.lp ? ` <span class="save">jimat ${q.lp}%</span>` : ''}</div>` : c.deposit ? `<small>Deposit ${esc(rm(c.deposit))}</small>` : ''}</div>
-          <div class="ft-acts"><button type="button" class="btn-share" data-share="${esc(c.id)}" aria-label="Kongsi ${esc(c.brand + ' ' + c.name)}" title="Kongsi">${icon('i-share')}</button>${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<button type="button" class="btn btn-pri btn-later" data-book="${esc(c.id)}">Tempah tarikh lain</button>`) : ''}</div>
+          <div class="ft-acts"><button type="button" class="btn-share" data-share="${esc(c.id)}" aria-label="Kongsi ${esc(c.brand + ' ' + c.name)}" title="Kongsi">${icon('i-share')}</button>${wa ? (ok ? `<button type="button" class="btn btn-pri" data-book="${esc(c.id)}">Tempah</button>` : `<button type="button" class="btn btn-pri btn-later" data-book="${esc(c.id)}">Tempah tarikh lain</button>`) + `<a class="btn btn-ask" target="_blank" rel="noopener" data-ask="${esc(c.id)}" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(`Salam, saya nak tanya tentang ${c.brand} ${c.name}${st ? ` untuk ${fmtD(st)}${en ? ' – ' + fmtD(en) : ''}` : ''}. Masih ada?`)}">💬 Tanya</a>` : ''}</div>
         </div>
       </div></article>`;
   }).join('') : `<div class="empty">Tiada kereta sepadan. Cuba tukar tarikh, cawangan atau kategori.</div>`;
@@ -170,6 +171,13 @@ $('list').addEventListener('click', e => {
   const m = e.target.closest('.feats .more'); if (!m) return;
   const ul = m.parentElement; m.remove(); m.title.split(', ').forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.append(li); });
 });
+$('qChips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.qs) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); $('bSeats').value = on ? b.dataset.qs : '0'; }
+  if (b.dataset.qp) { qPrice = qPrice === b.dataset.qp ? '' : b.dataset.qp; $('qChips').querySelectorAll('[data-qp]').forEach(x => x.setAttribute('aria-pressed', x.dataset.qp === qPrice)); }
+  render();
+});
+$('bSeats').addEventListener('input', () => { const q = $('qChips').querySelector('[data-qs]'); if (q) q.setAttribute('aria-pressed', +$('bSeats').value >= 7); });
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   cat = b.dataset.c; document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
