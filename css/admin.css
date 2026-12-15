@@ -815,3 +815,14 @@ a.linkbtn.gps-btn{display:inline-flex;align-items:center;gap:4px;background:rgba
 .bk-promo-n{display:inline-block;font-size:12px;font-weight:800;background:#fff7d6;color:#7a5b00;border:1px dashed #e0b000;border-radius:8px;padding:2px 8px;margin-top:4px}
 #pmForm label.chk{display:flex;gap:8px;align-items:center;margin:4px 0}
 #pmForm label.chk input{flex:none;width:20px;height:20px}
+
+/* Notifikasi */
+.nt-list{display:grid;gap:10px}
+.nt-item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-left:5px solid var(--nt,#d7263d);border-radius:14px;padding:14px;color:var(--ink);font:inherit;cursor:pointer;text-decoration:none}
+.nt-item:active{transform:scale(.99)}
+.nt-ico{font-size:26px;flex:none;width:40px;text-align:center}
+.nt-tx{flex:1;min-width:0}.nt-tx b{display:block;font-size:16px}.nt-tx small{display:block;color:var(--mute);font-size:13px;margin-top:2px;line-height:1.35}
+.nt-n{flex:none;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:#ffcc00;color:#111;font-weight:900;display:grid;place-items:center;font-size:16px}
+.nt-go{flex:none;color:var(--mute);font-size:20px}
+.nt-ok{text-align:center;padding:40px 16px;color:var(--mute)}.nt-ok b{display:block;font-size:40px;margin-bottom:8px}
+.nt-link .nbadge{background:#ff3b30;color:#fff}

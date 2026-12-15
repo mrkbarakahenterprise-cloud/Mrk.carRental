@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612151635">
+<link rel="stylesheet" href="css/admin.css?v=202612151725">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -38,6 +38,7 @@
   <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM14 2v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-tool" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></symbol>
@@ -104,6 +105,7 @@
   <a class="ext m-more" href="index.html" target="_blank"><svg class="ico"><use href="#i-ext"/></svg>Laman pelanggan</a>
   <button type="button" id="appInstall" class="m-more hide"><svg class="ico"><use href="#i-ext"/></svg>Pasang app</button>
   <button type="button" id="logout" class="m-more"><svg class="ico"><use href="#i-out"/></svg>Log keluar</button>
+  <a href="#notis" class="nt-link"><svg class="ico"><use href="#i-bell"/></svg>Notis<span class="nbadge hide" id="ntBadge"></span></a>
   <button type="button" class="m-only" id="moreBtn" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg>Lagi<span class="nbadge hide" id="moreBadge"></span></button>
 </nav>
 <div class="more-sheet hide" id="moreSheet" role="menu"></div>
@@ -282,6 +284,10 @@
       <button class="btn pri" type="button" id="spNew">+ Job baru</button></div>
     <div class="chips" id="spTabs"></div>
     <div id="spList" class="sp-list"></div>
+  </div>
+  <div id="pNotis" class="hide">
+    <div class="bar"><div><h2>🔔 Notifikasi</h2><div class="sub">Semua perkara yang perlu tindakan. Tekan untuk terus ke tempatnya.</div></div></div>
+    <div id="ntList" class="nt-list"></div>
   </div>
   <div id="pPromo" class="hide">
     <div class="bar"><div><h2>🏷️ Kod diskaun</h2><div class="sub">Kod untuk pelanggan masukkan semasa tempah di laman web. Diskaun dikira pada harga sewa biasa (bukan deposit / caj hantar) dan disemak semula oleh sistem. <b>Tidak digabung</b> dengan harga promo katalog, diskaun sewa panjang atau pakej — pelanggan dapat yang paling jimat antara kod atau promosi sedia ada.</div></div>
@@ -1093,14 +1099,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612151635"></script>
-<script src="js/common.js?v=202612151635"></script>
+<script src="js/config.js?v=202612151725"></script>
+<script src="js/common.js?v=202612151725"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612151635"></script>
-<script src="js/idscan.js?v=202612151635"></script>
-<script src="js/waparse.js?v=202612151635"></script>
-<script src="js/admin.js?v=202612151635"></script>
-<script src="js/blur.js?v=202612151635"></script>
-<script src="js/staf-app.js?v=202612151635"></script>
+<script src="js/agreement-pdf.js?v=202612151725"></script>
+<script src="js/idscan.js?v=202612151725"></script>
+<script src="js/waparse.js?v=202612151725"></script>
+<script src="js/admin.js?v=202612151725"></script>
+<script src="js/blur.js?v=202612151725"></script>
+<script src="js/staf-app.js?v=202612151725"></script>
 </body>
 </html>

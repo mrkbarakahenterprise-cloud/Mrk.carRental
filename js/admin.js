@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -2201,7 +2201,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis();
 }
 
 /* ---------- Senarai hitam ---------- */
@@ -3070,6 +3070,48 @@ function docPre(kind, srcKind, x){
 }
 const docTotals = p => { const sub = r2(p.items.reduce((a, i) => a + (+i.q || 0) * (+i.p || 0), 0)); return { subtotal: sub, total: r2(sub - (+p.discount || 0) + (+p.deposit || 0)) }; };
 $('jDoc').onclick = () => { const b = jdEdit; if (!b) return; $('jov').classList.add('hide'); docFor(+b.paid_amount > 0 && +b.paid_amount >= (+b.total || 0) ? 'resit' : 'invois', 'jadual', b); };
+
+/* ---------- Notifikasi: satu tempat untuk semua perkara yang perlu tindakan ---------- */
+const NT = {
+  bkBadge:  ['📥', 'Tempahan baru', 'Tempahan dari laman web / ejen belum disahkan', '#d7263d', () => { bkFilter = 'baru'; renderBookings(); }],
+  agBadge:  ['📝', 'Perjanjian', 'Perjanjian belum lengkap / belum ditandatangan pelanggan', '#7c3aed'],
+  runBadge: ['🚚', 'Tugasan runner', 'Hantar / ambil kereta hari ini yang belum selesai', '#1f6feb'],
+  jlBadge:  ['💰', 'Jualan belum direkod', 'Sewaan sudah tamat tetapi jualan belum direkod', '#16a34a', () => renderOverdue(true)],
+  dcBadge:  ['🧾', 'Invois lewat bayar', 'Invois melepasi tarikh akhir dan masih ada baki', '#ea580c'],
+  inBadge:  ['⚠️', 'Saman & kerosakan', 'Rekod saman / kerosakan baru belum diuruskan', '#dc2626'],
+  rvBadge:  ['⭐', 'Ulasan pelanggan', 'Ulasan baru menunggu semakan sebelum diterbitkan', '#ca8a04'],
+  spBadge:  ['🔎', 'Tawaran pembekal', 'Tawaran baru untuk job "Cari unit pembekal"', '#0891b2'],
+  egBadge:  ['🤝', 'Ejen', 'Ejen baru menunggu kelulusan', '#9333ea'],
+  appBadge: ['🏢', 'Rakan armada', 'Permohonan / akaun rakan armada menunggu kelulusan', '#0d9488'],
+  reqBadge: ['👥', 'Staf', 'Permintaan akses staf menunggu kelulusan', '#475569'],
+  pfBadge:  ['📉', 'Prestasi kereta', 'Kereta kurang disewa bulan ini', '#64748b'],
+};
+function ntItems(){
+  const L = [];
+  Object.entries(NT).forEach(([id, [ic, t, d, col, fn]]) => {
+    const el = $(id); if (!el || el.classList.contains('hide')) return;
+    const n = +el.textContent || 0, a = el.closest('a'); if (!n || !a || (a.classList.contains('ownerOnly') && a.classList.contains('hide'))) return;
+    L.push({ id, ic, t, d, col, fn, n, href: a.getAttribute('href') });
+  });
+  const g = typeof gpsExpN === 'function' ? gpsExpN() : 0;
+  if (g) L.push({ id: 'gps', ic: '📍', t: 'Pautan GPS', d: 'Pautan GPS kereta tamat / hampir tamat — kemas kini', col: '#0f766e', n: g, href: '#gps' });
+  return L;
+}
+function ntUpdate(){
+  const n = ntItems().filter(x => x.id !== 'pfBadge').reduce((a, x) => a + x.n, 0);
+  $('ntBadge').textContent = n > 99 ? '99+' : n; $('ntBadge').classList.toggle('hide', !n);
+  if (location.hash === '#notis') renderNotis();
+}
+function renderNotis(){
+  const L = ntItems();
+  $('ntList').innerHTML = L.length ? L.map(x => `<a class="nt-item" href="${esc(x.href)}" data-nt="${esc(x.id)}" style="--nt:${x.col}"><span class="nt-ico">${x.ic}</span><span class="nt-tx"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span><span class="nt-n">${x.n}</span><span class="nt-go">›</span></a>`).join('')
+    : '<div class="panel nt-ok"><b>✅</b>Semua beres — tiada perkara yang perlu tindakan sekarang.</div>';
+}
+$('ntList').addEventListener('click', e => { const a = e.target.closest('[data-nt]'); if (!a) return; const fn = NT[a.dataset.nt]?.[4]; if (fn) setTimeout(() => { try { fn(); } catch (_) {} }, 60); });
+{ let t = 0; const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(ntUpdate, 120); });
+  document.querySelectorAll('.side .nbadge').forEach(b => { if (b.id !== 'ntBadge' && b.id !== 'moreBadge') mo.observe(b, { attributes: true, childList: true, characterData: true, subtree: true }); }); }
+// badge pada tab Tempahan: terus tunjuk tempahan baru
+document.querySelector('.side a[href="#tempahan"]')?.addEventListener('click', () => { if (bookings.some(b => b.status === 'baru')) { bkFilter = 'baru'; setTimeout(renderBookings, 30); } });
 
 /* ---------- Kod diskaun ---------- */
 let promos = [], pmEdit = null, pmKind = 'pct', pmCarsMode = 'all';
