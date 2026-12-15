@@ -1769,6 +1769,8 @@ function overdueJobs(){
 function renderOverdue(force){
   const L = overdueJobs();
   $('jlBadge').textContent = L.length; $('jlBadge').classList.toggle('hide', !L.length);
+  $('jlOver').classList.toggle('hide', !L.length);
+  $('jlOver').innerHTML = L.length ? `<span>⚠️ <b>${L.length} sewaan sudah tamat tetapi jualan belum direkod</b><span class="small">${L.slice(0, 3).map(j => { const c = cars.find(x => x.id === j.car); return esc(`${c ? c.plate : '—'} · ${j.who || '—'} · tamat ${fmtD(j.e)}`); }).join('<br>')}${L.length > 3 ? '<br>…' : ''}</span></span><button type="button" id="jlOverGo">Rekod sekarang</button>` : '';
   if (!L.length) { $('pov').classList.add('hide'); return; }
   $('pSub').textContent = `${L.length} job sudah selesai tetapi belum ada rekod jualan. Sila rekod supaya hasil jualan tepat, atau tanda "Bukan jualan" jika bukan sewaan syarikat.`;
   $('pList').innerHTML = L.map(j => { const c = cars.find(x => x.id === j.car);
@@ -1777,6 +1779,7 @@ function renderOverdue(force){
   let snooze = 0; try { snooze = +sessionStorage.getItem('rakas-snooze') || 0; } catch (err) {}
   if (force || Date.now() > snooze) $('pov').classList.remove('hide');
 }
+$('jlOver').addEventListener('click', e => { if (e.target.id === 'jlOverGo') renderOverdue(true); });
 $('pLater').onclick = () => { try { sessionStorage.setItem('rakas-snooze', Date.now() + 30 * 6e4); } catch (err) {} $('pov').classList.add('hide'); toast('Peringatan akan keluar semula dalam 30 minit'); };
 $('pList').addEventListener('click', e => {
   const r = e.target.closest('[data-pk]'), n = e.target.closest('[data-pno]');
@@ -3076,7 +3079,7 @@ const NT = {
   bkBadge:  ['📥', 'Tempahan baru', 'Tempahan dari laman web / ejen belum disahkan', '#d7263d', () => { bkFilter = 'baru'; renderBookings(); }],
   agBadge:  ['📝', 'Perjanjian', 'Perjanjian belum lengkap / belum ditandatangan pelanggan', '#7c3aed'],
   runBadge: ['🚚', 'Tugasan runner', 'Hantar / ambil kereta hari ini yang belum selesai', '#1f6feb'],
-  jlBadge:  ['💰', 'Jualan belum direkod', 'Sewaan sudah tamat tetapi jualan belum direkod', '#16a34a', () => renderOverdue(true)],
+  jlBadge:  ['💰', 'Jualan belum direkod', 'Sewaan sudah tamat tetapi jualan belum direkod — tekan untuk rekod atau tanda "Bukan jualan"', '#16a34a', () => renderOverdue(true)],
   dcBadge:  ['🧾', 'Invois lewat bayar', 'Invois melepasi tarikh akhir dan masih ada baki', '#ea580c'],
   inBadge:  ['⚠️', 'Saman & kerosakan', 'Rekod saman / kerosakan baru belum diuruskan', '#dc2626'],
   rvBadge:  ['⭐', 'Ulasan pelanggan', 'Ulasan baru menunggu semakan sebelum diterbitkan', '#ca8a04'],
