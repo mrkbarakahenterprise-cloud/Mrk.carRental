@@ -208,11 +208,15 @@ async function setDest(p, label){
 function bkRender(){
   const c = bkCar; if (!c) return;
   const { days, xh = 0, st, en, bad } = bkDays(), d = days || 1;
-  const q = quote(c, d, st, cfg.long_tiers), hr = hourRate(c, cfg), xf = r2(xh * hr);
+  const q0 = quote(c, d, st, cfg.long_tiers), hr = hourRate(c, cfg), xf = r2(xh * hr);
+  // kod diskaun tidak digabung dengan promosi automatik — kira atas harga biasa, pilih yang lebih jimat
+  const full = r2((+c.price || q0.rate) * d), cd = promoDisc(full, d), useCode = cd > 0 && r2(full - cd) < q0.total;
+  const q = useCode ? { rate: +c.price || q0.rate, sub: full, lp: 0, ld: 0, total: full, promo: false, plan: 'harian', full, save: 0 } : q0;
+  promoNote(bkPromo && !useCode ? (cd > 0 ? `ℹ️ Harga promosi sedia ada lebih jimat (${rm(q0.full - q0.total)}) — kod ${bkPromo.code} tidak digabungkan.` : '') : '');
   const picked = [...document.querySelectorAll('#bkAddons input:checked')].map(x => addonList(c)[+x.value]).filter(Boolean);
   const adds = picked.map(a => ({ a, cost: addonCost(a, d) }));
   const dl = deliveryFee();
-  const pBase = r2(q.sub - (q.ld || 0)), pd = promoDisc(pBase, days || 1);
+  const pd = useCode ? cd : 0;
   const total = r2(q.total + xf + adds.reduce((s, x) => s + x.cost, 0) + (dl ? dl.fee : 0) - pd);
   const line = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
   const clash = (st || en) && busyFor(c, st, en), up = upcoming(c);
@@ -335,6 +339,7 @@ $('bkPayOpts').addEventListener('click', async e => {
 const bkSent = new Map();
 /* ---------- Kod diskaun ---------- */
 
+function promoNote(t){ let n = $('kPromoNote'); if (!n) { n = document.createElement('p'); n.id = 'kPromoNote'; n.className = 'small pnote'; $('bkPromo').appendChild(n); } n.textContent = t; n.classList.toggle('hide', !t); }
 function promoDisc(base, days){
   const p = bkPromo; if (!p) return 0;
   if ((p.min_days && days < p.min_days) || (p.min_total && base < +p.min_total)) return 0;
@@ -346,9 +351,9 @@ async function promoApply(quiet){
   const code = $('kPromo').value.trim().toUpperCase(), msg = $('kPromoMsg');
   if (!code) { bkPromo = null; msg.innerHTML = ''; LS.set('kv-promo', ''); bkRender(); return; }
   if (!sb || !bkCar) return;
-  const { days, st } = bkDays(), d = days || 1, q = quote(bkCar, d, st, cfg.long_tiers);
+  const { days } = bkDays(), d = days || 1, full = r2((+bkCar.price || 0) * d);
   $('kPromoGo').disabled = true; msg.textContent = 'Menyemak kod…';
-  const { data, error } = await sb.rpc('promo_calc', { p_code: code, p_car: bkCar.id, p_base: r2(q.sub - (q.ld || 0)), p_days: d, p_phone: $('kPhone').value.trim() || null });
+  const { data, error } = await sb.rpc('promo_calc', { p_code: code, p_car: bkCar.id, p_base: full, p_days: d, p_phone: $('kPhone').value.trim() || null });
   $('kPromoGo').disabled = false;
   if (error || !data) { bkPromo = null; msg.innerHTML = '<span class="bad">Tidak dapat semak kod sekarang. Cuba lagi.</span>'; return bkRender(); }
   if (!data.ok) { bkPromo = null; msg.innerHTML = `<span class="bad">❌ ${esc(data.msg)}</span>`; if (!quiet) $('kPromo').focus(); return bkRender(); }

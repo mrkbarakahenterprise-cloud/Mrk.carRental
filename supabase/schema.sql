@@ -1372,3 +1372,5 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 -- promo_calc(code, car, base, days, phone) → jsonb {ok, discount,...} (anon boleh panggil; tiada senarai kod didedahkan).
 -- bookings.promo_code / promo_discount; trigger bookings_promo (before insert) semak semula kod di server,
 -- betulkan est_total ikut diskaun sebenar dan tambah promo_codes.used. Lihat migrasi 'promo_codes'.
+-- promo_no_stacking: kod diskaun dikira atas harga biasa (cars.price × hari), tidak digabung dengan harga promo / diskaun sewa panjang / pakej.
+-- Laman pelanggan pilih yang lebih jimat (kod atau promosi sedia ada); trigger betulkan rent_total/long_discount/est_total.

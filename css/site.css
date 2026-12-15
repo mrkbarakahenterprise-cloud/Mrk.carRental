@@ -457,3 +457,5 @@ html.lbx-on,html.lbx-on body{overflow:hidden}
 .bk-promo .ok{color:#16a34a;font-weight:700}.bk-promo .bad{color:#d7263d;font-weight:600}
 .bk-promo .linkbtn{font-size:13px}
 .row.promo b{color:#16a34a}
+.bk-promo .pnote{color:#92400e;background:#fef3c7;border-radius:10px;padding:6px 10px}
+.bk-promo .pnote.hide{display:none}
