@@ -879,7 +879,7 @@ button.brow:hover,button.brow[aria-expanded=true]{background:var(--soft)}
 .jcustn{font-size:12px;font-weight:700;margin-top:4px;color:#16a34a}.jcustn.new{color:var(--mute);font-weight:600}
 
 /* ---------- Menu Lagi grid ---------- */
-.more-sheet.more-grid{left:8px;right:8px;min-width:0;max-height:calc(100vh - 110px);overflow:auto;padding:12px 12px 14px;display:block;background:var(--bg,#f3f4f7);border:1px solid var(--line);color:var(--ink)}
+.more-sheet.more-grid{left:8px;right:8px;min-width:0;top:calc(8px + env(safe-area-inset-top));max-height:none;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 12px 14px;display:block;background:var(--bg,#f3f4f7);border:1px solid var(--line);color:var(--ink)}
 .mg-head{padding:2px 4px 8px}.mg-head b{display:block;font-size:22px;font-weight:900}.mg-head span{font-size:13px;color:var(--mute)}
 .mg-grp{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;padding:10px 4px 6px}
 .mg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
