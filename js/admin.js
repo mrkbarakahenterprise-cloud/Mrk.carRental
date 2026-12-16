@@ -3783,7 +3783,7 @@ function avText(){
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-avopen]')) { $('avov').classList.remove('hide'); if (!$('av_s').value) { $('av_s').value = today(); $('av_e').value = addDays(today(), 1); } avRun(); } });
 $('avRead').onclick = avParse;
-document.querySelector('.av-mode').addEventListener('click', e => { const b = e.target.closest('[data-avm]'); if (!b) return; avMode = b.dataset.avm; document.querySelectorAll('[data-avm]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); avRun(); });
+document.querySelector('[data-avm]').parentElement.addEventListener('click', e => { const b = e.target.closest('[data-avm]'); if (!b) return; avMode = b.dataset.avm; document.querySelectorAll('[data-avm]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); avRun(); });
 $('avPaste').onclick = async () => { try { $('avText').value = await navigator.clipboard.readText(); avParse(); } catch (err) { toast('Tekan lama pada kotak dan pilih Tampal'); } };
 $('avText').addEventListener('paste', () => setTimeout(avParse, 50));
 ['av_car','av_s','av_st','av_e','av_et'].forEach(i => $(i).addEventListener('input', avRun));
