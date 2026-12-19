@@ -3050,6 +3050,11 @@ function openDoc(d, pre = {}){
   $('dcov').classList.remove('hide');
 }
 ['Q','I','R'].forEach((s, i) => $('dcNew' + s).onclick = () => openDoc(null, { kind: ['sebutharga','invois','resit'][i] }));
+// resit bagi invois: tunjuk amaun yang dibayar sahaja (bukan semua item invois)
+function rcptItems(o, par){
+  const d = /deposit/i.test(o.notes || '') ? `Security Deposit (Refundable 7–14 Working days)\nInvois ${par.number}` : `Bayaran bagi invois ${par.number}`;
+  Object.assign(o, { items: [{ d, q: 1, p: o.paid }], discount: 0, deposit: 0, subtotal: o.paid, total: o.paid });
+}
 $('dcSave').onclick = async () => {
   if (!$('dcForm').reportValidity()) return;
   const c = dcCalc(), k = $('dc_kind').value;
@@ -3060,13 +3065,14 @@ $('dcSave').onclick = async () => {
   const no = $('dc_no').value.trim().toUpperCase(); if (no) o.number = no; else if (dcEdit) { $('dcErr').textContent = 'No. dokumen tidak boleh kosong.'; return; }
   if (k === 'resit') Object.assign(o, { paid: r2(+$('dc_paid').value || 0), pay_method: $('dc_pm').value, pay_ref: v('dc_pref'), status: 'dibayar' });
   if (k === 'resit' && !(o.paid > 0)) { $('dcErr').textContent = 'Isi jumlah diterima.'; return; }
+  const parId = k === 'resit' ? (dcEdit ? dcEdit.parent_id : dcCtx.parent_id) : null, par = parId && docs.find(x => x.id === parId);
+  if (par) rcptItems(o, par);
   $('dcSave').disabled = true;
   const r = dcEdit ? await sb.from('documents').update(o).eq('id', dcEdit.id).select().single() : await sb.from('documents').insert({ kind: k, ...dcCtx, owner_id: $('dc_issuer').value || null, ...o }).select().single();
   $('dcSave').disabled = false;
   if (r.error) { $('dcErr').textContent = /documents_number_uq|duplicate/i.test(r.error.message) ? 'No. dokumen ini sudah digunakan — guna nombor lain atau kosongkan untuk auto.' : 'Gagal: ' + r.error.message; return; }
   // resit daripada invois → kemas kini baki invois
-  const par = k === 'resit' && !dcEdit && dcCtx.parent_id && docs.find(x => x.id === dcCtx.parent_id);
-  if (par) { const paid = r2((+par.paid || 0) + o.paid); await sb.from('documents').update({ paid, status: paid >= +par.total ? 'dibayar' : 'aktif' }).eq('id', par.id); }
+  if (par) { const paid = r2(Math.max(0, (+par.paid || 0) - (dcEdit ? +dcEdit.paid || 0 : 0) + o.paid)); await sb.from('documents').update({ paid, status: paid >= +par.total ? 'dibayar' : 'aktif' }).eq('id', par.id); }
   $('dcov').classList.add('hide'); toast(`${DC_T[k]} ${r.data?.number || ''} disimpan`); await loadDocs();
   if (!dcEdit && r.data) dcShare(r.data);
 };

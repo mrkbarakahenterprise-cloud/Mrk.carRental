@@ -1467,3 +1467,10 @@ begin
     'busy', coalesce((select json_agg(json_build_object('car_id', k.car_id, 'start_date', k.start_date, 'end_date', k.end_date) order by k.start_date)
         from car_busy() k join cars c on c.id = k.car_id where c.owner_id = w.id and k.end_date > my_today()), '[]'::json));
 end $function$;
+
+-- =====================================================================
+-- Resit bagi invois: amaun dibayar sahaja (19/12/2026)
+-- Resit dengan parent_id invois disimpan sebagai satu baris "Bayaran bagi invois X" (atau deposit), total = paid.
+-- doc_view tambah 'parent_total' & 'parent_paid_upto' (jumlah resit invois sama setakat resit ini) untuk paparan baki.
+-- Definisi penuh doc_view terkini: lihat migrasi Supabase "receipt_paid_amount_only".
+-- =====================================================================

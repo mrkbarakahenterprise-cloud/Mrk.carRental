@@ -52,7 +52,11 @@ function render(d){
     ${disc ? `<tr><th>Diskaun</th><td>− ${esc(money(disc))}</td></tr>` : ''}
     ${dep ? `<tr><th>Deposit keselamatan <small>(dipulangkan)</small></th><td>${esc(money(dep))}</td></tr>` : ''}
     <tr class="dc-grand"><th>Jumlah keseluruhan</th><td>${esc(money(grand))}</td></tr>
-    ${isR ? `<tr class="dc-paid"><th>Jumlah diterima</th><td>${esc(money(paid))}</td></tr>${bal > 0 ? `<tr><th>Baki</th><td>${esc(money(bal))}</td></tr>` : ''}`
+    ${isR && d.parent_total != null ? `<tr class="dc-paid"><th>Jumlah diterima</th><td>${esc(money(paid))}</td></tr>
+      <tr><th>Jumlah invois ${esc(d.parent || '')}</th><td>${esc(money(d.parent_total))}</td></tr>
+      ${(+d.parent_paid_upto || 0) - paid > 0.004 ? `<tr><th>Dibayar sebelum ini</th><td>${esc(money((+d.parent_paid_upto || 0) - paid))}</td></tr>` : ''}
+      <tr><th>Baki invois selepas bayaran ini</th><td>${esc(money(Math.max(0, Math.round(((+d.parent_total || 0) - (+d.parent_paid_upto || 0)) * 100) / 100)))}</td></tr>`
+    : isR ? `<tr class="dc-paid"><th>Jumlah diterima</th><td>${esc(money(paid))}</td></tr>${bal > 0 ? `<tr><th>Baki</th><td>${esc(money(bal))}</td></tr>` : ''}`
       : isI ? `${paid ? `<tr><th>Sudah dibayar</th><td>− ${esc(money(paid))}</td></tr>` : ''}<tr class="dc-grand"><th>Baki perlu dibayar</th><td>${esc(money(bal))}</td></tr>` : ''}
   </table></div>
   ${isR ? `<p class="dc-pm">Kaedah bayaran: <b>${esc(PAY_M[d.pay_method] || d.pay_method || '—')}</b>${d.pay_ref ? ` · Rujukan: ${esc(d.pay_ref)}` : ''}</p>` : ''}

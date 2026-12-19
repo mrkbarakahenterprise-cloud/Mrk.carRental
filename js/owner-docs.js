@@ -124,6 +124,11 @@ function odOpen(d, pre = {}){
 document.querySelectorAll('[data-odnew]').forEach(b => b.onclick = () => odOpen(null, { kind: b.dataset.odnew }));
 $('odClose').onclick = () => $('odov').classList.add('hide');
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('odov').classList.add('hide'); });
+// resit bagi invois: tunjuk amaun yang dibayar sahaja (bukan semua item invois)
+function rcptItems(o, par){
+  const d = /deposit/i.test(o.notes || '') ? `Security Deposit (Refundable 7–14 Working days)\nInvois ${par.number}` : `Bayaran bagi invois ${par.number}`;
+  Object.assign(o, { items: [{ d, q: 1, p: o.paid }], discount: 0, deposit: 0, subtotal: o.paid, total: o.paid });
+}
 $('odSave').onclick = async () => {
   if (!$('odForm').reportValidity()) return;
   const c = odCalc(), k = $('od_kind').value;
@@ -133,13 +138,14 @@ $('odSave').onclick = async () => {
   const o = { ...c, customer: $('od_cust').value.trim(), phone: v('od_phone'), company: v('od_co'), email: v('od_email'), address: v('od_addr'), notes: v('od_notes'), issue_date: $('od_issue').value, due_date: k === 'resit' ? null : v('od_due') };
   if (k === 'resit') Object.assign(o, { paid: r2(+$('od_paid').value || 0), pay_method: $('od_pm').value, pay_ref: v('od_pref'), status: 'dibayar' });
   if (k === 'resit' && !(o.paid > 0)) { $('odErr').textContent = 'Isi jumlah diterima.'; return; }
+  const parId = k === 'resit' ? (odEdit ? odEdit.parent_id : odCtx.parent_id) : null, par = parId && odDocs.find(x => x.id === parId);
+  if (par) rcptItems(o, par);
   $('odSave').disabled = true;
   const r = odEdit ? await sbO.from('documents').update(o).eq('id', odEdit.id).select().single()
     : await sbO.from('documents').insert({ kind: k, owner_id: D.owner.id, source_kind: 'manual', ...odCtx, ...o }).select().single();
   $('odSave').disabled = false;
   if (r.error) { $('odErr').textContent = 'Gagal: ' + r.error.message; return; }
-  const par = k === 'resit' && !odEdit && odCtx.parent_id && odDocs.find(x => x.id === odCtx.parent_id);
-  if (par) { const paid = r2((+par.paid || 0) + o.paid); await sbO.from('documents').update({ paid, status: paid >= +par.total ? 'dibayar' : 'aktif' }).eq('id', par.id); }
+  if (par) { const paid = r2(Math.max(0, (+par.paid || 0) - (odEdit ? +odEdit.paid || 0 : 0) + o.paid)); await sbO.from('documents').update({ paid, status: paid >= +par.total ? 'dibayar' : 'aktif' }).eq('id', par.id); }
   $('odov').classList.add('hide'); toast(`${OD_T[k]} ${r.data?.number || ''} disimpan`); await odLoad();
   const nd = r.data, wa = nd && !odEdit && waIntl(nd.phone);
   if (wa && confirm(`${nd.number} sedia. Hantar pautan kepada ${nd.customer} melalui WhatsApp sekarang?`)) window.open(`https://wa.me/${wa}?text=${encodeURIComponent(odWa(nd))}`, '_blank', 'noopener');
