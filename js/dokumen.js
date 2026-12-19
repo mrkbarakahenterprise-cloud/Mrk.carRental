@@ -62,7 +62,7 @@ function render(d){
       ${paidOnline ? '<div>✅ Bayaran online telah diterima.</div>' : ''}
       <div class="small">Sila nyatakan no. ${esc(d.number)} sebagai rujukan bayaran.</div></section>` : ''}
   ${d.notes ? `<section class="dc-notes"><b>Catatan</b><div>${nl(d.notes)}</div></section>` : ''}
-  ${co.terms && !isR ? `<section class="dc-terms"><b>Terma &amp; syarat</b><div>${nl(co.terms)}</div></section>` : ''}
+  ${co.terms ? `<section class="dc-terms"><b>Important notes</b><div>${nl(co.terms)}</div></section>` : ''}
   <footer class="dc-foot">
     <div class="dc-sign">${co.stamp ? `<img src="${esc(co.stamp)}" alt="Cop &amp; tandatangan">` : '<div class="dc-sline"></div>'}<div>${esc(co.signer || coName)}</div><small>${isR ? 'Diterima oleh' : 'Disediakan oleh'}</small></div>
     <p class="small">${isR ? 'Terima kasih atas bayaran anda.' : 'Terima kasih kerana memilih ' + esc(coName) + '.'} Dokumen ini dijana oleh komputer.</p>
