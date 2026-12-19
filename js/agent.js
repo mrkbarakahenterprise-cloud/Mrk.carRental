@@ -250,7 +250,7 @@ function renderWant(W, list){
 function replyText(){
   const s = span(), W = want ? waWant(want, cars) : null, ok = cars.filter(c => c.available && (!W || W.match(c)))
     .sort((a, b) => (W ? (W.exact.has(b.id) - W.exact.has(a.id)) : 0) || (+a.price - +b.price)).slice(0, 6);
-  return `Salam${askName ? ' ' + askName : ''} 👋 Terima kasih atas pertanyaan.\n📅 ${fmtRange(s)} (*${s.days} hari*${s.xh ? ' + ' + s.xh + ' jam' : ''})\n\n✅ *Kereta tersedia:*\n`
+  return `Salam Sejahtera${askName ? ' ' + askName : ''} 👋 Terima kasih atas pertanyaan.\n📅 ${fmtRange(s)} (*${s.days} hari*${s.xh ? ' + ' + s.xh + ' jam' : ''})\n\n✅ *Kereta tersedia:*\n`
     + ok.map(c => { const p = prices(c, s); return `🚗 *${c.brand} ${c.name}* — ${rm(p.q.total)}${p.q.lp || p.q.plan !== 'harian' ? ' (dah diskaun)' : ''}${c.deposit ? ` + deposit ${rm(c.deposit)}` : ''}`; }).join('\n')
     + `\n\nHarga untuk ${s.days} hari${s.xh ? ' termasuk lebih masa' : ''}. Deposit dipulangkan selepas sewa.${askPlace ? `\nCaj hantar ke ${askPlace} dimaklumkan berasingan.` : ''}\nNak saya hold yang mana? 🙂`;
 }

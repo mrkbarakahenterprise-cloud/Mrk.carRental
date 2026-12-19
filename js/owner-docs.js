@@ -70,9 +70,9 @@ $('odList').addEventListener('click', async e => {
 const odCopy = d => ({ customer: d.customer, phone: d.phone, email: d.email, company: d.company, address: d.address, items: d.items, discount: d.discount, deposit: d.deposit, car_id: d.car_id });
 function odWa(d){
   const co = odCo(), u = odUrl(d);
-  if (d.kind === 'sebutharga') return `Salam ${d.customer}, berikut sebut harga *${d.number}* daripada ${co}:\n💰 Jumlah: *${rm(d.total)}*${d.due_date ? `\n📅 Sah sehingga ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nBalas "SETUJU" untuk sahkan. Terima kasih!`;
-  if (d.kind === 'invois') return `Salam ${d.customer}, berikut invois *${d.number}* daripada ${co}:\n💰 Baki perlu dibayar: *${rm(odBal(d))}*${d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nMaklumat akaun bank ada di pautan di atas. Terima kasih!`;
-  return `Salam ${d.customer}, terima kasih! Bayaran *${rm(d.paid)}* telah diterima ✅\n\nResit rasmi *${d.number}* (${co}):\n${u}`;
+  if (d.kind === 'sebutharga') return `Salam Sejahtera ${d.customer}, berikut sebut harga *${d.number}* daripada ${co}:\n💰 Jumlah: *${rm(d.total)}*${d.due_date ? `\n📅 Sah sehingga ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nBalas "SETUJU" untuk sahkan. Terima kasih!`;
+  if (d.kind === 'invois') return `Salam Sejahtera ${d.customer}, berikut invois *${d.number}* daripada ${co}:\n💰 Baki perlu dibayar: *${rm(odBal(d))}*${d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nMaklumat akaun bank ada di pautan di atas. Terima kasih!`;
+  return `Salam Sejahtera ${d.customer}, terima kasih! Bayaran *${rm(d.paid)}* telah diterima ✅\n\nResit rasmi *${d.number}* (${co}):\n${u}`;
 }
 
 /* ---------- Editor ---------- */

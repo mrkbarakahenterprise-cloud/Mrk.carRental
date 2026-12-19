@@ -833,14 +833,14 @@ $('flBody').addEventListener('click', async e => {
   const id = t.dataset.ocars || t.dataset.oapp || t.dataset.olink || t.dataset.oreset, w = owners.find(x => x.id === id); if (!w) return;
   if (t.dataset.ocars) { const r = $('flc-' + id); r.classList.toggle('hide'); t.textContent = r.classList.contains('hide') ? 'Kereta ▾' : 'Kereta ▴'; return; }
   if (t.dataset.olink) {
-    const url = ownerLink(w), msg = `Salam ${w.name}, ini pautan Portal Rakan Armada ${cfg.name || 'Klang Valley Car Rental'}. Anda boleh lihat jualan setiap kereta, jadual tempahan dan bayaran bulanan anda.\n\n${url}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas diluluskan, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`;
+    const url = ownerLink(w), msg = `Salam Sejahtera ${w.name}, ini pautan Portal Rakan Armada ${cfg.name || 'Klang Valley Car Rental'}. Anda boleh lihat jualan setiap kereta, jadual tempahan dan bayaran bulanan anda.\n\n${url}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas diluluskan, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`;
     try { await navigator.clipboard.writeText(url); toast('Pautan portal disalin'); } catch (err) {}
     if (w.phone) window.open(`https://wa.me/${waIntl(w.phone)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener'); else prompt('Salin pautan portal:', url);
     return;
   }
   if (t.dataset.oapp) confirmDel(`Luluskan ${w.login_email || 'akaun ini'} untuk portal ${w.name}? Pastikan emel ini milik rakan tersebut.`, async () => {
     const { error } = await sb.from('fleet_owners').update({ approved_at: new Date().toISOString() }).eq('id', w.id); if (error) throw error;
-    await loadFleet(); if (w.phone) window.open(`https://wa.me/${waIntl(w.phone)}?text=${encodeURIComponent(`Salam ${w.name}, akaun Portal Rakan Armada anda telah diluluskan. Log masuk di:\n${new URL('owner.html', location.href).href}`)}`, '_blank', 'noopener');
+    await loadFleet(); if (w.phone) window.open(`https://wa.me/${waIntl(w.phone)}?text=${encodeURIComponent(`Salam Sejahtera ${w.name}, akaun Portal Rakan Armada anda telah diluluskan. Log masuk di:\n${new URL('owner.html', location.href).href}`)}`, '_blank', 'noopener');
     return 'Akaun rakan diluluskan'; });
   if (t.dataset.oreset) confirmDel(`Set semula akaun portal ${w.name}? Akaun ${w.login_email || ''} tidak lagi boleh log masuk. Hantar pautan baharu supaya rakan daftar semula.`, async () => {
     const { error } = await sb.from('fleet_owners').update({ user_id: null, login_email: null, claimed_at: null, token: crypto.randomUUID().replace(/-/g, '') }).eq('id', w.id); if (error) throw error;
@@ -941,10 +941,10 @@ const bkWho = b => `${b.customer} · ${b.phone}${b.ic ? ' · IC ' + b.ic : ''}`;
 function bkDates(b){ return b.start_date ? `${fmtD(b.start_date)} ${b.start_time || ''} → ${b.end_date ? fmtD(b.end_date) + ' ' + (b.end_time || '') : '?'}${b.days ? ` (${b.days} hari)` : ''}` : 'Tarikh belum ditetapkan'; }
 function bkCard(b){
   const d = b.delivery, wa = waIntl(b.phone), adds = Array.isArray(b.addons) ? b.addons : [];
-  const hi = encodeURIComponent(`Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'Klang Valley Car Rental'}.`);
+  const hi = encodeURIComponent(`Salam Sejahtera ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${cfg.name || 'Klang Valley Car Rental'}.`);
   return `<article class="bk-card st-${esc(b.status)}${b.bl_flag && b.bl_sure ? " bk-bl" : ""}">
     <div class="bk-top"><div><b class="bk-ref">${esc(b.ref)}</b> <span class="pill p-${esc(b.status)}">${esc(BK_ST[b.status] || b.status)}</span>${b.sent_to === 'pemilik' ? ' <span class="pill">ke pemilik kereta</span>' : ''}${b.agent_name ? ` <span class="pill p-agent">Ejen: ${esc(b.agent_name)}</span>` : ''}${+b.paid_amount ? ` <span class="pill p-disahkan">💳 Dibayar ${esc(rm(b.paid_amount))}</span>` : ''}${KY_ST[b.verify_status] && b.verify_token ? ` <span class="pill ${KY_ST[b.verify_status][1]}">${KY_ST[b.verify_status][0]}</span>` : ''}${(b.bl_flag ? ` <span class="pill p-batal bl-pill" title="${esc(b.bl_flag)}">${b.bl_sure ? '🚫 Senarai hitam' : '⚠️ Nama sama senarai hitam'}: ${esc(b.bl_flag)}</span>` : blPill(b.phone, b.ic, b.customer))}</div><span class="small">${esc(ago(b.created_at))}</span></div>
-    ${isOut(b.car_id) ? (o => `<div class="os-note">🔶 <b>Kereta outsource</b> — sahkan dengan pembekal sebelum sahkan kepada pelanggan.${o.cost_day != null ? ` Kos ≈ ${esc(rm(+o.cost_day * (b.days || 1)))} (${esc(rm(o.cost_day))}/hari × ${b.days || 1}).` : ''}<div class="row">${o.supplier_phone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(waIntl(o.supplier_phone))}?text=${encodeURIComponent(`Salam ${o.supplier_name || ''}, ${b.car_label} available tak ${bkDates(b)}? Terima kasih.`)}">💬 WhatsApp ${esc(o.supplier_name || 'pembekal')}</a>` : ''}<button type="button" class="btn sm" data-ossup="${esc(b.id)}">📢 Cari dari pembekal</button></div></div>`)(outOf(b.car_id)) : ''}
+    ${isOut(b.car_id) ? (o => `<div class="os-note">🔶 <b>Kereta outsource</b> — sahkan dengan pembekal sebelum sahkan kepada pelanggan.${o.cost_day != null ? ` Kos ≈ ${esc(rm(+o.cost_day * (b.days || 1)))} (${esc(rm(o.cost_day))}/hari × ${b.days || 1}).` : ''}<div class="row">${o.supplier_phone ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(waIntl(o.supplier_phone))}?text=${encodeURIComponent(`Salam Sejahtera ${o.supplier_name || ''}, ${b.car_label} available tak ${bkDates(b)}? Terima kasih.`)}">💬 WhatsApp ${esc(o.supplier_name || 'pembekal')}</a>` : ''}<button type="button" class="btn sm" data-ossup="${esc(b.id)}">📢 Cari dari pembekal</button></div></div>`)(outOf(b.car_id)) : ''}
     <div class="bk-main"><b>${esc(b.car_label)}</b><div>${esc(bkDates(b))}</div>
       <div>${esc(bkWho(b))} · <a href="https://wa.me/${esc(wa)}?text=${hi}" target="_blank" rel="noopener">WhatsApp pelanggan</a></div></div>
     <div class="bk-grid">
@@ -1224,9 +1224,9 @@ $('egBody').addEventListener('click', async e => {
   if (k === 'copy') copyAgent(a);
   if (k === 'approve') confirmDel(`Luluskan ${a.email || 'akaun ini'} sebagai ejen ${a.name}? Pastikan emel ini memang milik ejen tersebut. Selepas diluluskan, mereka boleh melihat harga ejen.`, async () => {
     const { error } = await sb.from('agents').update({ approved_at: new Date().toISOString() }).eq('id', a.id); if (error) throw error;
-    await loadAgents(); if (a.phone) window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, akaun Portal Ejen ${cfg.name || 'Klang Valley Car Rental'} anda telah diluluskan. Sila log masuk untuk lihat harga ejen:\n${new URL('agent.html', location.href).href}`)}`, '_blank', 'noopener');
+    await loadAgents(); if (a.phone) window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam Sejahtera ${a.name}, akaun Portal Ejen ${cfg.name || 'Klang Valley Car Rental'} anda telah diluluskan. Sila log masuk untuk lihat harga ejen:\n${new URL('agent.html', location.href).href}`)}`, '_blank', 'noopener');
     return 'Ejen diluluskan'; });
-  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam ${a.name}, ini pautan Portal Ejen ${cfg.name || 'Klang Valley Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas itu, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`)}`, '_blank', 'noopener');
+  if (k === 'wa') window.open(`https://wa.me/${waIntl(a.phone)}?text=${encodeURIComponent(`Salam Sejahtera ${a.name}, ini pautan Portal Ejen ${cfg.name || 'Klang Valley Car Rental'} anda. Anda boleh semak harga ejen, harga runcit, gambar dan kereta yang tersedia ikut tarikh pelanggan.\n\n${agLink(a)}\n\nKali pertama: buka pautan & daftar akaun (emel + kata laluan). Selepas itu, log masuk setiap kali. Pautan hanya boleh didaftar sekali — jangan kongsi.`)}`, '_blank', 'noopener');
   if (k === 'edit') openAgent(a);
   if (k === 'toggle') { const { error } = await sb.from('agents').update({ active: !a.active }).eq('id', a.id); toast(error ? 'Gagal' : a.active ? 'Pautan ejen dinyahaktif' : 'Ejen diaktifkan'); loadAgents(); }
   if (k === 'reset') confirmDel(a.user_id ? `Set semula akaun ${a.name}? Akaun lama (${a.email || ''}) tidak lagi boleh log masuk ke portal. Hantar pautan baharu supaya ejen daftar semula.` : `Tukar pautan ${a.name}? Pautan lama tidak lagi boleh dibuka.`, async () => {
@@ -1726,10 +1726,10 @@ async function sendKycLink(b){
   }
   const url = kycUrl(b), nm = cfg.name || 'Klang Valley Car Rental', ph = waIntl(b.phone);
   const msg = b.verify_status === 'lulus'
-    ? `Salam ${b.customer}, dokumen anda untuk tempahan ${b.ref} (${b.car_label}) telah DILULUSKAN ✅\n\nSila buat bayaran melalui pautan ini (FPX / kad / e-wallet):\n${url}\n\nTerima kasih — ${nm}`
+    ? `Salam Sejahtera ${b.customer}, dokumen anda untuk tempahan ${b.ref} (${b.car_label}) telah DILULUSKAN ✅\n\nSila buat bayaran melalui pautan ini (FPX / kad / e-wallet):\n${url}\n\nTerima kasih — ${nm}`
     : b.verify_status === 'ditolak'
-      ? `Salam ${b.customer}, dokumen untuk tempahan ${b.ref} perlu dihantar semula.\nSebab: ${b.verify_note || '-'}\n\nSila muat naik semula di sini:\n${url}\n\nTerima kasih — ${nm}`
-      : `Salam ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${nm}.\n\nUntuk keselamatan, sila muat naik IC/pasport, lesen memandu, selfie bersama IC & bil utiliti di pautan ini:\n${url}\n\nSelepas disemak, anda boleh terus membuat bayaran di pautan yang sama.`;
+      ? `Salam Sejahtera ${b.customer}, dokumen untuk tempahan ${b.ref} perlu dihantar semula.\nSebab: ${b.verify_note || '-'}\n\nSila muat naik semula di sini:\n${url}\n\nTerima kasih — ${nm}`
+      : `Salam Sejahtera ${b.customer}, terima kasih atas tempahan ${b.ref} (${b.car_label}) di ${nm}.\n\nUntuk keselamatan, sila muat naik IC/pasport, lesen memandu, selfie bersama IC & bil utiliti di pautan ini:\n${url}\n\nSelepas disemak, anda boleh terus membuat bayaran di pautan yang sama.`;
   if (ph) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
   else navigator.clipboard.writeText(url).then(() => toast('Pautan disalin'), () => prompt('Salin pautan:', url));
 }
@@ -1759,7 +1759,7 @@ $('jPayList').addEventListener('click', e => {
   if (w) sendPayWa(p);
 });
 function sendPayWa(p){ const ph = waIntl(p.phone); if (!ph) return toast('Tiada no. telefon');
-  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(`Salam ${p.customer || ''}, ini pautan bayaran ${cfg.name || 'Klang Valley Car Rental'}:\n${p.description}\nJumlah: ${rm(p.amount)}\n\n${p.short_url}\n\nBoleh bayar guna FPX, kad atau e-wallet. Terima kasih!`)}`, '_blank', 'noopener'); }
+  window.open(`https://wa.me/${ph}?text=${encodeURIComponent(`Salam Sejahtera ${p.customer || ''}, ini pautan bayaran ${cfg.name || 'Klang Valley Car Rental'}:\n${p.description}\nJumlah: ${rm(p.amount)}\n\n${p.short_url}\n\nBoleh bayar guna FPX, kad atau e-wallet. Terima kasih!`)}`, '_blank', 'noopener'); }
 function openPay(ctx){
   payCtx = ctx; $('pyErr').textContent = ''; $('pyOut').classList.add('hide'); $('pyForm').classList.remove('hide'); $('pyCreate').classList.remove('hide');
   $('py_amount').value = ctx.amount > 0 ? r2(ctx.amount) : ''; $('py_purpose').value = ctx.purpose || 'penuh'; $('py_desc').value = ctx.description || 'Bayaran sewa kereta';
@@ -2146,11 +2146,11 @@ $('gLink').onclick = async () => {
   const car = [a.vehicle?.model, a.vehicle?.plate ? `(${a.vehicle.plate})` : ''].filter(Boolean).join(' '), co = cfg.name || 'Klang Valley Car Rental';
   const msg = a.self_fill
     ? (agrReady(a)
-      ? `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${car} daripada ${co}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport (depan & belakang), lesen memandu (depan & belakang) & bil utiliti\n2. Isi maklumat anda & kenalan kecemasan\n3. Semak butiran & tandatangan\n\n${url}`
+      ? `Salam Sejahtera${a.customer?.name ? ' ' + a.customer.name : ''}, ini perjanjian sewa kereta ${car} daripada ${co}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan ini untuk:\n1. Ambil gambar IC/pasport (depan & belakang), lesen memandu (depan & belakang) & bil utiliti\n2. Isi maklumat anda & kenalan kecemasan\n3. Semak butiran & tandatangan\n\n${url}`
       : custFilled(a)
-        ? `Salam ${a.customer?.name || ''}, butiran sewaan anda telah lengkap${car ? ' (' + car + ')' : ''}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan yang sama, semak kereta, tarikh & bayaran, kemudian tandatangan:\n${url}`
-        : `Salam${a.customer?.name ? ' ' + a.customer.name : ''}, terima kasih kerana memilih ${co}.\n\nSila buka pautan ini dan isi maklumat anda dahulu:\n1. Gambar IC/pasport (depan & belakang)\n2. Gambar lesen memandu (depan & belakang)\n3. Bil utiliti terkini\n4. Maklumat diri & kenalan kecemasan\n\nKami akan lengkapkan butiran kereta & bayaran, kemudian hantar semula pautan yang sama untuk tandatangan.\nNo. rujukan: ${a.ref}\n\n${url}`)
-    : `Salam ${a.customer?.name || ''}, ini perjanjian sewa kereta ${car} daripada ${co}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
+        ? `Salam Sejahtera ${a.customer?.name || ''}, butiran sewaan anda telah lengkap${car ? ' (' + car + ')' : ''}.\nNo. perjanjian: ${a.ref}\n\nSila buka pautan yang sama, semak kereta, tarikh & bayaran, kemudian tandatangan:\n${url}`
+        : `Salam Sejahtera${a.customer?.name ? ' ' + a.customer.name : ''}, terima kasih kerana memilih ${co}.\n\nSila buka pautan ini dan isi maklumat anda dahulu:\n1. Gambar IC/pasport (depan & belakang)\n2. Gambar lesen memandu (depan & belakang)\n3. Bil utiliti terkini\n4. Maklumat diri & kenalan kecemasan\n\nKami akan lengkapkan butiran kereta & bayaran, kemudian hantar semula pautan yang sama untuk tandatangan.\nNo. rujukan: ${a.ref}\n\n${url}`)
+    : `Salam Sejahtera ${a.customer?.name || ''}, ini perjanjian sewa kereta ${car} daripada ${co}.\nNo. perjanjian: ${a.ref}\n\nSila semak butiran dan terma, kemudian tandatangan di sini:\n${url}`;
   try { await navigator.clipboard.writeText(url); } catch (err) {}
   const wurl = ph ? `https://wa.me/${ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
   if (win) win.location.href = wurl; else location.href = wurl;
@@ -2552,7 +2552,7 @@ $('sdOffers').addEventListener('click', async e => {
   const j = sdJob, win = window.open('', '_blank');
   const r1 = await sb.from('supply_offers').update({ status:'diterima' }).eq('id', o.id), r2 = await sb.from('supply_jobs').update({ status:'tutup', chosen_offer: o.id }).eq('id', j.id);
   if (r1.error || r2.error) { win?.close(); return toast('Gagal: ' + (r1.error || r2.error).message); }
-  const msg = `Salam ${o.contact_name || o.company}, tawaran anda untuk job ${j.code} DIPILIH ✅\n\nKereta: ${o.car}${o.plate ? ' (' + o.plate + ')' : ''}\nTarikh: ${fmtD(j.start_date)} ${t12(j.start_time)} → ${fmtD(j.end_date)} ${t12(j.end_time)}${j.pickup_place ? '\nHantar: ' + j.pickup_place : ''}\nHarga: ${rm(o.price_total)}${o.delivery_incl ? ' (termasuk hantar & ambil)' : ''}\n\nBoleh sahkan unit & butiran pemandu? Terima kasih — ${cfg.name || 'Klang Valley Car Rental'}`;
+  const msg = `Salam Sejahtera ${o.contact_name || o.company}, tawaran anda untuk job ${j.code} DIPILIH ✅\n\nKereta: ${o.car}${o.plate ? ' (' + o.plate + ')' : ''}\nTarikh: ${fmtD(j.start_date)} ${t12(j.start_time)} → ${fmtD(j.end_date)} ${t12(j.end_time)}${j.pickup_place ? '\nHantar: ' + j.pickup_place : ''}\nHarga: ${rm(o.price_total)}${o.delivery_incl ? ' (termasuk hantar & ambil)' : ''}\n\nBoleh sahkan unit & butiran pemandu? Terima kasih — ${cfg.name || 'Klang Valley Car Rental'}`;
   const u = `https://wa.me/${waIntl(o.phone)}?text=${encodeURIComponent(msg)}`; if (win) win.location.href = u; else location.href = u;
   toast('Tawaran dipilih — job ditutup'); await loadSupply();
 });
@@ -2568,9 +2568,9 @@ function opsJobBtns(j, d){
 function remindText(j, d){
   const out = RTYPE[j.type][2] === 'r-out', when = d === today() ? 'hari ini' : 'esok', co = cfg.name || 'Klang Valley Car Rental';
   const tm = j.time ? ', ' + t12h(j.time) : '';
-  if (out) return `Salam ${j.name || ''}, peringatan dari ${co} 🚗\n\nKereta *${j.car}* akan ${j.type === 'hantar' ? 'dihantar kepada anda' : 'sedia untuk diambil'} *${when} (${dayLong(d)}${tm})*${j.place ? `\n📍 ${j.place}` : ''}\n\nSila sediakan IC & lesen memandu asal. Terima kasih!`;
+  if (out) return `Salam Sejahtera ${j.name || ''}, peringatan dari ${co} 🚗\n\nKereta *${j.car}* akan ${j.type === 'hantar' ? 'dihantar kepada anda' : 'sedia untuk diambil'} *${when} (${dayLong(d)}${tm})*${j.place ? `\n📍 ${j.place}` : ''}\n\nSila sediakan IC & lesen memandu asal. Terima kasih!`;
   const gr = cfg.extend_grace_min ?? 60, hr = hourRate(carById(j.carId), cfg);
-  return `Salam ${j.name || ''}, peringatan dari ${co} 🔁\n\nTempoh sewa *${j.car}* tamat *${when} (${dayLong(d)}${tm})*${j.place ? `\n📍 Pulang ke: ${j.place}` : ''}\n\nSila pulangkan tepat masa. Lewat lebih ${gr} minit dikenakan caj ${rm(hr)}/jam. Mahu sambung sewa? Balas mesej ini. Terima kasih!`;
+  return `Salam Sejahtera ${j.name || ''}, peringatan dari ${co} 🔁\n\nTempoh sewa *${j.car}* tamat *${when} (${dayLong(d)}${tm})*${j.place ? `\n📍 Pulang ke: ${j.place}` : ''}\n\nSila pulangkan tepat masa. Lewat lebih ${gr} minit dikenakan caj ${rm(hr)}/jam. Mahu sambung sewa? Balas mesej ini. Terima kasih!`;
 }
 $('rList').addEventListener('click', e => {
   const n = e.target.closest('[data-insn]'), v = e.target.closest('[data-insv]'), w = e.target.closest('[data-rwa]');
@@ -2728,7 +2728,7 @@ $('icDel').onclick = () => { const r = icEdit; if (r) confirmDel('Padam rekod in
 function incWa(r){
   const c = carById(r.car_id), dt = new Date(r.occurred_at), co = cfg.name || 'Klang Valley Car Rental';
   const what = r.kind === 'saman' ? `saman${r.ref_no ? ' (no. ' + r.ref_no + ')' : ''}` : r.kind === 'kerosakan' ? 'kerosakan' : 'perkara';
-  return `Salam ${r.customer || ''}, ini ${co}.\n\nKami menerima ${what} untuk kereta *${carLbl(c)}* pada ${fmtD(ymd(dt))} jam ${t12h(dt.toTimeString().slice(0, 5))}, iaitu dalam tempoh sewaan anda.${r.description ? `\n📝 ${r.description}` : ''}${r.amount ? `\n💰 Jumlah: *${rm(r.amount)}*` : ''}\n\nMengikut perjanjian sewa, caj ini ditanggung oleh penyewa${r.amount ? ' dan boleh ditolak daripada deposit' : ''}. Sila hubungi kami untuk penyelesaian. Terima kasih.`;
+  return `Salam Sejahtera ${r.customer || ''}, ini ${co}.\n\nKami menerima ${what} untuk kereta *${carLbl(c)}* pada ${fmtD(ymd(dt))} jam ${t12h(dt.toTimeString().slice(0, 5))}, iaitu dalam tempoh sewaan anda.${r.description ? `\n📝 ${r.description}` : ''}${r.amount ? `\n💰 Jumlah: *${rm(r.amount)}*` : ''}\n\nMengikut perjanjian sewa, caj ini ditanggung oleh penyewa${r.amount ? ' dan boleh ditolak daripada deposit' : ''}. Sila hubungi kami untuk penyelesaian. Terima kasih.`;
 }
 function renderInsiden(){
   if (!$('icList')) return;
@@ -2769,7 +2769,7 @@ function opsUtama(){
   if (!$('uLate')) return;
   const L = lateReturns().filter(x => x.time || x.date < today());
   if (!L.length) return;
-  const html = L.map(x => { const wa = waIntl(x.phone), msg = `Salam ${x.who || ''}, tempoh sewa ${carLbl(x.car)} sepatutnya tamat ${fmtD(x.date)}${x.time ? ' jam ' + t12h(x.time) : ''}. Mohon pulangkan secepat mungkin — caj lebih masa sedang berjalan (anggaran ${rm(x.fee)} setakat ini). Terima kasih.`;
+  const html = L.map(x => { const wa = waIntl(x.phone), msg = `Salam Sejahtera ${x.who || ''}, tempoh sewa ${carLbl(x.car)} sepatutnya tamat ${fmtD(x.date)}${x.time ? ' jam ' + t12h(x.time) : ''}. Mohon pulangkan secepat mungkin — caj lebih masa sedang berjalan (anggaran ${rm(x.fee)} setakat ini). Terima kasih.`;
     return li(`${esc(carLbl(x.car) || '—')} · ${esc(x.who || '')}`, `Sepatutnya pulang ${esc(fmtD(x.date))}${x.time ? ' ' + esc(t12h(x.time)) : ''} · lewat ${x.hrs < 24 ? Math.floor(x.hrs) + ' jam' : Math.floor(x.hrs / 24) + ' hari'}${x.fee ? ' · caj anggaran <b>' + esc(rm(x.fee)) + '</b>' : ''}${wa ? ` · <a href="https://wa.me/${esc(wa)}?text=${esc(encodeURIComponent(msg))}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}`, '<span class="pill p-batal">Belum pulang</span>'); }).join('');
   $('uLate').innerHTML = html + ($('uLate').querySelector('.empty') ? '' : $('uLate').innerHTML);
 }
@@ -3076,9 +3076,9 @@ $('dcCancel').onclick = () => { const d = dcEdit; if (d) confirmDel(`Batalkan ${
   $('dcov').classList.add('hide'); loadDocs(); return 'Dokumen dibatalkan'; }); };
 function dcWaText(d){
   const co = issuerName(d), u = docUrl(d);
-  if (d.kind === 'sebutharga') return `Salam ${d.customer}, terima kasih atas pertanyaan anda 🙏\n\nBerikut sebut harga *${d.number}* daripada ${co}:\n💰 Jumlah: *${rm(d.total)}*${d.due_date ? `\n📅 Sah sehingga ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nBalas "SETUJU" untuk sahkan tempahan. Terima kasih!`;
-  if (d.kind === 'invois') return `Salam ${d.customer}, berikut invois *${d.number}* daripada ${co}:\n💰 Baki perlu dibayar: *${rm(docBal(d))}*${d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nAnda boleh simpan PDF dan lihat cara bayaran di pautan di atas. Terima kasih!`;
-  return `Salam ${d.customer}, terima kasih! Bayaran *${rm(d.paid)}* telah diterima ✅\n\nResit rasmi *${d.number}*:\n${u}`;
+  if (d.kind === 'sebutharga') return `Salam Sejahtera ${d.customer}, terima kasih atas pertanyaan anda 🙏\n\nBerikut sebut harga *${d.number}* daripada ${co}:\n💰 Jumlah: *${rm(d.total)}*${d.due_date ? `\n📅 Sah sehingga ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nBalas "SETUJU" untuk sahkan tempahan. Terima kasih!`;
+  if (d.kind === 'invois') return `Salam Sejahtera ${d.customer}, berikut invois *${d.number}* daripada ${co}:\n💰 Baki perlu dibayar: *${rm(docBal(d))}*${d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : ''}\n\n${u}\n\nAnda boleh simpan PDF dan lihat cara bayaran di pautan di atas. Terima kasih!`;
+  return `Salam Sejahtera ${d.customer}, terima kasih! Bayaran *${rm(d.paid)}* telah diterima ✅\n\nResit rasmi *${d.number}*:\n${u}`;
 }
 function dcShare(d){
   const wa = waIntl(d.phone);
@@ -3220,12 +3220,12 @@ function trJobText(t){ // untuk group pemandu — tiada maklumat peribadi pelang
 }
 function trCustText(t){
   const p = trPrice(t), bal = r2(p - (+t.paid || 0)), co = cfg.name || 'Klang Valley Car Rental';
-  return [`Salam ${t.customer}, terima kasih kerana menempah servis pemandu ${co} 🙏`, '', `*${trTitle(t)}* · No. ${t.ref}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${t.pickup}`, t.dropoff ? `🟥 Hantar: ${t.dropoff}` : null,
+  return [`Salam Sejahtera ${t.customer}, terima kasih kerana menempah servis pemandu ${co} 🙏`, '', `*${trTitle(t)}* · No. ${t.ref}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${t.pickup}`, t.dropoff ? `🟥 Hantar: ${t.dropoff}` : null,
     t.driver_name ? `\n🧑‍✈️ Pemandu: ${t.driver_name}${t.driver_phone ? ' · ' + t.driver_phone : ''}` : null, t.driver_vehicle ? `🚐 Kenderaan: ${t.driver_vehicle}` : null,
     p ? `\n💰 Harga: ${rm(p)}${+t.paid ? `\n✅ Sudah dibayar: ${rm(t.paid)}\n🔴 Baki: ${rm(bal)}` : ''}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n');
 }
 function trDrvText(t){
-  return [`Salam ${t.driver_name || ''}, job anda disahkan ✅`, '', `*${trTitle(t)}* · ${t.ref}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${t.pickup}`, `   ${trMap(t.pickup, t.pickup_lat, t.pickup_lng)}`,
+  return [`Salam Sejahtera ${t.driver_name || ''}, job anda disahkan ✅`, '', `*${trTitle(t)}* · ${t.ref}`, `📅 ${fmtD(t.trip_date)}${t.trip_time ? ' · ' + t12h(t.trip_time.slice(0, 5)) : ''}`, `🟢 Jemput: ${t.pickup}`, `   ${trMap(t.pickup, t.pickup_lat, t.pickup_lng)}`,
     t.dropoff ? `🟥 Hantar: ${t.dropoff}` : null, t.dropoff ? `   ${trMap(t.dropoff, t.drop_lat, t.drop_lng)}` : null, t.flight ? `✈️ Penerbangan: ${t.flight}` : null,
     `👤 Pelanggan: ${t.customer} · ${t.phone}`, t.pax ? `👥 ${t.pax} penumpang · 🧳 ${t.luggage ?? 0} beg` : null, t.notes ? `📝 ${t.notes}` : null,
     (+t.price_final && +t.paid < +t.price_final) ? `💵 Kutip baki: ${rm(r2(+t.price_final - (+t.paid || 0)))}` : null, t.driver_cost ? `Bayaran anda: ${rm(t.driver_cost)}` : null].filter(x => x !== null).join('\n');
@@ -3495,7 +3495,7 @@ async function jMakeInvoice(b, iv){
 }
 function jInvWaText(d, b, rs){
   const c = carById(b.car_id), co = issuerName(d), bal = docBal(d);
-  return `Salam ${d.customer}, berikut invois *${d.number}* daripada ${co} 🙏\n\n🚗 ${c ? carLbl(c) : b.label}\n📅 ${fmtD(b.start_date)}${b.start_time ? ' ' + t12h(b.start_time) : ''} → ${fmtD(addDays(b.end_date, -1))}${b.end_time ? ' ' + t12h(b.end_time) : ''}${d.customer !== b.customer && b.customer ? `\n👤 Pelanggan: ${b.customer}` : ''}\n\n💰 Jumlah: ${rm(d.total)}`
+  return `Salam Sejahtera ${d.customer}, berikut invois *${d.number}* daripada ${co} 🙏\n\n🚗 ${c ? carLbl(c) : b.label}\n📅 ${fmtD(b.start_date)}${b.start_time ? ' ' + t12h(b.start_time) : ''} → ${fmtD(addDays(b.end_date, -1))}${b.end_time ? ' ' + t12h(b.end_time) : ''}${d.customer !== b.customer && b.customer ? `\n👤 Pelanggan: ${b.customer}` : ''}\n\n💰 Jumlah: ${rm(d.total)}`
     + (+d.paid > 0 ? `\n✅ Sudah dibayar: ${rm(d.paid)}${rs && /deposit/i.test(rs.notes || '') ? ' (deposit)' : ''}\n🔴 *Baki perlu dibayar: ${rm(bal)}*` : `\n🔴 *Perlu dibayar: ${rm(bal)}*`)
     + (bal > 0 && d.due_date ? `\n📅 Sebelum ${fmtD(d.due_date)}` : '') + `\n\n🧾 Invois: ${docUrl(d)}` + (rs ? `\n🧾 Resit ${rs.number}: ${docUrl(rs)}` : '') + `\n\nTerima kasih!`;
 }
@@ -3789,7 +3789,7 @@ function avRun(){
 function avText(){
   const S = avState; if (!S?.rows) return '';
   const ok = S.rows.filter(r => r.ok), co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental';
-  const head = `${S.name ? `Salam, untuk *${S.name}*` : 'Salam'} 👋\n📅 ${fmtD(S.s)} ${t12h(S.st)} → ${fmtD(S.e)} ${t12h(S.et)} (*${S.days} hari*${S.xh ? ` + ${S.xh} jam` : ''})\n`;
+  const head = `${S.name ? `Salam Sejahtera, untuk *${S.name}*` : 'Salam Sejahtera'} 👋\n📅 ${fmtD(S.s)} ${t12h(S.st)} → ${fmtD(S.e)} ${t12h(S.et)} (*${S.days} hari*${S.xh ? ` + ${S.xh} jam` : ''})\n`;
   if (!ok.length) return head + `\nMaaf, ${S.want || 'kereta'} tiada kosong untuk tarikh ini 🙏\n` + (S.rows.filter(r => r.next).slice(0, 3).map(r => `• ${r.c.brand} ${r.c.name} — kosong semula ${fmtD(r.next)}`).join('\n') || '') + `\n\n— ${co}`;
   if (avMode === 'ejen') return head + `\n✅ *Kereta kosong — HARGA EJEN* 🤝\n` + ok.slice(0, 8).map(r => `🚗 *${r.c.brand} ${r.c.name}* — *${rm(r.agTotal)}* (${rm(r.ag)}/hari${r.xf ? ' + lebih masa' : ''})${+r.c.deposit ? ` + deposit ${rm(r.c.deposit)}` : ''}`).join('\n')
     + `\n\nHarga ejen (nett) untuk ${S.days} hari. Boleh letak harga jualan sendiri kepada pelanggan. Caj hantar/ambil dikira berasingan.\nNak hold kereta yang mana bos? 🙏\n\n— ${co}`;
@@ -3837,7 +3837,7 @@ function renderReviews(){
 }
 function rvInviteText(r){
   const co = cfg.brand_title || cfg.name || 'Klang Valley Car Rental';
-  return `Salam ${r.customer || ''} 👋\n\nTerima kasih kerana menyewa ${r.car_label ? '*' + r.car_label + '* ' : ''}bersama ${co}! 🙏\n\nSudi luangkan 1 minit beri ulasan? Boleh sertakan gambar percutian anda juga 📸\n⭐ ${rvUrl(r)}\n\nUlasan anda sangat membantu kami. Terima kasih!`;
+  return `Salam Sejahtera ${r.customer || ''} 👋\n\nTerima kasih kerana menyewa ${r.car_label ? '*' + r.car_label + '* ' : ''}bersama ${co}! 🙏\n\nSudi luangkan 1 minit beri ulasan? Boleh sertakan gambar percutian anda juga 📸\n⭐ ${rvUrl(r)}\n\nUlasan anda sangat membantu kami. Terima kasih!`;
 }
 async function rvInvite(o){
   const row = { customer: o.customer || null, phone: o.phone || null, car_id: o.car_id || null, car_label: o.car_label || (o.car_id ? carLbl(carById(o.car_id)) : null),
