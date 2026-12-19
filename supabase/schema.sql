@@ -1381,3 +1381,89 @@ alter table public.settings add column if not exists short_url text;  -- cth htt
 --   status baru→dicari→diagih→jalan→selesai|batal, pemandu (nama/telefon/kenderaan/kos, driver_ok = PSV/APAD disahkan), price_final, paid.
 -- charter_submit(p jsonb) → {ref} (anon; validasi + had 5 permintaan / 10 minit / telefon).
 -- documents.source_kind tambah 'trip'.
+
+-- =====================================================================
+-- QR bayaran (DuitNow QR) pada invois: settings.pay_qr_url (syarikat utama), fleet_owners.co_qr (rakan armada)
+-- =====================================================================
+alter table public.settings add column if not exists pay_qr_url text;
+alter table public.fleet_owners add column if not exists co_qr text;
+CREATE OR REPLACE FUNCTION public.doc_view(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d documents; s settings; w fleet_owners; pay jsonb; par text; co jsonb;
+begin
+  if p_token is null or length(p_token) < 32 then return null; end if;
+  select * into d from documents where token = p_token and status <> 'batal';
+  if not found then return null; end if;
+  select * into s from settings where id = 1;
+  if d.owner_id is not null then
+    select * into w from fleet_owners where id = d.owner_id;
+    co := jsonb_build_object('name', coalesce(w.co_name, w.name), 'brand', coalesce(w.co_name, w.name), 'address', w.co_address, 'whatsapp', coalesce(w.co_phone, w.phone),
+      'logo', w.co_logo, 'no_default_logo', true, 'ssm', coalesce(w.co_ssm, w.ic_or_ssm), 'bank_name', coalesce(w.co_bank_name, w.bank_name),
+      'bank_account', coalesce(w.co_bank_account, w.bank_account), 'bank_holder', w.co_bank_holder, 'terms', w.co_terms, 'stamp', w.co_stamp, 'signer', w.co_signer, 'qr', w.co_qr);
+  else
+    select jsonb_build_object('url', short_url, 'status', status, 'amount', amount, 'paid', amount_paid)
+      into pay from payments where kind = 'manual' and target_id = d.id and status in ('menunggu','dibayar','separa') order by created_at desc limit 1;
+    co := jsonb_build_object('name', s.name, 'brand', s.brand_title, 'address', s.address, 'whatsapp', s.whatsapp, 'logo', s.logo_url,
+      'ssm', s.ssm_no, 'bank_name', s.bank_name, 'bank_account', s.bank_account, 'bank_holder', s.bank_holder,
+      'terms', s.doc_terms, 'stamp', s.stamp_url, 'signer', s.signer_name, 'qr', s.pay_qr_url);
+  end if;
+  select number into par from documents where id = d.parent_id;
+  return jsonb_build_object(
+    'kind', d.kind, 'number', d.number, 'status', d.status, 'customer', d.customer, 'phone', d.phone, 'email', d.email,
+    'address', d.address, 'company', d.company, 'issue_date', d.issue_date, 'due_date', d.due_date, 'items', d.items,
+    'discount', d.discount, 'deposit', d.deposit, 'subtotal', d.subtotal, 'total', d.total, 'paid', d.paid,
+    'pay_method', d.pay_method, 'pay_ref', d.pay_ref, 'notes', d.notes, 'parent', par, 'payment', pay, 'co', co);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.owner_update_company(p jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare oid uuid := public.my_owner_id();
+begin
+  if oid is null then raise exception 'Bukan rakan armada'; end if;
+  update fleet_owners set
+    co_name = nullif(left(trim(p->>'co_name'), 120), ''), co_ssm = nullif(left(trim(p->>'co_ssm'), 40), ''),
+    co_address = nullif(left(trim(p->>'co_address'), 300), ''), co_phone = nullif(left(trim(p->>'co_phone'), 30), ''),
+    co_signer = nullif(left(trim(p->>'co_signer'), 80), ''), co_bank_name = nullif(left(trim(p->>'co_bank_name'), 60), ''),
+    co_bank_account = nullif(left(trim(p->>'co_bank_account'), 40), ''), co_bank_holder = nullif(left(trim(p->>'co_bank_holder'), 100), ''),
+    co_terms = nullif(left(trim(p->>'co_terms'), 1500), ''),
+    co_logo = case when p ? 'co_logo' then nullif(p->>'co_logo', '') else co_logo end,
+    co_stamp = case when p ? 'co_stamp' then nullif(p->>'co_stamp', '') else co_stamp end,
+    co_qr = case when p ? 'co_qr' then nullif(p->>'co_qr', '') else co_qr end
+  where id = oid;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.owner_portal_me()
+ RETURNS json
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare w fleet_owners;
+begin
+  select * into w from fleet_owners where user_id = auth.uid() and not exists (select 1 from staff where user_id = auth.uid());
+  if not found then return null; end if;
+  if w.approved_at is null then return json_build_object('pending', true, 'owner', json_build_object('name', w.name, 'email', w.login_email)); end if;
+  return json_build_object(
+    'owner', json_build_object('id', w.id, 'name', w.name, 'phone', w.phone, 'share_percent', w.share_percent, 'bank_name', w.bank_name, 'bank_account', w.bank_account, 'ic_or_ssm', w.ic_or_ssm,
+      'co_name', w.co_name, 'co_ssm', w.co_ssm, 'co_address', w.co_address, 'co_phone', w.co_phone, 'co_logo', w.co_logo, 'co_stamp', w.co_stamp, 'co_signer', w.co_signer,
+      'co_bank_name', w.co_bank_name, 'co_bank_account', w.co_bank_account, 'co_bank_holder', w.co_bank_holder, 'co_terms', w.co_terms, 'co_qr', w.co_qr),
+    'company', (select json_build_object('name', coalesce(brand_title, name), 'whatsapp', whatsapp) from settings where id = 1),
+    'today', my_today(),
+    'cars', coalesce((select json_agg(json_build_object('id', c.id, 'brand', c.brand, 'name', c.name, 'plate', c.plate, 'image_url', c.image_url,
+        'category', c.category, 'color', c.color, 'price', c.price, 'deposit', c.deposit, 'status', c.status, 'odometer', c.odometer,
+        'road_tax_expiry', c.road_tax_expiry, 'insurance_expiry', c.insurance_expiry) order by c.brand, c.name) from cars c where c.owner_id = w.id), '[]'::json),
+    'sales', coalesce((select json_agg(json_build_object('car_id', s.car_id, 'start_date', s.start_date, 'end_date', s.end_date, 'days', s.days, 'total', s.total) order by s.start_date desc)
+        from sales s join cars c on c.id = s.car_id where c.owner_id = w.id and s.start_date >= (my_today() - interval '13 months')), '[]'::json),
+    'expenses', coalesce((select json_agg(json_build_object('car_id', e.car_id, 'spent_on', e.spent_on, 'category', e.category, 'amount', e.amount, 'note', e.note, 'receipt', e.receipt) order by e.spent_on desc)
+        from car_expenses e join cars c on c.id = e.car_id where c.owner_id = w.id and e.spent_on >= (my_today() - interval '13 months')), '[]'::json),
+    'busy', coalesce((select json_agg(json_build_object('car_id', k.car_id, 'start_date', k.start_date, 'end_date', k.end_date) order by k.start_date)
+        from car_busy() k join cars c on c.id = k.car_id where c.owner_id = w.id and k.end_date > my_today()), '[]'::json));
+end $function$;

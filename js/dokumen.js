@@ -58,6 +58,7 @@ function render(d){
   ${isR ? `<p class="dc-pm">Kaedah bayaran: <b>${esc(PAY_M[d.pay_method] || d.pay_method || '—')}</b>${d.pay_ref ? ` · Rujukan: ${esc(d.pay_ref)}` : ''}</p>` : ''}
   ${isI && bal > 0 ? `<section class="dc-bank"><b>Cara bayaran</b>
       ${co.bank_account ? `<div>Pindahan bank: <b>${esc(co.bank_name || '')}</b> ${esc(co.bank_account)}${co.bank_holder ? ` (${esc(co.bank_holder)})` : ''}</div>` : ''}
+      ${co.qr ? `<div class="dc-qr"><img src="${esc(co.qr)}" alt="DuitNow QR ${esc(coName)}" loading="lazy"><div><b>QR Pay (DuitNow QR)</b><span>Imbas guna aplikasi bank atau e-wallet (Maybank2u, CIMB, Bank Islam, TNG, Boost, GrabPay dll). Masukkan amaun <b>${esc(money(bal))}</b>.</span>${!co.bank_account ? '' : '<span class="small">Atau guna pindahan bank di atas.</span>'}</div></div>` : ''}
       ${pay?.url && pay.status === 'menunggu' ? `<div class="no-print">Atau bayar online (FPX / kad / e-wallet) dengan butang <b>Bayar online</b> di atas.</div>` : ''}
       ${paidOnline ? '<div>✅ Bayaran online telah diterima.</div>' : ''}
       <div class="small">Sila nyatakan no. ${esc(d.number)} sebagai rujukan bayaran.</div></section>` : ''}

@@ -3514,6 +3514,7 @@ function loadDocSettings(){
   $('dsSsm').value = cfg.ssm_no || ''; $('dsSigner').value = cfg.signer_name || ''; $('dsBank').value = cfg.bank_name || ''; $('dsAcc').value = cfg.bank_account || '';
   $('dsHolder').value = cfg.bank_holder || ''; $('dsTerms').value = cfg.doc_terms || ''; $('dsGoogle').value = cfg.google_review_url || '';
   $('dsStampPrev').src = cfg.stamp_url || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="140" height="80"%3E%3Crect width="140" height="80" fill="%23f1f3f5"/%3E%3Ctext x="70" y="44" font-size="11" text-anchor="middle" fill="%23999"%3ETiada cop%3C/text%3E%3C/svg%3E';
+  $('dsQrPrev').src = cfg.pay_qr_url || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="110" height="110"%3E%3Crect width="110" height="110" fill="%23f1f3f5"/%3E%3Ctext x="55" y="59" font-size="11" text-anchor="middle" fill="%23999"%3ETiada QR%3C/text%3E%3C/svg%3E';
   $('dsForm').querySelectorAll('input,textarea,button,label.btn').forEach(el => { el.disabled = !isOwner; });
 }
 $('dsForm').addEventListener('submit', async e => {
@@ -3547,6 +3548,20 @@ $('dsStampFile').addEventListener('change', async e => {
   } catch (err) { $('dsStampMsg').textContent = 'Gagal: ' + (err.message || err); }
 });
 $('dsStampDel').onclick = async () => { if (!isOwner) return; const { error } = await sb.from('settings').update({ stamp_url: null }).eq('id', 1); if (!error) { cfg.stamp_url = null; loadDocSettings(); toast('Cop dibuang'); } };
+// QR Pay (DuitNow): simpan gambar asal (tanpa buang latar) supaya boleh diimbas
+$('dsQrFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !isOwner) return;
+  if (!/^image\//.test(f.type) || f.size > 2e6) { $('dsQrMsg').textContent = 'Gagal: guna gambar (PNG/JPG) bawah 2MB.'; return; }
+  $('dsQrMsg').textContent = 'Memuat naik QR…';
+  try {
+    const ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg', path = `qr/pay-qr-${Date.now()}.${ext}`;
+    const up = await sb.storage.from('site-assets').upload(path, f, { contentType: f.type, cacheControl:'31536000' }); if (up.error) throw up.error;
+    const url = sb.storage.from('site-assets').getPublicUrl(path).data.publicUrl;
+    const { error } = await sb.from('settings').update({ pay_qr_url: url }).eq('id', 1); if (error) throw error;
+    cfg.pay_qr_url = url; $('dsQrPrev').src = url; $('dsQrMsg').textContent = '✅ QR disimpan — akan keluar pada invois.';
+  } catch (err) { $('dsQrMsg').textContent = 'Gagal: ' + (err.message || err); }
+});
+$('dsQrDel').onclick = async () => { if (!isOwner) return; const { error } = await sb.from('settings').update({ pay_qr_url: null }).eq('id', 1); if (!error) { cfg.pay_qr_url = null; loadDocSettings(); toast('QR dibuang'); } };
 
 
 /* ---------- Peringatan harian: kereta tanpa tempahan (sasaran jualan) ---------- */

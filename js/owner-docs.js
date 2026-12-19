@@ -161,7 +161,7 @@ function coFill(){
   if (!w.co_bank_account && w.bank_account) $('co_bank_account').value = w.bank_account;
   if (!w.co_phone && w.phone) $('co_phone').value = w.phone;
   if (!w.co_ssm && w.ic_or_ssm) $('co_ssm').value = w.ic_or_ssm;
-  $('coLogoPrev').src = w.co_logo || BLANK; $('coStampPrev').src = w.co_stamp || BLANK;
+  $('coLogoPrev').src = w.co_logo || BLANK; $('coStampPrev').src = w.co_stamp || BLANK; $('coQrPrev').src = w.co_qr || BLANK;
 }
 async function coSave(extra = {}){
   const p = Object.fromEntries(CO_F.map(k => [k, $(k).value.trim()]));
@@ -196,4 +196,17 @@ async function coUpload(file, kind){
 $('coLogoFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) coUpload(f, 'logo'); });
 $('coStampFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) coUpload(f, 'stamp'); });
 $('coLogoDel').onclick = async () => { if (await coSave({ co_logo: '' })) { D.owner.co_logo = null; $('coLogoPrev').src = BLANK; toast('Logo dibuang'); } };
+$('coQrFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!/^image\//.test(f.type) || f.size > 2e6) { $('coQrMsg').textContent = 'Gagal: guna gambar (PNG/JPG) bawah 2MB.'; return; }
+  $('coQrMsg').textContent = 'Memuat naik…';
+  try {
+    const ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg', path = `owner/${D.owner.id}/qr-${Date.now()}.${ext}`;
+    const up = await sbO.storage.from('site-assets').upload(path, f, { contentType: f.type, cacheControl:'31536000' }); if (up.error) throw up.error;
+    const url = sbO.storage.from('site-assets').getPublicUrl(path).data.publicUrl;
+    if (!(await coSave({ co_qr: url }))) throw new Error('gagal simpan');
+    $('coQrPrev').src = url; $('coQrMsg').textContent = '✅ QR disimpan — keluar pada invois anda.';
+  } catch (err) { $('coQrMsg').textContent = 'Gagal: ' + (err.message || err); }
+});
+$('coQrDel').onclick = async () => { if (await coSave({ co_qr: '' })) { D.owner.co_qr = null; $('coQrPrev').src = BLANK; toast('QR dibuang'); } };
 $('coStampDel').onclick = async () => { if (await coSave({ co_stamp: '' })) { D.owner.co_stamp = null; $('coStampPrev').src = BLANK; toast('Cop dibuang'); } };

@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612191334">
-<link rel="stylesheet" href="css/agent.css?v=202612191334">
-<link rel="stylesheet" href="css/owner.css?v=202612191334">
+<link rel="stylesheet" href="css/site.css?v=202612192105">
+<link rel="stylesheet" href="css/agent.css?v=202612192105">
+<link rel="stylesheet" href="css/owner.css?v=202612192105">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -145,6 +145,7 @@
           <div class="f"><label for="co_signer">Nama penandatangan</label><input id="co_signer" maxlength="80"></div>
           <div class="f full"><label for="co_terms">Terma &amp; syarat ringkas</label><textarea id="co_terms" rows="4" maxlength="1500" placeholder="1. Deposit dipulangkan dalam 7 hari bekerja.&#10;2. Saman & kerosakan ditanggung penyewa."></textarea></div>
           <div class="f full"><span class="lbl">Cop &amp; tandatangan</span><div class="od-up"><img id="coStampPrev" alt="" width="140" height="80" class="od-stamp"><div><label class="btn sm" for="coStampFile">📷 Muat naik cop</label> <button type="button" class="btn sm" id="coStampDel">Buang</button><input type="file" id="coStampFile" accept="image/png,image/jpeg,image/webp" class="vh"><p class="small" id="coStampMsg">Gambar cop + tandatangan atas kertas putih. Latar putih dibuang automatik.</p></div></div></div>
+          <div class="f full"><span class="lbl">QR Pay (DuitNow QR)</span><div class="od-up"><img id="coQrPrev" alt="" width="110" height="110"><div><label class="btn sm" for="coQrFile">📷 Muat naik QR</label> <button type="button" class="btn sm" id="coQrDel">Buang</button><input type="file" id="coQrFile" accept="image/png,image/jpeg,image/webp" class="vh"><p class="small" id="coQrMsg">Screenshot QR DuitNow syarikat anda. Keluar di bahagian Cara bayaran pada invois.</p></div></div></div>
           <div class="f full"><button class="btn btn-pri" type="submit" id="coSave">Simpan maklumat syarikat</button></div>
         </form>
       </div>
@@ -180,9 +181,9 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612191334"></script>
-<script src="js/common.js?v=202612191334"></script>
-<script src="js/owner.js?v=202612191334"></script>
-<script src="js/owner-docs.js?v=202612191334"></script>
+<script src="js/config.js?v=202612192105"></script>
+<script src="js/common.js?v=202612192105"></script>
+<script src="js/owner.js?v=202612192105"></script>
+<script src="js/owner-docs.js?v=202612192105"></script>
 </body>
 </html>

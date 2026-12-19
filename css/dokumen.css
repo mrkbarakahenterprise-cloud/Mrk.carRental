@@ -56,3 +56,10 @@
   .dc-bank,.dc-notes,.dc-terms{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .dc-mono{width:72px;height:72px;flex:none;border-radius:14px;background:#15181e;color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* QR bayaran (DuitNow) pada invois */
+.dc-qr{display:flex;gap:14px;align-items:center;margin-top:8px;padding-top:10px;border-top:1px dashed #d5d9e0}
+.dc-qr img{width:150px;height:auto;flex:none;border-radius:8px;background:#fff}
+.dc-qr div{display:grid;gap:4px;font-size:13px;color:#3a404a}
+.dc-qr b:first-child{color:#15181e;font-size:14px}
+@media (max-width:480px){.dc-qr{flex-direction:column;align-items:flex-start}.dc-qr img{width:200px}}
