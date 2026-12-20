@@ -2996,7 +2996,7 @@ function renderDocs(){
         ${op && d.phone ? `<button data-dcwa="${esc(d.id)}">💬 WhatsApp</button>` : ''}
         ${d.kind === 'sebutharga' && d.status === 'aktif' ? `<button class="ok" data-dcinv="${esc(d.id)}">→ Jadikan invois</button>` : ''}
         ${op && d.kind === 'invois' && d.status === 'aktif' ? `<button class="ok" data-dcpay="${esc(d.id)}">💵 Terima bayaran</button>${payOn && !d.owner_id ? `<button data-dconl="${esc(d.id)}">💳 Pautan online</button>` : ''}` : ''}
-        ${op && !(d.kind === 'invois' && +d.paid > 0) ? `<button data-dced="${esc(d.id)}">Sunting</button>` : ''}
+        ${op ? `<button data-dced="${esc(d.id)}">Sunting</button>` : ''}
       </div></div>`; }).join('') : none(q ? 'Tiada padanan.' : 'Belum ada dokumen. Cipta dari butang di atas, atau dari Tempahan / Jadual / Jualan.');
 }
 function rowHtml(i = {}){
@@ -3060,6 +3060,7 @@ $('dcSave').onclick = async () => {
   const c = dcCalc(), k = $('dc_kind').value;
   if (!c.items.length) { $('dcErr').textContent = 'Tambah sekurang-kurangnya satu perkara.'; return; }
   if (c.total < 0) { $('dcErr').textContent = 'Diskaun melebihi jumlah.'; return; }
+  if (dcEdit && k === 'invois' && c.total < (+dcEdit.paid || 0)) { $('dcErr').textContent = `Jumlah invois tidak boleh kurang daripada yang telah dibayar (${rm(+dcEdit.paid)}).`; return; }
   const v = id => $(id).value.trim() || null;
   const o = { ...c, customer: $('dc_cust').value.trim(), phone: v('dc_phone'), company: v('dc_co'), email: v('dc_email'), address: v('dc_addr'), notes: v('dc_notes'), issue_date: $('dc_issue').value, due_date: k === 'resit' ? null : v('dc_due') };
   const no = $('dc_no').value.trim().toUpperCase(); if (no) o.number = no; else if (dcEdit) { $('dcErr').textContent = 'No. dokumen tidak boleh kosong.'; return; }
@@ -3130,7 +3131,7 @@ function docPre(kind, srcKind, x){
     if (+x.delivery_fee) items.push({ d: 'Caj penghantaran' + (x.out_place && x.out_mode === 'hantar' ? ` — ${x.out_place}` : ''), q: 1, p: +x.delivery_fee });
     dep = +x.deposit || 0;
     const sum = r2(items.reduce((a, i) => a + i.q * i.p, 0)), want = r2((+x.total || 0) + (+x.delivery_fee || 0));
-    if (Math.abs(want - sum) >= 0.01) items[0].p = r2(items[0].p + (want - sum) / days);
+    if (Math.abs(want - sum) >= 0.01) { const i0 = items[0]; i0.d += ` (${i0.q} hari)`; i0.p = r2(i0.q * i0.p + want - sum); i0.q = 1; }   // elak 116.67 × 3 = 350.01
   } else {
     items.push({ d: `Sewa ${x.car_label || lbl}\n${fmtD(x.start_date)} → ${fmtD(x.end_date)}`, q: +x.days || 1, p: +x.rate || 0 });
     if (+x.extra) items.push({ d: 'Caj tambahan', q: 1, p: +x.extra });
