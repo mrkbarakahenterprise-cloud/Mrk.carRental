@@ -1262,7 +1262,7 @@ $('pkBody').addEventListener('change', async e => {
 });
 
 /* ---------- Tugasan runner (hantar / ambil kereta) ---------- */
-let rDay = 1, rMarks = new Map();
+let rDay = 0, rMarks = new Map();
 const RTYPE = { hantar:['DELIVERY','Delivery — hantar kereta ke pelanggan','r-out'], serah:['SELF PICKUP','Self pickup — pelanggan ambil di cawangan','r-out'], ambil:['COLLECT','Collect — ambil kereta di lokasi pelanggan','r-in'], terima:['RETURN','Return — pelanggan pulangkan di cawangan','r-in'], keluar:['KELUAR','Kereta keluar (jadual)','r-out'], pulang:['PULANG','Kereta pulang (jadual)','r-in'] };
 const rDate = () => $('rDate').value || addDays(today(), rDay);
 async function loadRunnerMarks(){
@@ -2268,6 +2268,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'sejarah') loadLog(true);
+  if (h === 'runner') { rDay = 0; $('rDate').value = ''; renderRunner(); }
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
   if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips();
 }
