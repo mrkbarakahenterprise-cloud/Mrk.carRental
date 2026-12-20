@@ -790,18 +790,24 @@ async function loadFleet(){
   owners = ow.data || []; apps = ap.data || [];
   renderSelects(); renderArmada(); renderFleet();
 }
+// bayaran bersih rakan = bahagian % hasil − kos kereta (baiki/cuci dll, dicaj pemilik) − kos tetap pemilik (loan, insurans…)
+function ownerCarPay(w, c, mo){
+  const L = sales.filter(s => s.car_id === c.id && (s.start_date || '').startsWith(mo)), rev = r2(L.reduce((a, s) => a + (+s.total || 0), 0));
+  const sh = r2(rev * (+w.share_percent || 0) / 100);
+  const ex = r2(exps.filter(x => x.car_id === c.id && x.charge_owner !== false && (x.spent_on || '').startsWith(mo)).reduce((a, x) => a + (+x.amount || 0), 0));
+  const fx = fixedFor(c.id, mo, rev, 'pemilik').tot;
+  return { c, n: L.length, days: L.reduce((a, s) => a + (+s.days || 0), 0), rev, sh, ex, fx, net: r2(sh - ex - fx) };
+}
 function payouts(){
   const mo = $('flMonth').value || today().slice(0,7);
-  const ms = sales.filter(s => (s.start_date || '').startsWith(mo));
   return owners.map(w => {
-    const ids = new Set(cars.filter(c => c.owner_id === w.id).map(c => c.id));
-    const rev = r2(ms.filter(s => ids.has(s.car_id)).reduce((a,s) => a + (+s.total || 0), 0));
-    return { w, n: ids.size, rev, pay: r2(rev * (+w.share_percent || 0) / 100) };
+    const R = cars.filter(c => c.owner_id === w.id).map(c => ownerCarPay(w, c, mo)), S = k => r2(R.reduce((a, x) => a + x[k], 0));
+    return { w, n: R.length, rev: S('rev'), share: S('sh'), exp: S('ex'), fixed: S('fx'), pay: S('net') };
   });
 }
 function renderFleet(){
   const P = payouts(), tRev = r2(P.reduce((a,x) => a + x.rev, 0)), tPay = r2(P.reduce((a,x) => a + x.pay, 0));
-  $('flStats').innerHTML = `<div class="stat"><b>${owners.length}</b>Rakan armada</div><div class="stat"><b>${cars.filter(c => c.owner_id).length}</b>Kereta rakan</div><div class="stat g"><b>${esc(rm(tRev))}</b>Hasil kereta rakan</div><div class="stat r"><b>${esc(rm(tPay))}</b>Bayaran kepada rakan</div>`;
+  $('flStats').innerHTML = `<div class="stat"><b>${owners.length}</b>Rakan armada</div><div class="stat"><b>${cars.filter(c => c.owner_id).length}</b>Kereta rakan</div><div class="stat g"><b>${esc(rm(tRev))}</b>Hasil kereta rakan</div><div class="stat"><b>${esc(rm(r2(P.reduce((a,x) => a + x.share, 0))))}</b>Bahagian rakan (sebelum kos)</div><div class="stat r"><b>−${esc(rm(r2(P.reduce((a,x) => a + x.exp + x.fixed, 0))))}</b>Tolak kos kereta &amp; kos tetap</div><div class="stat y"><b>${esc(rm(tPay))}</b>Bayaran bersih kepada rakan</div>`;
   const opend = owners.filter(w => w.user_id && !w.approved_at).length, nb = apps.length + opend;
   $('appBadge').textContent = nb; $('appBadge').classList.toggle('hide', !nb); updateMoreBadge();
   $('appList').innerHTML = apps.length ? apps.map(a => `<div class="app">
@@ -818,11 +824,11 @@ function renderFleet(){
   const mo = $('flMonth').value || today().slice(0,7), ms = sales.filter(s => (s.start_date || '').startsWith(mo));
   const acct = w => !w.user_id ? '<span class="small">⏳ Portal: belum daftar</span>' : w.approved_at ? `<span class="small">🔒 Portal: ${esc(w.login_email || '')}</span>` : `<span class="small eg-pend"><b>⚠ Portal menunggu kelulusan</b> · ${esc(w.login_email || '')}</span>`;
   $('flBody').innerHTML = P.length ? P.map(x => { const w = x.w, cs = cars.filter(c => c.owner_id === w.id).sort(byName);
-    const rows = cs.map(c => { const L = ms.filter(s => s.car_id === c.id), rv = r2(L.reduce((a, s) => a + (+s.total || 0), 0)), d = L.reduce((a, s) => a + (+s.days || 0), 0);
-      return `<tr><td>${esc(c.brand)} ${esc(c.name)} <span class="small">(${esc(c.plate)})</span></td><td class="num">${L.length}</td><td class="num">${d}</td><td class="num">${esc(rm(rv))}</td><td class="num"><b>${esc(rm(r2(rv * (+w.share_percent || 0) / 100)))}</b></td></tr>`; }).join('');
+    const rows = cs.map(c => { const y = ownerCarPay(w, c, mo);
+      return `<tr><td>${esc(c.brand)} ${esc(c.name)} <span class="small">(${esc(c.plate)})</span></td><td class="num">${y.n}</td><td class="num">${y.days}</td><td class="num">${esc(rm(y.rev))}</td><td class="num">${esc(rm(y.sh))}</td><td class="num">${y.ex ? '−' + esc(rm(y.ex)) : '—'}</td><td class="num">${y.fx ? '−' + esc(rm(y.fx)) : '—'}</td><td class="num"><b class="${y.net < 0 ? 'neg' : ''}">${esc(rm(y.net))}</b></td></tr>`; }).join('');
     return `<tr><td><b>${esc(w.name)}</b>${w.bank_name ? `<div class="small">${esc(w.bank_name)} ${esc(w.bank_account || '')}</div>` : ''}<div>${acct(w)}</div></td><td>${esc(w.phone || '—')}</td><td class="num">${esc(+w.share_percent)}%</td><td class="num">${x.n}</td><td class="num">${esc(x.rev.toFixed(2))}</td><td class="num"><b>${esc(x.pay.toFixed(2))}</b></td>
     <td><div class="acts"><button class="pri-s" data-ocars="${esc(w.id)}">Kereta ▾</button>${w.user_id && !w.approved_at && isOwner ? `<button class="ok" data-oapp="${esc(w.id)}">✓ Luluskan portal</button>` : ''}<button data-ostmt="${esc(w.id)}">📄 Penyata</button><button data-olink="${esc(w.id)}">Pautan portal</button>${w.user_id ? `<button data-oreset="${esc(w.id)}">Set semula akaun</button>` : ''}<button data-oed="${esc(w.id)}">Sunting</button><button class="del" data-odl="${esc(w.id)}">Padam</button></div></td></tr>
-    <tr class="fl-cars hide" id="flc-${esc(w.id)}"><td colspan="7"><table class="fl-sub"><thead><tr><th>Kereta (${esc(mo)})</th><th class="num">Sewaan</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Bayaran rakan</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">Tiada kereta.</td></tr>'}</tbody></table></td></tr>`; }).join('')
+    <tr class="fl-cars hide" id="flc-${esc(w.id)}"><td colspan="7"><table class="fl-sub"><thead><tr><th>Kereta (${esc(mo)})</th><th class="num">Sewaan</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Bahagian</th><th class="num">Kos kereta</th><th class="num">Kos tetap</th><th class="num">Bersih</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty">Tiada kereta.</td></tr>'}</tbody></table></td></tr>`; }).join('')
     : `<tr><td colspan="7" class="empty">Belum ada rakan armada.</td></tr>`;
 }
 $('flMonth').addEventListener('input', renderFleet);
@@ -884,8 +890,8 @@ $('pFleet').addEventListener('click', async e => {
 });
 $('flCsv').onclick = () => {
   const mo = $('flMonth').value;
-  download(`bayaran-rakan-${mo}.csv`, [['Bulan','Rakan','Telefon','Bank','No. akaun','Bahagian %','Bil. kereta','Hasil (RM)','Bayaran (RM)'],
-    ...payouts().map(x => [mo, x.w.name, x.w.phone, x.w.bank_name, x.w.bank_account, x.w.share_percent, x.n, x.rev.toFixed(2), x.pay.toFixed(2)])]);
+  download(`bayaran-rakan-${mo}.csv`, [['Bulan','Rakan','Telefon','Bank','No. akaun','Bahagian %','Bil. kereta','Hasil (RM)','Bahagian (RM)','Kos kereta (RM)','Kos tetap (RM)','Bayaran bersih (RM)'],
+    ...payouts().map(x => [mo, x.w.name, x.w.phone, x.w.bank_name, x.w.bank_account, x.w.share_percent, x.n, x.rev.toFixed(2), x.share.toFixed(2), x.exp.toFixed(2), x.fixed.toFixed(2), x.pay.toFixed(2)])]);
 };
 
 /* ---------- Affiliate ---------- */
@@ -2861,19 +2867,21 @@ window.addEventListener('afterprint', () => document.body.classList.remove('prin
 /* ---------- Penyata bulanan rakan armada ---------- */
 function ownerStatement(w, mo){
   const share = +w.share_percent || 0, cs = cars.filter(c => c.owner_id === w.id).sort(byName);
-  const ms = sales.filter(s => (s.start_date || '').startsWith(mo)), E = exps.filter(x => (x.spent_on || '').startsWith(mo));
-  let tRev = 0, tShare = 0, tExp = 0;
-  const rows = cs.map(c => { const L = ms.filter(s => s.car_id === c.id), rv = r2(L.reduce((a, s) => a + (+s.total || 0), 0)), sh = r2(rv * share / 100), ex = r2(E.filter(x => x.car_id === c.id).reduce((a, x) => a + (+x.amount || 0), 0));
-    tRev += rv; tShare += sh; tExp += ex;
-    return `<tr><td>${esc(carLbl(c))}</td><td class="num">${L.length}</td><td class="num">${L.reduce((a, s) => a + (+s.days || 0), 0)}</td><td class="num">${esc(rm(rv))}</td><td class="num">${esc(rm(sh))}</td><td class="num">${ex ? '−' + esc(rm(ex)) : '—'}</td><td class="num"><b>${esc(rm(r2(sh - ex)))}</b></td></tr>`; }).join('');
+  const ms = sales.filter(s => (s.start_date || '').startsWith(mo)), E = exps.filter(x => x.charge_owner !== false && (x.spent_on || '').startsWith(mo));
+  let tRev = 0, tShare = 0, tExp = 0, tFix = 0;
+  const rows = cs.map(c => { const y = ownerCarPay(w, c, mo), L = ms.filter(s => s.car_id === c.id), rv = y.rev, sh = y.sh, ex = y.ex, fx = y.fx;
+    tRev += rv; tShare += sh; tExp += ex; tFix += fx;
+    return `<tr><td>${esc(carLbl(c))}</td><td class="num">${L.length}</td><td class="num">${L.reduce((a, s) => a + (+s.days || 0), 0)}</td><td class="num">${esc(rm(rv))}</td><td class="num">${esc(rm(sh))}</td><td class="num">${ex ? '−' + esc(rm(ex)) : '—'}</td><td class="num">${fx ? '−' + esc(rm(fx)) : '—'}</td><td class="num"><b>${esc(rm(r2(sh - ex - fx)))}</b></td></tr>`; }).join('');
   const det = ms.filter(s => cs.some(c => c.id === s.car_id)).sort((a, b) => a.start_date < b.start_date ? -1 : 1).map(s => `<tr><td>${esc(fmtD(s.start_date))} – ${esc(fmtD(s.end_date))}</td><td>${esc(s.car_label)}</td><td class="num">${esc(s.days)}</td><td class="num">${esc(rm(s.total))}</td></tr>`).join('');
   const exr = E.filter(x => cs.some(c => c.id === x.car_id)).map(x => `<tr><td>${esc(fmtD(x.spent_on))}</td><td>${esc(carLbl(carById(x.car_id)))}</td><td>${esc(KS_CAT[x.category] || x.category)}${x.note ? ' — ' + esc(x.note) : ''}</td><td class="num">${esc(rm(x.amount))}</td></tr>`).join('');
+  const fxr = cs.map(c => { const f = fixedFor(c.id, mo, ownerCarPay(w, c, mo).rev, 'pemilik'); return Object.entries(f.by).filter(([, v]) => v).map(([k, v]) => `<tr><td>${esc(carLbl(c))}</td><td>${esc(FC_KIND[k] || k)}</td><td class="num">${esc(rm(r2(v)))}</td></tr>`).join(''); }).join('');
   printHtml(`Penyata rakan armada · ${monthName(mo)}`, `
     <p><b>${esc(w.name)}</b>${w.phone ? ' · ' + esc(w.phone) : ''}<br>${w.bank_name ? esc(w.bank_name) + ' ' + esc(w.bank_account || '') + '<br>' : ''}Bahagian pemilik: <b>${esc(share)}%</b></p>
-    <table><thead><tr><th>Kereta</th><th class="num">Sewaan</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Bahagian ${esc(share)}%</th><th class="num">Tolak kos</th><th class="num">Bersih</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Tiada kereta.</td></tr>'}</tbody>
-    <tfoot><tr><th>Jumlah</th><th></th><th></th><th class="num">${esc(rm(r2(tRev)))}</th><th class="num">${esc(rm(r2(tShare)))}</th><th class="num">${tExp ? '−' + esc(rm(r2(tExp))) : '—'}</th><th class="num">${esc(rm(r2(tShare - tExp)))}</th></tr></tfoot></table>
-    <p class="pr-big">Bayaran kepada pemilik: <b>${esc(rm(r2(tShare - tExp)))}</b></p>
+    <table><thead><tr><th>Kereta</th><th class="num">Sewaan</th><th class="num">Hari</th><th class="num">Hasil</th><th class="num">Bahagian ${esc(share)}%</th><th class="num">Kos kereta</th><th class="num">Kos tetap</th><th class="num">Bersih</th></tr></thead><tbody>${rows || '<tr><td colspan="8">Tiada kereta.</td></tr>'}</tbody>
+    <tfoot><tr><th>Jumlah</th><th></th><th></th><th class="num">${esc(rm(r2(tRev)))}</th><th class="num">${esc(rm(r2(tShare)))}</th><th class="num">${tExp ? '−' + esc(rm(r2(tExp))) : '—'}</th><th class="num">${tFix ? '−' + esc(rm(r2(tFix))) : '—'}</th><th class="num">${esc(rm(r2(tShare - tExp - tFix)))}</th></tr></tfoot></table>
+    <p class="pr-big">Bayaran kepada pemilik: <b>${esc(rm(r2(tShare - tExp - tFix)))}</b></p>
     ${det ? `<h2>Butiran sewaan</h2><table><thead><tr><th>Tarikh</th><th>Kereta</th><th class="num">Hari</th><th class="num">Jumlah</th></tr></thead><tbody>${det}</tbody></table>` : ''}
+    ${fxr ? `<h2>Kos tetap pemilik (${esc(monthName(mo))})</h2><table><thead><tr><th>Kereta</th><th>Perkara</th><th class="num">Bulan ini</th></tr></thead><tbody>${fxr}</tbody></table>` : ''}
     ${exr ? `<h2>Kos dicaj kepada pemilik</h2><table><thead><tr><th>Tarikh</th><th>Kereta</th><th>Perkara</th><th class="num">Jumlah</th></tr></thead><tbody>${exr}</tbody></table>` : ''}`);
 }
 $('flBody').addEventListener('click', e => { const b = e.target.closest('[data-ostmt]'); if (!b) return; const w = owners.find(x => x.id === b.dataset.ostmt); if (w) ownerStatement(w, $('flMonth').value || today().slice(0, 7)); });

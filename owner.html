@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612202304">
-<link rel="stylesheet" href="css/agent.css?v=202612202304">
-<link rel="stylesheet" href="css/owner.css?v=202612202304">
+<link rel="stylesheet" href="css/site.css?v=202612202313">
+<link rel="stylesheet" href="css/agent.css?v=202612202313">
+<link rel="stylesheet" href="css/owner.css?v=202612202313">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -111,7 +111,7 @@
         <div class="f"><label for="of_kind">Jenis</label><select id="of_kind"><option value="loan">🏦 Loan bank</option><option value="insurans">🛡️ Insurans</option><option value="cukai">📄 Cukai jalan</option><option value="rizab">🔧 Rizab penyelenggaraan</option><option value="lain">📍 Lain-lain</option></select></div>
         <div class="f"><label for="of_amount">Jumlah (RM)</label><input id="of_amount" type="number" min="0" step="0.01" required></div>
         <div class="f"><label for="of_freq">Setiap</label><select id="of_freq"><option value="bulan">bulan</option><option value="tahun">tahun</option><option value="hari">hari</option></select></div>
-        <div class="f"><label for="of_end">Tamat (pilihan)</label><input id="of_end" type="date"></div>
+        <div class="f"><label for="of_end">Tarikh loan/kos TAMAT (pilihan)</label><input id="of_end" type="date"><small class="small">Kosongkan jika masih berjalan. Bukan tarikh bayar bulanan.</small></div>
         <div class="f"><label for="of_label">Nota</label><input id="of_label" maxlength="80" placeholder="cth Maybank"></div>
         <div class="f full"><button type="submit" class="btn btn-pri">+ Tambah kos tetap</button></div>
       </form>
@@ -181,9 +181,9 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612202304"></script>
-<script src="js/common.js?v=202612202304"></script>
-<script src="js/owner.js?v=202612202304"></script>
-<script src="js/owner-docs.js?v=202612202304"></script>
+<script src="js/config.js?v=202612202313"></script>
+<script src="js/common.js?v=202612202313"></script>
+<script src="js/owner.js?v=202612202313"></script>
+<script src="js/owner-docs.js?v=202612202313"></script>
 </body>
 </html>

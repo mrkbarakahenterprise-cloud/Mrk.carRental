@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612202304">
+<link rel="stylesheet" href="css/admin.css?v=202612202313">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -225,7 +225,7 @@
     <div class="stats" id="flStats"></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Permohonan baharu</h3><a class="small" href="fleet.html" target="_blank">Lihat borang awam ↗</a></div><div id="appList"></div></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Rakan armada &amp; bayaran bulan ini</h3></div>
-      <table class="stack"><thead><tr><th>Rakan</th><th>Telefon</th><th class="num">Bahagian</th><th class="num">Kereta</th><th class="num">Hasil (RM)</th><th class="num">Bayaran (RM)</th><th></th></tr></thead><tbody id="flBody"></tbody></table></div>
+      <table class="stack"><thead><tr><th>Rakan</th><th>Telefon</th><th class="num">Bahagian</th><th class="num">Kereta</th><th class="num">Hasil (RM)</th><th class="num">Bayaran bersih (RM)</th><th></th></tr></thead><tbody id="flBody"></tbody></table></div>
   </div>
 
   <!-- AFFILIATE -->
@@ -1149,7 +1149,7 @@
     <div class="f"><label for="fc_amount" id="fcAmtL">Jumlah (RM)</label><input id="fc_amount" type="number" min="0" step="0.01" required></div>
     <div class="f"><label for="fc_freq">Setiap</label><select id="fc_freq"><option value="bulan">bulan</option><option value="tahun">tahun</option><option value="hari">hari</option><option value="peratus">% daripada hasil</option></select></div>
     <div class="f"><label for="fc_start">Mula</label><input id="fc_start" type="date"></div>
-    <div class="f"><label for="fc_end">Tamat (cth loan habis)</label><input id="fc_end" type="date"></div>
+    <div class="f"><label for="fc_end">Tarikh TAMAT (cth loan habis)</label><input id="fc_end" type="date"><small class="small">Kosongkan jika masih berjalan. Bukan tarikh bayar bulanan.</small></div>
     <div class="f"><label for="fc_borne">Ditanggung oleh</label><select id="fc_borne"><option value="syarikat">Syarikat</option><option value="pemilik">Pemilik kereta (rakan)</option></select></div>
     <div class="f fc-btns"><button type="button" class="btn" id="fcCancel">Batal</button><button type="button" class="btn pri" id="fcSave">+ Tambah kos tetap</button></div>
   </form>
@@ -1165,14 +1165,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612202304"></script>
-<script src="js/common.js?v=202612202304"></script>
+<script src="js/config.js?v=202612202313"></script>
+<script src="js/common.js?v=202612202313"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612202304"></script>
-<script src="js/idscan.js?v=202612202304"></script>
-<script src="js/waparse.js?v=202612202304"></script>
-<script src="js/admin.js?v=202612202304"></script>
-<script src="js/blur.js?v=202612202304"></script>
-<script src="js/staf-app.js?v=202612202304"></script>
+<script src="js/agreement-pdf.js?v=202612202313"></script>
+<script src="js/idscan.js?v=202612202313"></script>
+<script src="js/waparse.js?v=202612202313"></script>
+<script src="js/admin.js?v=202612202313"></script>
+<script src="js/blur.js?v=202612202313"></script>
+<script src="js/staf-app.js?v=202612202313"></script>
 </body>
 </html>
