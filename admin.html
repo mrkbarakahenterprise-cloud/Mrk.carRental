@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612201112">
+<link rel="stylesheet" href="css/admin.css?v=202612201126">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -100,6 +100,7 @@
   <a href="#affiliate" class="m-more"><svg class="ico"><use href="#i-star"/></svg>Affiliate</a>
   <div class="ngrp m-more">Tetapan</div>
   <a href="#tetapan" class="m-more"><svg class="ico"><use href="#i-gear"/></svg>Tetapan syarikat</a>
+  <a href="#sejarah" class="m-more"><svg class="ico"><use href="#i-gear"/></svg>Sejarah perubahan</a>
   <a href="#staf" class="ownerOnly hide m-more"><svg class="ico"><use href="#i-users"/></svg>Staf<span class="nbadge hide" id="reqBadge"></span></a>
   <div class="sp"></div><div class="sep"></div>
   <button type="button" class="theme-btn" data-theme-toggle><span class="sun-w"><svg class="ico sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="sun">Mod gelap</span><span class="moon">Mod terang</span></button>
@@ -303,6 +304,12 @@
   <div id="pNotis" class="hide">
     <div class="bar"><div><h2>🔔 Notifikasi</h2><div class="sub">Semua perkara yang perlu tindakan. Tekan untuk terus ke tempatnya.</div></div></div>
     <div id="ntList" class="nt-list"></div>
+  </div>
+  <div id="pLog" class="hide">
+    <div class="bar"><div><h2>📜 Sejarah perubahan</h2><div class="sub">Siapa tambah, ubah atau padam apa dalam sistem. Direkod automatik dan tidak boleh disunting.</div></div>
+      <div class="acts"><button class="btn" type="button" id="lgMore">Muat lagi</button></div></div>
+    <div class="lg-f"><input id="lgQ" type="search" placeholder="Cari pelanggan, no. invois, plat…" aria-label="Cari"><select id="lgWho" aria-label="Tapis ikut orang"><option value="">Semua orang</option></select><select id="lgTbl" aria-label="Tapis ikut jenis"><option value="">Semua jenis</option></select></div>
+    <div id="lgList" class="lg-list"></div>
   </div>
   <div id="pPromo" class="hide">
     <div class="bar"><div><h2>🏷️ Kod diskaun</h2><div class="sub">Kod untuk pelanggan masukkan semasa tempah di laman web. Diskaun dikira pada harga sewa biasa (bukan deposit / caj hantar) dan disemak semula oleh sistem. <b>Tidak digabung</b> dengan harga promo katalog, diskaun sewa panjang atau pakej — pelanggan dapat yang paling jimat antara kod atau promosi sedia ada.</div></div>
@@ -1158,14 +1165,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612201112"></script>
-<script src="js/common.js?v=202612201112"></script>
+<script src="js/config.js?v=202612201126"></script>
+<script src="js/common.js?v=202612201126"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612201112"></script>
-<script src="js/idscan.js?v=202612201112"></script>
-<script src="js/waparse.js?v=202612201112"></script>
-<script src="js/admin.js?v=202612201112"></script>
-<script src="js/blur.js?v=202612201112"></script>
-<script src="js/staf-app.js?v=202612201112"></script>
+<script src="js/agreement-pdf.js?v=202612201126"></script>
+<script src="js/idscan.js?v=202612201126"></script>
+<script src="js/waparse.js?v=202612201126"></script>
+<script src="js/admin.js?v=202612201126"></script>
+<script src="js/blur.js?v=202612201126"></script>
+<script src="js/staf-app.js?v=202612201126"></script>
 </body>
 </html>

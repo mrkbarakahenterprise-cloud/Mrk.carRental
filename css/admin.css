@@ -916,3 +916,12 @@ body:has(#nav.hide) .fab-wrap{display:none}
 .tr-rates th{text-align:left;font-size:12px;color:var(--mute);padding:4px}.tr-rates td{padding:3px}
 .tr-rates input{width:100%;min-width:56px;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--card);color:var(--ink);font:inherit}
 .tr-rates .wrapx{overflow-x:auto}
+.lg-f{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.lg-f input{flex:1 1 220px}.lg-f select{flex:0 1 200px}
+.lg-list{display:grid;gap:8px}
+.lg-row{display:grid;grid-template-columns:36px 1fr;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb)}
+.lg-ic{font-size:22px;line-height:1.2}
+.lg-h{font-size:14px}.lg-h span{color:var(--mut,#6b7280)}
+.lg-l{font-weight:700;margin-top:2px}
+.lg-c{margin:6px 0 0 16px;padding:0;font-size:13px;display:grid;gap:2px}.lg-c s{color:#dc2626;opacity:.75}
+.lg-t{font-size:12px;color:var(--mut,#6b7280);margin-top:6px}
+.lg-padam{border-color:rgba(220,38,38,.35)}

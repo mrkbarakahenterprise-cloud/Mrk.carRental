@@ -1474,3 +1474,9 @@ end $function$;
 -- doc_view tambah 'parent_total' & 'parent_paid_upto' (jumlah resit invois sama setakat resit ini) untuk paparan baki.
 -- Definisi penuh doc_view terkini: lihat migrasi Supabase "receipt_paid_amount_only".
 -- =====================================================================
+
+-- ===== Sejarah perubahan / audit_log (2026-12-20) =====
+-- audit_log: siapa (staf/rakan/sistem), bila, jadual, row_id, tambah/ubah/padam, label, changes {medan:[lama,baru]}.
+-- Trigger zz_audit (audit_trg, security definer) pada car_blocks, documents, agreements, bookings, sales, cars, charter_trips,
+--   promo_codes, payments, blacklist, car_expenses, car_fixed_costs, mileage, incidents, runner_jobs, staff, settings,
+--   fleet_owners, agents, car_outsource, reviews, inspections. Staf baca sahaja (RLS); tiada insert/update/delete dari klien.

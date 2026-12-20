@@ -123,7 +123,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis', trip:'pTrip'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis', trip:'pTrip', sejarah:'pLog'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -1108,7 +1108,7 @@ function renderHariIni(){
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
   const IC = { '#perjanjian':'📝', '#runner':'🚚', '#serah':'📸', '#dokumen':'🧾', '#kod':'🏷️', '#statistik':'📊', '#pembekal':'🔎', '#gps':'📍', '#prestasi':'📈', '#kos':'🔧', '#laporan':'📑',
-    '#pelanggan':'👥', '#ulasan':'⭐', '#trip':'🧑‍✈️', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#senarai-hitam':'⛔', '#hitam':'⛔' };
+    '#pelanggan':'👥', '#ulasan':'⭐', '#trip':'🧑‍✈️', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#sejarah':'📜', '#senarai-hitam':'⛔', '#hitam':'⛔' };
   const els = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide'));
   let html = '<div class="mg-head"><b>Lagi</b><span>Semua alat, dikumpul ikut tugas</span></div>', open = false, foot = [];
   els.forEach(el => {
@@ -2267,6 +2267,7 @@ async function reloadBl(){ const { data } = await sb.from('blacklist').select('*
 async function reloadExps(){ const { data } = await sb.from('car_expenses').select('*').order('spent_on', { ascending:false }); exps = data || []; renderKos(); renderLaporan(); }
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
+  if (h === 'sejarah') loadLog(true);
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
   if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips();
 }
@@ -4133,3 +4134,33 @@ $('pfAi').onclick = async () => {
 
 boot();
 }
+
+/* ---------- Sejarah perubahan (audit_log) ---------- */
+let logRows = [], logOff = 0;
+const LG_T = { car_blocks:'Jadual / tempahan', documents:'Invois / resit / sebut harga', agreements:'Perjanjian', bookings:'Tempahan web', sales:'Jualan', cars:'Kereta', charter_trips:'Trip pemandu', promo_codes:'Kod diskaun', payments:'Bayaran', blacklist:'Senarai hitam', car_expenses:'Kos kereta', car_fixed_costs:'Kos tetap', mileage:'Mileage', incidents:'Saman & rosak', runner_jobs:'Tugasan runner', staff:'Staf', settings:'Tetapan', fleet_owners:'Rakan armada', agents:'Ejen', car_outsource:'Kereta outsource', reviews:'Ulasan', inspections:'Serah & pulang' };
+const LG_A = { tambah:['➕','Tambah'], ubah:['✏️','Ubah'], padam:['🗑️','Padam'] };
+const LG_F = { total:'Jumlah', price:'Harga', deposit:'Deposit', paid:'Dibayar', paid_amount:'Dibayar', customer:'Pelanggan', phone:'Telefon', start_date:'Tarikh mula', end_date:'Tarikh tamat', start_time:'Masa mula', end_time:'Masa tamat', status:'Status', label:'Label', items:'Perkara', notes:'Catatan', note:'Catatan', discount:'Diskaun', car_id:'Kereta', delivery_fee:'Caj hantar', out_place:'Lokasi hantar', in_place:'Lokasi ambil', subtotal:'Subjumlah', due_date:'Tarikh akhir', amount:'Amaun', plate:'Plat', name:'Nama' };
+async function loadLog(reset){
+  if (reset) { logRows = []; logOff = 0; }
+  const { data, error } = await sb.from('audit_log').select('*').order('id', { ascending:false }).range(logOff, logOff + 299);
+  if (error) { $('lgList').innerHTML = `<p class="empty">Gagal memuat: ${esc(error.message)}</p>`; return; }
+  logRows = logRows.concat(data || []); logOff += (data || []).length;
+  $('lgMore').classList.toggle('hide', (data || []).length < 300);
+  const who = [...new Set(logRows.map(r => r.actor_name).filter(Boolean))].sort(), tb = [...new Set(logRows.map(r => r.tbl))];
+  const sw = $('lgWho').value, st = $('lgTbl').value;
+  $('lgWho').innerHTML = '<option value="">Semua orang</option>' + who.map(w => `<option>${esc(w)}</option>`).join(''); $('lgWho').value = sw;
+  $('lgTbl').innerHTML = '<option value="">Semua jenis</option>' + tb.map(t => `<option value="${esc(t)}">${esc(LG_T[t] || t)}</option>`).join(''); $('lgTbl').value = st;
+  renderLog();
+}
+const lgVal = (k, v) => { if (v === '' || v == null) return '—'; if (k === 'car_id') { const c = carById(v); return c ? carLbl(c) : v.slice(0, 8); } if (k === 'items') { try { return JSON.parse(v).map(i => `${(i.d || '').split('\n')[0]} ${i.q}×${i.p}`).join('; '); } catch (e) { return v; } } return v.length > 120 ? v.slice(0, 120) + '…' : v; };
+function renderLog(){
+  const q = $('lgQ').value.trim().toLowerCase(), w = $('lgWho').value, t = $('lgTbl').value;
+  const L = logRows.filter(r => (!w || r.actor_name === w) && (!t || r.tbl === t) && (!q || `${r.label || ''} ${r.actor_name || ''} ${JSON.stringify(r.changes || '')}`.toLowerCase().includes(q)));
+  $('lgList').innerHTML = L.length ? L.map(r => { const a = LG_A[r.action] || ['•', r.action];
+    const ch = r.changes ? Object.entries(r.changes).filter(([k]) => !/_at$|^id$|owner_id|created_by|source_id|parent_id|sale_id/.test(k)).slice(0, 8).map(([k, [o, n]]) => `<li><b>${esc(LG_F[k] || k)}</b>: <s>${esc(lgVal(k, o))}</s> → ${esc(lgVal(k, n))}</li>`).join('') : '';
+    return `<div class="lg-row lg-${esc(r.action)}"><div class="lg-ic" aria-hidden="true">${a[0]}</div><div class="lg-b"><div class="lg-h"><b>${esc(r.actor_name || '—')}</b> ${esc(a[1].toLowerCase())} <span>${esc(LG_T[r.tbl] || r.tbl)}</span></div>
+      <div class="lg-l">${esc(r.label || '')}</div>${ch ? `<ul class="lg-c">${ch}</ul>` : ''}<div class="lg-t">${esc(new Date(r.at).toLocaleString('en-GB', { timeZone:'Asia/Kuala_Lumpur', day:'2-digit', month:'short', hour:'numeric', minute:'2-digit', hour12:true }))}</div></div></div>`; }).join('')
+    : '<p class="empty">Tiada rekod lagi. Sejarah mula direkod dari sekarang.</p>';
+}
+['lgQ','lgWho','lgTbl'].forEach(i => $(i).addEventListener('input', renderLog));
+$('lgMore').onclick = () => loadLog(false);
