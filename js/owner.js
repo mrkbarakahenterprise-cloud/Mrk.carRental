@@ -160,6 +160,7 @@ function renderOfc(){
 $('ofForm').addEventListener('submit', async e => {
   e.preventDefault();
   const o = { car_id: $('of_car').value, kind: $('of_kind').value, amount: +$('of_amount').value, freq: $('of_freq').value, end_date: $('of_end').value || null, label: $('of_label').value.trim() || null, borne_by: 'pemilik' };
+  if (o.kind === 'loan' && o.end_date && o.end_date <= addDays(today(), 60) && !confirm('Tarikh TAMAT ' + o.end_date + ' bermaksud loan berhenti ditolak selepas tarikh ini. Jika ini tarikh bayar bulanan, kosongkan medan Tamat dan tulis tarikh bayar dalam Catatan. Teruskan simpan?')) return;
   const { error } = await sbO.from('car_fixed_costs').insert(o); if (error) return toast('Gagal: ' + error.message);
   $('ofForm').reset(); toast('Kos tetap disimpan'); loadOfc();
 });

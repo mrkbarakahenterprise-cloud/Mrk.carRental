@@ -4115,6 +4115,7 @@ $('fcSave').onclick = async () => {
     start_date: $('fc_start').value || null, end_date: $('fc_end').value || null, borne_by: $('fc_borne').value };
   if (o.freq === 'peratus' && o.amount > 100) return $('fcErr').textContent = 'Peratus mesti 0–100.';
   if (o.start_date && o.end_date && o.end_date < o.start_date) return $('fcErr').textContent = 'Tarikh tamat sebelum tarikh mula.';
+  if (o.kind === 'loan' && o.end_date && o.end_date <= addDays(today(), 60) && !confirm('Tarikh TAMAT ' + o.end_date + ' bermaksud loan berhenti ditolak selepas tarikh ini. Jika ini tarikh bayar bulanan, kosongkan medan Tamat dan tulis tarikh bayar dalam Catatan. Teruskan simpan?')) return;
   const { error } = fcEdit ? await sb.from('car_fixed_costs').update(o).eq('id', fcEdit.id) : await sb.from('car_fixed_costs').insert(o);
   if (error) return $('fcErr').textContent = 'Gagal: ' + error.message;
   toast('Kos tetap disimpan'); await loadFixed(); openPf(pfCar);
