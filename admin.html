@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612240154">
+<link rel="stylesheet" href="css/admin.css?v=202612240158">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -306,6 +306,7 @@
     <div class="bar"><div><h2>🤝 Job luar</h2><div class="sub">Kereta owner luar (bukan dalam armada). Pelanggan bayar ke akaun syarikat, kita bayar owner &amp; simpan komisen. Masuk Jadual, Hari ini, Runner &amp; notifikasi 9 malam.</div></div>
       <div class="row"><button class="btn pri" type="button" id="jlAdd">+ Job luar</button></div></div>
     <div class="hi-kpis" id="jlKpi"></div>
+    <div id="jlStaff"></div>
     <div class="chipbar" id="jlTabs"></div>
     <div id="jlList" class="tr-list"></div>
   </div>
@@ -524,6 +525,7 @@
   <form id="jlForm" class="fgrid" autocomplete="off">
     <div class="f"><label for="jl_status">Status</label><select id="jl_status"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="batal">Batal</option></select></div>
     <div class="f"><label for="jl_hand">Siapa serah kereta</label><select id="jl_hand"><option value="owner">Owner hantar sendiri</option><option value="kita">Runner kita</option><option value="pelanggan">Pelanggan ambil sendiri</option></select></div>
+    <div class="f full"><label for="jl_staff">Staf yang dapat job (untuk kira komisen)</label><input id="jl_staff" maxlength="80" list="jlStaffL"><datalist id="jlStaffL"></datalist></div>
     <div class="f full jl-h">👤 Pelanggan</div>
     <div class="f"><label for="jl_cname">Nama pelanggan *</label><input id="jl_cname" maxlength="120" required></div>
     <div class="f"><label for="jl_cphone">Telefon pelanggan</label><input id="jl_cphone" inputmode="tel" maxlength="40"></div>
@@ -1209,14 +1211,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612240154"></script>
-<script src="js/common.js?v=202612240154"></script>
+<script src="js/config.js?v=202612240158"></script>
+<script src="js/common.js?v=202612240158"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612240154"></script>
-<script src="js/idscan.js?v=202612240154"></script>
-<script src="js/waparse.js?v=202612240154"></script>
-<script src="js/admin.js?v=202612240154"></script>
-<script src="js/blur.js?v=202612240154"></script>
-<script src="js/staf-app.js?v=202612240154"></script>
+<script src="js/agreement-pdf.js?v=202612240158"></script>
+<script src="js/idscan.js?v=202612240158"></script>
+<script src="js/waparse.js?v=202612240158"></script>
+<script src="js/admin.js?v=202612240158"></script>
+<script src="js/blur.js?v=202612240158"></script>
+<script src="js/staf-app.js?v=202612240158"></script>
 </body>
 </html>

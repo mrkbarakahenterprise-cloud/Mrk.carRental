@@ -934,6 +934,7 @@ $('afForm').addEventListener('submit', async e => {
 
 /* ---------- Tempahan masuk ---------- */
 let bookings = [], bkFilter = 'baru', pendingBooking = null, myName = '';
+Object.defineProperty(window, 'kvCtx', { configurable: true, get: () => ({ cfg, myName }) }); // untuk kod di luar blok (Job luar)
 const BK_ST = { baru:'Baru', disahkan:'Disahkan', selesai:'Selesai (jualan)', batal:'Batal' };
 async function loadBookings(){
   const { data, error } = await sb.from('bookings').select('*').order('created_at', { ascending:false }).limit(500);
@@ -4251,6 +4252,9 @@ function renderLuar(){
   const owe = live.filter(j => +j.owner_pay && !j.owner_paid_at).reduce((a, j) => a + +j.owner_pay, 0), mL = live.filter(j => (j.start_date || '').startsWith(mo));
   $('jlKpi').innerHTML = `<div class="hi-kpi"><b>${near}</b><span>Hari ini &amp; esok</span></div><div class="hi-kpi k-due"><b>${esc(rm(r2(owe)))}</b><span>Belum bayar owner</span></div>`
     + `<div class="hi-kpi k-in"><b>${esc(rm(r2(mL.reduce((a, j) => a + jlCom(j), 0))))}</b><span>Komisen bulan ini</span></div><div class="hi-kpi"><b>${esc(rm(r2(mL.reduce((a, j) => a + (+j.cust_price || 0), 0))))}</b><span>Kutipan bulan ini (${mL.length} job)</span></div>`;
+  { const by = new Map(); mL.forEach(j => { const k = j.staff_name || 'Tiada nama staf', x = by.get(k) || { n: 0, c: 0, r: 0 }; x.n++; x.c += jlCom(j); x.r += +j.cust_price || 0; by.set(k, x); });
+    const L2 = [...by].sort((a, b) => b[1].c - a[1].c);
+    $('jlStaff').innerHTML = L2.length ? `<div class="panel jl-st"><b>🏆 Komisen ikut staf — ${esc(new Date(t).toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }))}</b>${L2.map(([k, x], i) => `<div class="jl-st-r"><span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '•'} ${esc(k)}</span><span class="small">${x.n} job · jualan ${esc(rm(r2(x.r)))}</span><b>${esc(rm(r2(x.c)))}</b></div>`).join('')}</div>` : ''; }
   const act = j => j.status === 'aktif' && j.end_date >= t, todo = jlJobs.filter(j => jlTodo(j).length);
   const F = [['aktif', 'Akan datang / berjalan', jlJobs.filter(act).length], ['todo', 'Perlu tindakan', todo.length], ['selesai', 'Selesai'], ['batal', 'Batal'], ['semua', 'Semua', jlJobs.length]];
   $('jlTabs').innerHTML = F.map(([k, l, n]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${jlFilter === k}">${l} <b>${n ?? jlJobs.filter(j => j.status === k).length}</b></button>`).join('');
@@ -4258,17 +4262,17 @@ function renderLuar(){
   $('jlList').innerHTML = L.length ? L.map(j => { const td = jlTodo(j), st = j.status === 'aktif' ? (j.start_date > t ? ['Akan datang', 'b'] : j.end_date >= t ? ['Berjalan', 'o'] : ['Tamat — tandakan selesai', 'r']) : j.status === 'selesai' ? ['Selesai', 'g'] : ['Batal', 'x'];
     return `<article class="tr-card jl-card s-${esc(j.status)}"><div class="tr-h"><b>🤝 ${esc(j.car_label)}${j.car_plate ? ' · ' + esc(j.car_plate) : ''}</b><span class="hp ${st[1]}">${esc(st[0])}</span></div>
       <div class="tr-rt">🟢 ${esc(fmtD(j.start_date))}${j.start_time ? ' ' + esc(jlTm(j.start_time)) : ''}${j.pickup_place ? ' · ' + esc(j.pickup_place) : ''}<br>🟥 ${esc(fmtD(j.end_date))}${j.end_time ? ' ' + esc(jlTm(j.end_time)) : ''}${j.return_place ? ' · ' + esc(j.return_place) : ''}</div>
-      <div class="tr-m"><span class="hp x">${esc(j.ref)}</span><span class="hp x">👤 ${esc(j.cust_name)}${j.cust_phone ? ' · ' + esc(j.cust_phone) : ''}</span>${j.owner_name || j.owner_phone ? `<span class="hp x">🔑 Owner: ${esc(j.owner_name || '')}${j.owner_phone ? ' · ' + esc(j.owner_phone) : ''}</span>` : ''}<span class="hp b">🚚 ${esc(JL_HAND[j.handover] || j.handover)}</span></div>
+      <div class="tr-m"><span class="hp x">${esc(j.ref)}</span><span class="hp x">👤 ${esc(j.cust_name)}${j.cust_phone ? ' · ' + esc(j.cust_phone) : ''}</span>${j.owner_name || j.owner_phone ? `<span class="hp x">🔑 Owner: ${esc(j.owner_name || '')}${j.owner_phone ? ' · ' + esc(j.owner_phone) : ''}</span>` : ''}<span class="hp b">🚚 ${esc(JL_HAND[j.handover] || j.handover)}</span>${j.staff_name ? `<span class="hp g">🧑‍💼 ${esc(j.staff_name)}</span>` : ''}</div>
       <div class="jl-money"><div>Pelanggan<b>${j.cust_price != null ? esc(rm(j.cust_price)) : '—'}</b>${+j.cust_price ? (+j.cust_paid >= (+j.cust_price + (+j.deposit || 0)) ? '✅ dibayar' : `diterima ${esc(rm(j.cust_paid))}`) : ''}</div><div>Owner<b>${j.owner_pay != null ? esc(rm(j.owner_pay)) : '—'}</b>${j.owner_paid_at ? '✅ dibayar ' + esc(fmtD(j.owner_paid_at)) : +j.owner_pay ? '⏳ belum' : ''}</div><div>Komisen<b>${esc(rm(jlCom(j)))}</b>${+j.deposit ? `deposit ${esc(rm(j.deposit))}${j.deposit_back ? ' ✅' : ''}` : ''}</div></div>
       ${td.length ? `<div class="small" style="color:#b45309;font-weight:700">⚠️ ${td.map(esc).join(' · ')}</div>` : ''}${j.note ? `<div class="small">📝 ${esc(j.note)}</div>` : ''}
       <div class="tr-acts"><button type="button" class="pri" data-jlx="edit" data-id="${esc(j.id)}">✏️ Kemas kini</button>${j.owner_phone ? `<button type="button" data-jlx="owner" data-id="${esc(j.id)}">💬 Hantar job ke owner</button>` : ''}${j.cust_phone ? `<button type="button" data-jlx="cust" data-id="${esc(j.id)}">💬 Sahkan dengan pelanggan</button>` : ''}${j.status === 'aktif' && j.end_date < t ? `<button type="button" data-jlx="done" data-id="${esc(j.id)}">✅ Tandakan selesai</button>` : ''}</div></article>`; }).join('')
     : `<div class="panel nt-ok"><b>🤝</b>${jlFilter === 'todo' ? 'Tiada tindakan tertunggak.' : 'Tiada job luar. Tekan "+ Job luar" untuk rekod job kereta owner luar.'}</div>`;
 }
-function jlOwnerText(j){ const co = cfg.name || 'Klang Valley Car Rental';
+function jlOwnerText(j){ const co = kvCtx.cfg.name || 'Klang Valley Car Rental';
   return [`Salam Sejahtera ${j.owner_name || ''}, ada job sewa daripada ${co} 🙏`, '', `🚗 *${j.car_label}*${j.car_plate ? ' · ' + j.car_plate : ''} · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jlTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jlTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
     j.handover === 'owner' ? `👤 Pelanggan: ${j.cust_name}${j.cust_phone ? ' · ' + j.cust_phone : ''}` : null, j.handover === 'owner' ? '🚚 Owner hantar & ambil kereta sendiri' : j.handover === 'kita' ? '🚚 Runner kami akan ambil & hantar' : '🚚 Pelanggan ambil sendiri',
     j.owner_pay != null ? `💵 Bayaran kepada owner: ${rm(j.owner_pay)}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n'); }
-function jlCustText(j){ const co = cfg.name || 'Klang Valley Car Rental', bal = r2((+j.cust_price || 0) + (+j.deposit || 0) - (+j.cust_paid || 0));
+function jlCustText(j){ const co = kvCtx.cfg.name || 'Klang Valley Car Rental', bal = r2((+j.cust_price || 0) + (+j.deposit || 0) - (+j.cust_paid || 0));
   return [`Salam Sejahtera ${j.cust_name}, terima kasih kerana menyewa dengan ${co} 🙏`, '', `🚗 *${j.car_label}* · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jlTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jlTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
     +j.cust_price ? `\n💰 Harga sewa: ${rm(j.cust_price)}${+j.cust_paid ? `\n✅ Sudah dibayar: ${rm(j.cust_paid)}` : ''}${bal > 0 ? `\n🔴 Baki: ${rm(bal)}` : ''}` : null, +j.deposit ? `🔒 Deposit: ${rm(j.deposit)}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n'); }
 function jlOpen(j){
@@ -4277,7 +4281,8 @@ function jlOpen(j){
   v('jl_status', j?.status || 'aktif'); v('jl_hand', j?.handover || 'owner'); v('jl_cname', j?.cust_name); v('jl_cphone', j?.cust_phone); v('jl_car', j?.car_label); v('jl_plate', j?.car_plate);
   v('jl_oname', j?.owner_name); v('jl_ophone', j?.owner_phone); v('jl_obank', j?.owner_bank); v('jl_sd', j?.start_date || addDays(today(), 1)); v('jl_st', j?.start_time?.slice(0, 5)); v('jl_sp', j?.pickup_place);
   v('jl_ed', j?.end_date); v('jl_et', j?.end_time?.slice(0, 5)); v('jl_ep', j?.return_place); v('jl_price', j?.cust_price); v('jl_opay', j?.owner_pay); v('jl_dep', j?.deposit); v('jl_paid', j ? j.cust_paid : '');
-  $('jl_opaid').checked = !!j?.owner_paid_at; $('jl_depb').checked = !!j?.deposit_back; v('jl_note', j?.note);
+  $('jl_opaid').checked = !!j?.owner_paid_at; $('jl_depb').checked = !!j?.deposit_back; v('jl_note', j?.note); v('jl_staff', j ? j.staff_name : kvCtx.myName);
+  $('jlStaffL').innerHTML = [...new Set([kvCtx.myName, ...jlJobs.map(x => x.staff_name)].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
   jlCalc(); $('jlov').classList.remove('hide');
 }
 function jlCalc(){ const p = +$('jl_price').value || 0, o = +$('jl_opay').value || 0, pd = +$('jl_paid').value || 0, dp = +$('jl_dep').value || 0;
@@ -4301,7 +4306,7 @@ $('jlSave').onclick = async () => {
   const o = { status: $('jl_status').value, handover: $('jl_hand').value, cust_name: tx('jl_cname'), cust_phone: tx('jl_cphone'), car_label: tx('jl_car'), car_plate: tx('jl_plate'),
     owner_name: tx('jl_oname'), owner_phone: tx('jl_ophone'), owner_bank: tx('jl_obank'), start_date: $('jl_sd').value, start_time: $('jl_st').value || null, pickup_place: tx('jl_sp'),
     end_date: $('jl_ed').value, end_time: $('jl_et').value || null, return_place: tx('jl_ep'), cust_price: n('jl_price'), owner_pay: n('jl_opay'), deposit: n('jl_dep'), cust_paid: n('jl_paid') || 0,
-    owner_paid_at: $('jl_opaid').checked ? (jlEdit?.owner_paid_at || today()) : null, deposit_back: $('jl_depb').checked, note: tx('jl_note'), updated_at: new Date().toISOString() };
+    owner_paid_at: $('jl_opaid').checked ? (jlEdit?.owner_paid_at || today()) : null, deposit_back: $('jl_depb').checked, note: tx('jl_note'), staff_name: tx('jl_staff'), updated_at: new Date().toISOString() };
   $('jlSave').disabled = true;
   const { error } = jlEdit ? await sb.from('outside_jobs').update(o).eq('id', jlEdit.id) : await sb.from('outside_jobs').insert(o);
   $('jlSave').disabled = false;

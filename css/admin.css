@@ -941,3 +941,4 @@ tr.jd-luar th.jd-car{background:#fff7ed}:root[data-theme=dark] tr.jd-luar th.jd-
 #jlKpi .hi-kpi b{font-size:17px;white-space:nowrap}
 #jlForm label.chk{display:flex;gap:10px;align-items:center;margin:2px 0}#jlForm label.chk input{flex:none;width:22px;height:22px;margin:0}
 .r-luar .hi-tx{min-width:0;flex:1}.r-luar .hi-tx b,.r-luar .hi-tx small{display:block;white-space:normal}
+.jl-st{margin:10px 0;display:grid;gap:6px}.jl-st-r{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:6px}.jl-st-r b{color:#16a34a}
