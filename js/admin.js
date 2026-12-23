@@ -2275,7 +2275,7 @@ function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderK
 function onPage(h){
   if (h === 'sejarah') loadLog(true);
   if (h === 'notis') setTimeout(() => { try { PUSH.state(); } catch (e) {} }, 0);
-  if (h === 'runner') { rDay = 0; $('rDate').value = ''; renderRunner(); }
+  if (h === 'runner') { const q = new URLSearchParams(location.search); rDay = q.get('rday') === '1' ? 1 : 0; if (q.has('rday')) { q.delete('rday'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } $('rDate').value = ''; renderRunner(); }
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
   if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips();
 }
