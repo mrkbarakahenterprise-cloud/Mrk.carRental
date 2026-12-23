@@ -1,6 +1,6 @@
 // Service worker — app Panel Staf (skop: admin.html sahaja)
 // Rangkaian dahulu (supaya sentiasa versi terkini), simpanan sebagai sandaran bila luar talian.
-const V = 'staf-202612220050';
+const V = 'staf-202612240112';
 const SHELL = ['admin.html', 'offline-staf.html', 'css/admin.css', 'js/config.js', 'js/common.js', 'js/admin.js', 'assets/app/staf-192.png', 'assets/app/staf-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
@@ -19,5 +19,19 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(V);
     if (nav) return (await c.match('admin.html')) || (await c.match('offline-staf.html'));
     return (await c.match(r)) || (await c.match(r, { ignoreSearch: true })) || Response.error();
+  }));
+});
+
+// Push notifikasi
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'KV Staf', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'KV Staf', { body: d.body || '', icon: 'assets/app/staf-192.png', badge: 'assets/app/staf-192.png', tag: d.tag || undefined, data: { url: d.url || 'admin.html#notis' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || 'admin.html#notis', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+    for (const c of L) if (c.url.includes('admin.html')) { if ('navigate' in c) c.navigate(url); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

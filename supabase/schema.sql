@@ -1480,3 +1480,9 @@ end $function$;
 -- Trigger zz_audit (audit_trg, security definer) pada car_blocks, documents, agreements, bookings, sales, cars, charter_trips,
 --   promo_codes, payments, blacklist, car_expenses, car_fixed_costs, mileage, incidents, runner_jobs, staff, settings,
 --   fleet_owners, agents, car_outsource, reviews, inspections. Staf baca sahaja (RLS); tiada insert/update/delete dari klien.
+
+-- ===== Push notifikasi staf (2026-12-24) — dijalankan manual via SQL Editor (supabase/manual/staff_push.sql) =====
+-- pg_net; push_config (push_key + VAPID dijana oleh Edge Function push-send), push_subs (telefon staf, RLS user sendiri).
+-- notify_staff(title, body, url, user, tag) → net.http_post ke functions/v1/push-send (header x-push-key).
+-- push_events() trigger zz_push: bookings, charter_trips, agreements(ditandatangan), fleet_applications, supply_offers, reviews(submitted), staff_requests.
+-- grant select,update on push_config / select,update,delete on push_subs to service_role.

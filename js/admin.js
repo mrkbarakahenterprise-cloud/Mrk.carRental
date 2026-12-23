@@ -2274,6 +2274,7 @@ async function reloadExps(){ const { data } = await sb.from('car_expenses').sele
 function renderOps(){ renderSerah(); renderInsiden(); renderPelanggan(); renderKos(); renderLaporan(); renderUtama(); renderRunner(); }
 function onPage(h){
   if (h === 'sejarah') loadLog(true);
+  if (h === 'notis') setTimeout(() => { try { PUSH.state(); } catch (e) {} }, 0);
   if (h === 'runner') { rDay = 0; $('rDate').value = ''; renderRunner(); }
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
   if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips();
@@ -4174,3 +4175,42 @@ function renderLog(){
 }
 ['lgQ','lgWho','lgTbl'].forEach(i => $(i).addEventListener('input', renderLog));
 $('lgMore').onclick = () => loadLog(false);
+
+/* ---------- Push notifikasi telefon (staf) ---------- */
+const PUSH = (() => {
+  const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  const ui = (txt, on) => { $('pushSt').textContent = txt; $('pushOn').classList.toggle('hide', !!on); $('pushTest').classList.toggle('hide', !on); $('pushOff').classList.toggle('hide', !on); $('pushBox').classList.toggle('on', !!on); };
+  const reg = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(() => r(new Error('Service worker belum sedia — tutup & buka semula app.')), 8000))]);
+  async function state(){
+    if (!ok) { ui(ios && !app ? 'iPhone: pasang app KV Staf ke Skrin Utama dulu (Kongsi → Add to Home Screen), kemudian buka dari ikon app.' : 'Pelayar ini tidak menyokong notifikasi. Guna Chrome (Android) atau app KV Staf (iPhone).', false); $('pushOn').classList.add('hide'); return; }
+    if (Notification.permission === 'denied') { ui('Notifikasi disekat. Buka Tetapan telefon → Notifikasi → KV Staf → benarkan.', false); return; }
+    try { const r = await reg(), s = await r.pushManager.getSubscription(); ui(s && Notification.permission === 'granted' ? '✅ Aktif di telefon ini — tempahan baru, trip pemandu, perjanjian & job runner esok.' : 'Belum aktif di telefon ini.', !!(s && Notification.permission === 'granted')); }
+    catch (e) { ui('Belum aktif di telefon ini.', false); }
+  }
+  async function on(){
+    try {
+      $('pushOn').disabled = true;
+      const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Kebenaran notifikasi tidak diberi.'); return state(); }
+      const { data: key, error: ke } = await sb.rpc('push_public_key'); if (ke || !key) throw new Error('Kunci notifikasi belum sedia.');
+      const r = await reg(); let s = await r.pushManager.getSubscription();
+      if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      const j = s.toJSON();
+      await sb.from('push_subs').delete().eq('endpoint', j.endpoint);
+      const { error } = await sb.from('push_subs').insert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) });
+      if (error) throw error;
+      toast('Notifikasi dihidupkan ✓ Tekan "Uji" untuk cuba.');
+    } catch (e) { toast('Gagal hidupkan notifikasi: ' + (e.message || e)); }
+    finally { $('pushOn').disabled = false; state(); }
+  }
+  async function off(){
+    try { const r = await reg(), s = await r.pushManager.getSubscription(); if (s) { await sb.from('push_subs').delete().eq('endpoint', s.endpoint); await s.unsubscribe(); } toast('Notifikasi dimatikan di telefon ini.'); } catch (e) { toast('Gagal: ' + (e.message || e)); }
+    state();
+  }
+  async function test(){ const { error } = await sb.rpc('push_test'); toast(error ? 'Gagal: ' + error.message : 'Notifikasi ujian dihantar — tunggu beberapa saat…'); }
+  $('pushOn').onclick = on; $('pushOff').onclick = off; $('pushTest').onclick = test;
+  return { state };
+})();
+if (location.hash === '#notis') PUSH.state();
