@@ -4233,7 +4233,7 @@ if (location.hash === '#notis') PUSH.state();
 var JL_HAND = { owner: 'Owner hantar sendiri', kita: 'Runner kita', pelanggan: 'Pelanggan ambil sendiri' };
 const jlCom = j => r2((+j.cust_price || 0) - (+j.owner_pay || 0));
 const jlTodo = j => { if (j.status === 'batal') return []; const t = today(), L = [];
-  if (+j.cust_price && +j.cust_paid < +j.cust_price && j.start_date <= t) L.push(`Pelanggan baki ${rm(r2(+j.cust_price - +j.cust_paid))}`);
+  const due = r2((+j.cust_price || 0) + (+j.deposit || 0)); if (due && +j.cust_paid < due && j.start_date <= t) L.push(`Pelanggan baki ${rm(r2(due - +j.cust_paid))}`);
   if (+j.owner_pay && !j.owner_paid_at && j.start_date <= t) L.push(`Belum bayar owner ${rm(j.owner_pay)}`);
   if (+j.deposit && !j.deposit_back && j.end_date < t) L.push(`Deposit ${rm(j.deposit)} belum dipulang`);
   return L; };
@@ -4259,7 +4259,7 @@ function renderLuar(){
     return `<article class="tr-card jl-card s-${esc(j.status)}"><div class="tr-h"><b>🤝 ${esc(j.car_label)}${j.car_plate ? ' · ' + esc(j.car_plate) : ''}</b><span class="hp ${st[1]}">${esc(st[0])}</span></div>
       <div class="tr-rt">🟢 ${esc(fmtD(j.start_date))}${j.start_time ? ' ' + esc(jlTm(j.start_time)) : ''}${j.pickup_place ? ' · ' + esc(j.pickup_place) : ''}<br>🟥 ${esc(fmtD(j.end_date))}${j.end_time ? ' ' + esc(jlTm(j.end_time)) : ''}${j.return_place ? ' · ' + esc(j.return_place) : ''}</div>
       <div class="tr-m"><span class="hp x">${esc(j.ref)}</span><span class="hp x">👤 ${esc(j.cust_name)}${j.cust_phone ? ' · ' + esc(j.cust_phone) : ''}</span>${j.owner_name || j.owner_phone ? `<span class="hp x">🔑 Owner: ${esc(j.owner_name || '')}${j.owner_phone ? ' · ' + esc(j.owner_phone) : ''}</span>` : ''}<span class="hp b">🚚 ${esc(JL_HAND[j.handover] || j.handover)}</span></div>
-      <div class="jl-money"><div>Pelanggan<b>${j.cust_price != null ? esc(rm(j.cust_price)) : '—'}</b>${+j.cust_price ? (+j.cust_paid >= +j.cust_price ? '✅ dibayar' : `diterima ${esc(rm(j.cust_paid))}`) : ''}</div><div>Owner<b>${j.owner_pay != null ? esc(rm(j.owner_pay)) : '—'}</b>${j.owner_paid_at ? '✅ dibayar ' + esc(fmtD(j.owner_paid_at)) : +j.owner_pay ? '⏳ belum' : ''}</div><div>Komisen<b>${esc(rm(jlCom(j)))}</b>${+j.deposit ? `deposit ${esc(rm(j.deposit))}${j.deposit_back ? ' ✅' : ''}` : ''}</div></div>
+      <div class="jl-money"><div>Pelanggan<b>${j.cust_price != null ? esc(rm(j.cust_price)) : '—'}</b>${+j.cust_price ? (+j.cust_paid >= (+j.cust_price + (+j.deposit || 0)) ? '✅ dibayar' : `diterima ${esc(rm(j.cust_paid))}`) : ''}</div><div>Owner<b>${j.owner_pay != null ? esc(rm(j.owner_pay)) : '—'}</b>${j.owner_paid_at ? '✅ dibayar ' + esc(fmtD(j.owner_paid_at)) : +j.owner_pay ? '⏳ belum' : ''}</div><div>Komisen<b>${esc(rm(jlCom(j)))}</b>${+j.deposit ? `deposit ${esc(rm(j.deposit))}${j.deposit_back ? ' ✅' : ''}` : ''}</div></div>
       ${td.length ? `<div class="small" style="color:#b45309;font-weight:700">⚠️ ${td.map(esc).join(' · ')}</div>` : ''}${j.note ? `<div class="small">📝 ${esc(j.note)}</div>` : ''}
       <div class="tr-acts"><button type="button" class="pri" data-jlx="edit" data-id="${esc(j.id)}">✏️ Kemas kini</button>${j.owner_phone ? `<button type="button" data-jlx="owner" data-id="${esc(j.id)}">💬 Hantar job ke owner</button>` : ''}${j.cust_phone ? `<button type="button" data-jlx="cust" data-id="${esc(j.id)}">💬 Sahkan dengan pelanggan</button>` : ''}${j.status === 'aktif' && j.end_date < t ? `<button type="button" data-jlx="done" data-id="${esc(j.id)}">✅ Tandakan selesai</button>` : ''}</div></article>`; }).join('')
     : `<div class="panel nt-ok"><b>🤝</b>${jlFilter === 'todo' ? 'Tiada tindakan tertunggak.' : 'Tiada job luar. Tekan "+ Job luar" untuk rekod job kereta owner luar.'}</div>`;
@@ -4268,7 +4268,7 @@ function jlOwnerText(j){ const co = cfg.name || 'Klang Valley Car Rental';
   return [`Salam Sejahtera ${j.owner_name || ''}, ada job sewa daripada ${co} 🙏`, '', `🚗 *${j.car_label}*${j.car_plate ? ' · ' + j.car_plate : ''} · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jlTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jlTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
     j.handover === 'owner' ? `👤 Pelanggan: ${j.cust_name}${j.cust_phone ? ' · ' + j.cust_phone : ''}` : null, j.handover === 'owner' ? '🚚 Owner hantar & ambil kereta sendiri' : j.handover === 'kita' ? '🚚 Runner kami akan ambil & hantar' : '🚚 Pelanggan ambil sendiri',
     j.owner_pay != null ? `💵 Bayaran kepada owner: ${rm(j.owner_pay)}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n'); }
-function jlCustText(j){ const co = cfg.name || 'Klang Valley Car Rental', bal = r2((+j.cust_price || 0) - (+j.cust_paid || 0));
+function jlCustText(j){ const co = cfg.name || 'Klang Valley Car Rental', bal = r2((+j.cust_price || 0) + (+j.deposit || 0) - (+j.cust_paid || 0));
   return [`Salam Sejahtera ${j.cust_name}, terima kasih kerana menyewa dengan ${co} 🙏`, '', `🚗 *${j.car_label}* · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jlTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jlTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
     +j.cust_price ? `\n💰 Harga sewa: ${rm(j.cust_price)}${+j.cust_paid ? `\n✅ Sudah dibayar: ${rm(j.cust_paid)}` : ''}${bal > 0 ? `\n🔴 Baki: ${rm(bal)}` : ''}` : null, +j.deposit ? `🔒 Deposit: ${rm(j.deposit)}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n'); }
 function jlOpen(j){
@@ -4280,9 +4280,9 @@ function jlOpen(j){
   $('jl_opaid').checked = !!j?.owner_paid_at; $('jl_depb').checked = !!j?.deposit_back; v('jl_note', j?.note);
   jlCalc(); $('jlov').classList.remove('hide');
 }
-function jlCalc(){ const p = +$('jl_price').value || 0, o = +$('jl_opay').value || 0, pd = +$('jl_paid').value || 0;
-  $('jlCalc').innerHTML = p || o ? `Komisen kita: <b>${esc(rm(r2(p - o)))}</b>${p ? ` · Baki pelanggan: <b>${esc(rm(r2(p - pd)))}</b>` : ''}${p && o > p ? ' · ⚠️ bayaran owner lebih dari harga pelanggan' : ''}` : ''; }
-['jl_price', 'jl_opay', 'jl_paid'].forEach(i => $(i).addEventListener('input', jlCalc));
+function jlCalc(){ const p = +$('jl_price').value || 0, o = +$('jl_opay').value || 0, pd = +$('jl_paid').value || 0, dp = +$('jl_dep').value || 0;
+  $('jlCalc').innerHTML = p || o ? `Komisen kita: <b>${esc(rm(r2(p - o)))}</b>${p ? ` · Perlu bayar ${esc(rm(r2(p + dp)))}${dp ? ' (termasuk deposit)' : ''} · Baki: <b>${esc(rm(r2(Math.max(0, p + dp - pd))))}</b>` : ''}${p && o > p ? ' · ⚠️ bayaran owner lebih dari harga pelanggan' : ''}` : ''; }
+['jl_price', 'jl_opay', 'jl_paid', 'jl_dep'].forEach(i => $(i).addEventListener('input', jlCalc));
 $('jl_sd').addEventListener('change', () => { if (!$('jl_ed').value || $('jl_ed').value < $('jl_sd').value) $('jl_ed').value = $('jl_sd').value; });
 $('jlAdd').onclick = () => jlOpen(null);
 $('jlTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { jlFilter = b.dataset.f; renderLuar(); } });
@@ -4313,5 +4313,5 @@ function jlRunner(d){
   if (!$('rLuar')) return;
   const L = jlJobs.filter(j => j.status !== 'batal' && (j.start_date === d || (j.end_date === d && j.end_date > j.start_date)));
   $('rLuar').innerHTML = L.length ? `<div class="r-luar"><h4>🤝 Job luar (${L.length})</h4>${L.map(j => { const out = j.start_date === d;
-    return `<a class="hi-row" href="#luar"><span class="hi-tm">${esc(jlTm(out ? j.start_time : j.end_time) || '—')}</span><span class="hi-tx"><b>${out ? 'Keluar' : 'Pulang'} · ${esc(j.car_label)}</b><small>${esc(j.cust_name)}${j.owner_name ? ' · owner ' + esc(j.owner_name) : ''}${(out ? j.pickup_place : j.return_place) ? ' · ' + esc(out ? j.pickup_place : j.return_place) : ''}</small></span><span class="hp ${j.handover === 'kita' ? 'b' : 'x'}">${esc(JL_HAND[j.handover])}</span></a>`; }).join('')}</div>` : '';
+    return `<a class="hi-row" href="#luar"><span class="hi-tm">${esc(jlTm(out ? j.start_time : j.end_time) || '—')}</span><span class="hi-tx"><b>${out ? 'Keluar' : 'Pulang'} · ${esc(j.car_label)}</b><small>${esc(j.cust_name)}${j.owner_name ? ' · owner ' + esc(j.owner_name) : ''}${(out ? j.pickup_place : j.return_place) ? ' · ' + esc(out ? j.pickup_place : j.return_place) : ''}</small></span><span class="hp ${j.handover === 'kita' ? 'b' : 'x'}">${esc({ owner: 'Owner hantar', kita: 'Runner kita', pelanggan: 'Pelanggan ambil' }[j.handover] || '')}</span></a>`; }).join('')}</div>` : '';
 }

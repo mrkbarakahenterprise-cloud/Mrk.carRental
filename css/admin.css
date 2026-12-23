@@ -938,3 +938,6 @@ body:has(#nav.hide) .fab-wrap{display:none}
 .jd-bar.jl{background:repeating-linear-gradient(135deg,#b45309 0 10px,#c2620f 10px 20px)!important}
 tr.jd-luar th.jd-car{background:#fff7ed}:root[data-theme=dark] tr.jd-luar th.jd-car{background:#2b1d0e}
 .r-luar{margin-top:12px;border:1px dashed #b45309;border-radius:14px;padding:10px 12px}.r-luar h4{margin:0 0 6px;font-size:14px}
+#jlKpi .hi-kpi b{font-size:17px;white-space:nowrap}
+#jlForm label.chk{display:flex;gap:10px;align-items:center;margin:2px 0}#jlForm label.chk input{flex:none;width:22px;height:22px;margin:0}
+.r-luar .hi-tx{min-width:0;flex:1}.r-luar .hi-tx b,.r-luar .hi-tx small{display:block;white-space:normal}
