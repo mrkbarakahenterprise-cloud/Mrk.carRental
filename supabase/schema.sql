@@ -1486,3 +1486,10 @@ end $function$;
 -- notify_staff(title, body, url, user, tag) → net.http_post ke functions/v1/push-send (header x-push-key).
 -- push_events() trigger zz_push: bookings, charter_trips, agreements(ditandatangan), fleet_applications, supply_offers, reviews(submitted), staff_requests.
 -- grant select,update on push_config / select,update,delete on push_subs to service_role.
+
+-- ===== Job luar / outside_jobs (2026-12-24) — migrasi "outside_jobs" =====
+-- Kereta owner luar (bukan dalam armada): pelanggan bayar ke akaun syarikat, syarikat bayar owner, komisen = cust_price - owner_pay.
+-- Lajur: ref (JLxxxxx), status aktif/selesai/batal, cust_*, car_label/plate, owner_name/phone/bank, start/end date+time (end inklusif),
+--   pickup/return_place, handover owner/kita/pelanggan, cust_price, owner_pay, deposit, cust_paid, owner_paid_at, deposit_back, note.
+-- RLS staf sahaja; zz_audit; zz_push (push_outside_job: notifikasi bila job luar baru).
+-- push_runner_tomorrow() kini termasuk job luar keluar/pulang esok (cron 'runner-esok' 13:00 UTC = 9 malam MYT).

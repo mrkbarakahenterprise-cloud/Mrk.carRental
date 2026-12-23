@@ -929,3 +929,12 @@ body:has(#nav.hide) .fab-wrap{display:none}
 .push-box.on{border-color:rgba(22,163,74,.45)}
 .push-ic{font-size:30px}.push-t b{display:block;font-size:16px}.push-t span{font-size:13px;color:var(--mut,#6b7280)}
 .push-a{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+
+/* Job luar */
+.jl-h{font-weight:800;font-size:13px;color:var(--mute);margin-top:6px;border-top:1px solid var(--line);padding-top:10px}
+.jl-calc b{color:var(--ink)}
+.tr-card.jl-card{border-left-color:#b45309}.tr-card.jl-card.s-selesai{border-left-color:#16a34a}.tr-card.jl-card.s-batal{border-left-color:#9ca3af;opacity:.7}
+.jl-money{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px}.jl-money div{background:var(--soft);border-radius:10px;padding:8px}.jl-money b{display:block;font-size:15px}
+.jd-bar.jl{background:repeating-linear-gradient(135deg,#b45309 0 10px,#c2620f 10px 20px)!important}
+tr.jd-luar th.jd-car{background:#fff7ed}:root[data-theme=dark] tr.jd-luar th.jd-car{background:#2b1d0e}
+.r-luar{margin-top:12px;border:1px dashed #b45309;border-radius:14px;padding:10px 12px}.r-luar h4{margin:0 0 6px;font-size:14px}
