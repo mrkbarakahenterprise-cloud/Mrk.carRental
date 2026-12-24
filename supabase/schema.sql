@@ -1494,3 +1494,4 @@ end $function$;
 -- RLS staf sahaja; zz_audit; zz_push (push_outside_job: notifikasi bila job luar baru).
 -- push_runner_tomorrow() kini termasuk job luar keluar/pulang esok (cron 'runner-esok' 13:00 UTC = 9 malam MYT).
 -- outside_jobs.staff_name (2026-12-24): staf yang dapat job; ringkasan 'Komisen ikut staf' bulan semasa di halaman Job luar.
+-- 2026-12-24: push_events ditulis semula dengan if bersarang (rujukan new.submitted_at dll. menyebabkan ralat 'record new has no field' pada UPDATE jadual lain).
