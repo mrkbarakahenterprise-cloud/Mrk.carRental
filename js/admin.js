@@ -2034,7 +2034,7 @@ function agrDefaults(){
 function fillAgreement(a){
   const C = a.customer || {}, V = a.vehicle || {}, P = a.pickup || {}, R = a.ret || {}, K = a.calc || {}, X = a.accessories || {};
   ['name','ic','phone','licence_no','licence_exp','email','address','city','state','postcode','country','emg_name','emg_phone','emg_rel'].forEach(k => $('g_' + k).value = C[k] ?? '');
-  $('g_car').innerHTML = '<option value="">— Pilih kereta —</option>' + [...cars].sort(byName).map(c => `<option value="${esc(c.id)}">${esc(c.brand)} ${esc(c.name)} (${esc(c.plate)})</option>`).join('');
+  $('g_car').innerHTML = '<option value="">— Kereta luar / tiada dalam senarai (taip model &amp; plat di bawah) —</option>' + [...cars].sort(byName).map(c => `<option value="${esc(c.id)}">${esc(c.brand)} ${esc(c.name)} (${esc(c.plate)})</option>`).join('');
   $('g_car').value = a.car_id || ''; $('g_model').value = V.model || ''; $('g_plate').value = V.plate || ''; $('g_group').value = V.group || '';
   [['p', P], ['r', R]].forEach(([p, o]) => ['location','date','time','mileage','fuel'].forEach(k => $(`g_${p}_${k}`).value = o[k] ?? ''));
   $('g_days').value = K.days ?? ''; ['charges','delivery','extend','cdw','deposit'].forEach(k => $('g_' + k).value = K[k] ?? '');
