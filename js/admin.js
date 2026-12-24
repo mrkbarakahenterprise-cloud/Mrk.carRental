@@ -1,4 +1,4 @@
-var jlJobs = [], jlFilter = 'aktif', jlEdit = null; // job luar (dipakai awal oleh Jadual / Hari ini)
+var jxJobs = [], jxFilter = 'aktif', jxEdit = null; // job luar (dipakai awal oleh Jadual / Hari ini)
 // Panel staf: log masuk, armada, jualan, mileage
 {
 let cars = [], sales = [], miles = [], cfg = {}, editId = null, delFn = null, isOwner = false, me = null, owners = [], apps = [], pendingApp = null, affs = [], affPts = [], affOpen = null;
@@ -1103,7 +1103,7 @@ function renderHariIni(){
   };
   const row = j => `<a class="hi-row" href="#runner"><span class="hi-tm">${j.time ? esc(t12h(j.time).replace(/\s?(pagi|petang|malam|tengah hari)/i, '')) : '—'}</span><span class="hi-tx"><b>${esc((j.car || '').replace(/^\S+\s/, ''))}</b><small>${esc(j.name || '—')}${j.place ? ' · ' + esc(j.place) : ''}</small></span>${pill(j)}</a>`;
   const jlr = (j, out) => `<a class="hi-row" href="#luar"><span class="hi-tm">${(out ? j.start_time : j.end_time) ? esc(t12h((out ? j.start_time : j.end_time).slice(0, 5)).replace(/\s?(pagi|petang|malam|tengah hari)/i, '')) : '—'}</span><span class="hi-tx"><b>🤝 ${esc(j.car_label)}</b><small>${esc(j.cust_name)}${j.owner_name ? ' · owner ' + esc(j.owner_name) : ''}${(out ? j.pickup_place : j.return_place) ? ' · ' + esc(out ? j.pickup_place : j.return_place) : ''}</small></span><span class="hp o">Job luar</span></a>`;
-  const jlO = jlJobs.filter(j => j.status !== 'batal' && j.start_date === t).map(j => jlr(j, 1)), jlI = jlJobs.filter(j => j.status !== 'batal' && j.end_date === t && j.end_date > j.start_date).map(j => jlr(j, 0));
+  const jlO = jxJobs.filter(j => j.status !== 'batal' && j.start_date === t).map(j => jlr(j, 1)), jlI = jxJobs.filter(j => j.status !== 'batal' && j.end_date === t && j.end_date > j.start_date).map(j => jlr(j, 0));
   $('hiOut').innerHTML = outs.map(row).join('') + jlO.join('') || '<p class="hi-none">Tiada kereta keluar hari ini.</p>';
   $('hiIn').innerHTML = ins.map(row).join('') + jlI.join('') || '<p class="hi-none">Tiada kereta pulang hari ini.</p>';
   const A = [];
@@ -1331,7 +1331,7 @@ function runnerJobs(d){
 function renderRunner(){
   if (!$('rList')) return;
   const d = rDate(), J = runnerJobs(d), mk = j => rMarks.get(j.key + '|' + d) || {};
-  try { jlRunner(d); } catch (e) {}
+  try { jxRunner(d); } catch (e) {}
   document.querySelectorAll('[data-rday]').forEach(b => b.setAttribute('aria-pressed', !$('rDate').value && +b.dataset.rday === rDay));
   const done = J.filter(j => mk(j).done_at).length, out = J.filter(j => RTYPE[j.type][2] === 'r-out').length;
   $('rSum').innerHTML = `<b>${esc(pd(d).toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'long' }))}</b> · ${J.length} tugasan${J.length ? ` · ${out} keluar · ${J.length - out} masuk · <span class="${done === J.length ? 'ok' : ''}">${done} siap</span>` : ''}`;
@@ -1446,12 +1446,12 @@ function renderJadual(){
     }
     html += '</tr>';
   });
-  if (!onlyFree) jlJobs.filter(j => j.status !== 'batal' && j.start_date < last && addDays(j.end_date, 1) > first && (!q || `${j.car_label} ${j.car_plate || ''} ${j.cust_name} ${j.owner_name || ''}`.toLowerCase().includes(q))).forEach(j => {
+  if (!onlyFree) jxJobs.filter(j => j.status !== 'batal' && j.start_date < last && addDays(j.end_date, 1) > first && (!q || `${j.car_label} ${j.car_plate || ''} ${j.cust_name} ${j.owner_name || ''}`.toLowerCase().includes(q))).forEach(j => {
     const s0 = j.start_date, e0 = addDays(j.end_date, 1); labels.set('🤝 Job luar', '#b45309');
-    jlH += `<tr class="jd-luar"><th class="jd-car" data-jl="${esc(j.id)}" role="button" tabindex="0"><b>🤝 ${esc(j.car_label)}</b><span>Job luar${j.owner_name ? ' · ' + esc(j.owner_name) : ''}</span></th>`;
+    jlH += `<tr class="jd-luar"><th class="jd-car" data-jx="${esc(j.id)}" role="button" tabindex="0"><b>🤝 ${esc(j.car_label)}</b><span>Job luar${j.owner_name ? ' · ' + esc(j.owner_name) : ''}</span></th>`;
     let i = 0; while (i < nd) { const d = days[i]; if (!(s0 <= d && e0 > d)) { jlH += `<td class="${d === td ? 'td' : ''}"></td>`; i++; continue; }
       let n = 1; while (i + n < nd && e0 > days[i + n]) n++;
-      jlH += `<td colspan="${n}" class="jd-busy" data-jl="${esc(j.id)}"><span class="jd-bar jl${s0 < first ? ' cl' : ''}${e0 > last ? ' cr' : ''}" style="--c:#b45309" title="${esc(j.cust_name)} · ${esc(fmtD(s0))} – ${esc(fmtD(j.end_date))}">${esc(j.cust_name)}</span></td>`; i += n; }
+      jlH += `<td colspan="${n}" class="jd-busy" data-jx="${esc(j.id)}"><span class="jd-bar jl${s0 < first ? ' cl' : ''}${e0 > last ? ' cr' : ''}" style="--c:#b45309" title="${esc(j.cust_name)} · ${esc(fmtD(s0))} – ${esc(fmtD(j.end_date))}">${esc(j.cust_name)}</span></td>`; i += n; }
     jlH += '</tr>'; });
   html = html.slice(0, jlAt) + jlH + html.slice(jlAt);
   if (!rows.length) html += `<tr><td colspan="${nd + 1}" class="empty">Tiada kereta sepadan.</td></tr>`;
@@ -1521,7 +1521,7 @@ function openBlock(b, pre = {}){
   $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jRv').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
 }
 $('jdAdd').onclick = () => openBlock(null);
-$('jdTable').addEventListener('click', e => { const jl = e.target.closest('[data-jl]'); if (jl) { e.stopImmediatePropagation(); jlOpen(jlJobs.find(x => x.id === jl.dataset.jl)); } }, true);
+$('jdTable').addEventListener('click', e => { const jl = e.target.closest('[data-jx]'); if (jl) { e.stopImmediatePropagation(); jxOpen(jxJobs.find(x => x.id === jl.dataset.jx)); } }, true);
 $('jdTable').addEventListener('click', e => {
   const cr = e.target.closest('[data-jcar]'); if (cr) return openJobList({ car: cr.dataset.jcar });
   const f = e.target.closest('[data-jc]'); if (f) return openBlock(null, { car: f.dataset.jc, date: f.dataset.jd });
@@ -4232,8 +4232,8 @@ if (location.hash === '#notis') PUSH.state();
 
 /* ---------- Job luar (kereta owner luar; kita ejen & ambil komisen) ---------- */
 var JL_HAND = { owner: 'Owner hantar sendiri', kita: 'Runner kita', pelanggan: 'Pelanggan ambil sendiri' };
-const jlCom = j => r2((+j.cust_price || 0) - (+j.owner_pay || 0));
-const jlTodo = j => { if (j.status === 'batal') return []; const t = today(), L = [];
+const jxCom = j => r2((+j.cust_price || 0) - (+j.owner_pay || 0));
+const jxTodo = j => { if (j.status === 'batal') return []; const t = today(), L = [];
   const due = r2((+j.cust_price || 0) + (+j.deposit || 0)); if (due && +j.cust_paid < due && j.start_date <= t) L.push(`Pelanggan baki ${rm(r2(due - +j.cust_paid))}`);
   if (+j.owner_pay && !j.owner_paid_at && j.start_date <= t) L.push(`Belum bayar owner ${rm(j.owner_pay)}`);
   if (+j.deposit && !j.deposit_back && j.end_date < t) L.push(`Deposit ${rm(j.deposit)} belum dipulang`);
@@ -4241,82 +4241,82 @@ const jlTodo = j => { if (j.status === 'batal') return []; const t = today(), L 
 async function loadLuar(){
   const { data, error } = await sb.from('outside_jobs').select('*').order('start_date', { ascending: true }).order('start_time', { ascending: true }).limit(1000);
   if (error) { console.warn('job luar', error.message); return; }
-  jlJobs = data || []; jlBadgeUp(); if (location.hash === '#luar') renderLuar(); try { renderJadual(); renderUtama(); } catch (e) {}
+  jxJobs = data || []; jxBadgeUp(); if (location.hash === '#luar') renderLuar(); try { renderJadual(); renderUtama(); } catch (e) {}
 }
-function jlBadgeUp(){ const n = jlJobs.filter(j => jlTodo(j).length).length; $('jlxBadge').textContent = n; $('jlxBadge').classList.toggle('hide', !n); }
-const jlTm = x => { if (!x) return ''; const [h, m] = x.split(':').map(Number); return `${(h % 12) || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+function jxBadgeUp(){ const n = jxJobs.filter(j => jxTodo(j).length).length; $('jlxBadge').textContent = n; $('jlxBadge').classList.toggle('hide', !n); }
+const jxTm = x => { if (!x) return ''; const [h, m] = x.split(':').map(Number); return `${(h % 12) || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 function renderLuar(){
-  if (!$('jlList')) return;
-  const t = today(), tm = addDays(t, 1), mo = t.slice(0, 7), live = jlJobs.filter(j => j.status !== 'batal');
+  if (!$('jxList')) return;
+  const t = today(), tm = addDays(t, 1), mo = t.slice(0, 7), live = jxJobs.filter(j => j.status !== 'batal');
   const near = live.filter(j => [t, tm].includes(j.start_date) || ([t, tm].includes(j.end_date) && j.end_date > j.start_date)).length;
   const owe = live.filter(j => +j.owner_pay && !j.owner_paid_at).reduce((a, j) => a + +j.owner_pay, 0), mL = live.filter(j => (j.start_date || '').startsWith(mo));
-  $('jlKpi').innerHTML = `<div class="hi-kpi"><b>${near}</b><span>Hari ini &amp; esok</span></div><div class="hi-kpi k-due"><b>${esc(rm(r2(owe)))}</b><span>Belum bayar owner</span></div>`
-    + `<div class="hi-kpi k-in"><b>${esc(rm(r2(mL.reduce((a, j) => a + jlCom(j), 0))))}</b><span>Komisen bulan ini</span></div><div class="hi-kpi"><b>${esc(rm(r2(mL.reduce((a, j) => a + (+j.cust_price || 0), 0))))}</b><span>Kutipan bulan ini (${mL.length} job)</span></div>`;
-  { const by = new Map(); mL.forEach(j => { const k = j.staff_name || 'Tiada nama staf', x = by.get(k) || { n: 0, c: 0, r: 0 }; x.n++; x.c += jlCom(j); x.r += +j.cust_price || 0; by.set(k, x); });
+  $('jxKpi').innerHTML = `<div class="hi-kpi"><b>${near}</b><span>Hari ini &amp; esok</span></div><div class="hi-kpi k-due"><b>${esc(rm(r2(owe)))}</b><span>Belum bayar owner</span></div>`
+    + `<div class="hi-kpi k-in"><b>${esc(rm(r2(mL.reduce((a, j) => a + jxCom(j), 0))))}</b><span>Komisen bulan ini</span></div><div class="hi-kpi"><b>${esc(rm(r2(mL.reduce((a, j) => a + (+j.cust_price || 0), 0))))}</b><span>Kutipan bulan ini (${mL.length} job)</span></div>`;
+  { const by = new Map(); mL.forEach(j => { const k = j.staff_name || 'Tiada nama staf', x = by.get(k) || { n: 0, c: 0, r: 0 }; x.n++; x.c += jxCom(j); x.r += +j.cust_price || 0; by.set(k, x); });
     const L2 = [...by].sort((a, b) => b[1].c - a[1].c);
-    $('jlStaff').innerHTML = L2.length ? `<div class="panel jl-st"><b>🏆 Komisen ikut staf — ${esc(new Date(t).toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }))}</b>${L2.map(([k, x], i) => `<div class="jl-st-r"><span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '•'} ${esc(k)}</span><span class="small">${x.n} job · jualan ${esc(rm(r2(x.r)))}</span><b>${esc(rm(r2(x.c)))}</b></div>`).join('')}</div>` : `<div class="panel jl-st"><b>🏆 Komisen ikut staf — ${esc(new Date(t).toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }))}</b><span class="small">Belum ada job luar bulan ini. Bila job luar direkod (isi "Staf yang dapat job"), komisen setiap staf akan keluar di sini.</span></div>`; }
-  const act = j => j.status === 'aktif' && j.end_date >= t, todo = jlJobs.filter(j => jlTodo(j).length);
-  const F = [['aktif', 'Akan datang / berjalan', jlJobs.filter(act).length], ['todo', 'Perlu tindakan', todo.length], ['selesai', 'Selesai'], ['batal', 'Batal'], ['semua', 'Semua', jlJobs.length]];
-  $('jlTabs').innerHTML = F.map(([k, l, n]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${jlFilter === k}">${l} <b>${n ?? jlJobs.filter(j => j.status === k).length}</b></button>`).join('');
-  let L = jlFilter === 'semua' ? [...jlJobs].reverse() : jlFilter === 'aktif' ? jlJobs.filter(act) : jlFilter === 'todo' ? todo : jlJobs.filter(j => j.status === jlFilter).reverse();
-  $('jlList').innerHTML = L.length ? L.map(j => { const td = jlTodo(j), st = j.status === 'aktif' ? (j.start_date > t ? ['Akan datang', 'b'] : j.end_date >= t ? ['Berjalan', 'o'] : ['Tamat — tandakan selesai', 'r']) : j.status === 'selesai' ? ['Selesai', 'g'] : ['Batal', 'x'];
+    $('jxStaff').innerHTML = L2.length ? `<div class="panel jl-st"><b>🏆 Komisen ikut staf — ${esc(new Date(t).toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }))}</b>${L2.map(([k, x], i) => `<div class="jl-st-r"><span>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '•'} ${esc(k)}</span><span class="small">${x.n} job · jualan ${esc(rm(r2(x.r)))}</span><b>${esc(rm(r2(x.c)))}</b></div>`).join('')}</div>` : `<div class="panel jl-st"><b>🏆 Komisen ikut staf — ${esc(new Date(t).toLocaleDateString('ms-MY', { month: 'long', year: 'numeric' }))}</b><span class="small">Belum ada job luar bulan ini. Bila job luar direkod (isi "Staf yang dapat job"), komisen setiap staf akan keluar di sini.</span></div>`; }
+  const act = j => j.status === 'aktif' && j.end_date >= t, todo = jxJobs.filter(j => jxTodo(j).length);
+  const F = [['aktif', 'Akan datang / berjalan', jxJobs.filter(act).length], ['todo', 'Perlu tindakan', todo.length], ['selesai', 'Selesai'], ['batal', 'Batal'], ['semua', 'Semua', jxJobs.length]];
+  $('jxTabs').innerHTML = F.map(([k, l, n]) => `<button type="button" class="chipf" data-f="${k}" aria-pressed="${jxFilter === k}">${l} <b>${n ?? jxJobs.filter(j => j.status === k).length}</b></button>`).join('');
+  let L = jxFilter === 'semua' ? [...jxJobs].reverse() : jxFilter === 'aktif' ? jxJobs.filter(act) : jxFilter === 'todo' ? todo : jxJobs.filter(j => j.status === jxFilter).reverse();
+  $('jxList').innerHTML = L.length ? L.map(j => { const td = jxTodo(j), st = j.status === 'aktif' ? (j.start_date > t ? ['Akan datang', 'b'] : j.end_date >= t ? ['Berjalan', 'o'] : ['Tamat — tandakan selesai', 'r']) : j.status === 'selesai' ? ['Selesai', 'g'] : ['Batal', 'x'];
     return `<article class="tr-card jl-card s-${esc(j.status)}"><div class="tr-h"><b>🤝 ${esc(j.car_label)}${j.car_plate ? ' · ' + esc(j.car_plate) : ''}</b><span class="hp ${st[1]}">${esc(st[0])}</span></div>
-      <div class="tr-rt">🟢 ${esc(fmtD(j.start_date))}${j.start_time ? ' ' + esc(jlTm(j.start_time)) : ''}${j.pickup_place ? ' · ' + esc(j.pickup_place) : ''}<br>🟥 ${esc(fmtD(j.end_date))}${j.end_time ? ' ' + esc(jlTm(j.end_time)) : ''}${j.return_place ? ' · ' + esc(j.return_place) : ''}</div>
+      <div class="tr-rt">🟢 ${esc(fmtD(j.start_date))}${j.start_time ? ' ' + esc(jxTm(j.start_time)) : ''}${j.pickup_place ? ' · ' + esc(j.pickup_place) : ''}<br>🟥 ${esc(fmtD(j.end_date))}${j.end_time ? ' ' + esc(jxTm(j.end_time)) : ''}${j.return_place ? ' · ' + esc(j.return_place) : ''}</div>
       <div class="tr-m"><span class="hp x">${esc(j.ref)}</span><span class="hp x">👤 ${esc(j.cust_name)}${j.cust_phone ? ' · ' + esc(j.cust_phone) : ''}</span>${j.owner_name || j.owner_phone ? `<span class="hp x">🔑 Owner: ${esc(j.owner_name || '')}${j.owner_phone ? ' · ' + esc(j.owner_phone) : ''}</span>` : ''}<span class="hp b">🚚 ${esc(JL_HAND[j.handover] || j.handover)}</span>${j.staff_name ? `<span class="hp g">🧑‍💼 ${esc(j.staff_name)}</span>` : ''}</div>
-      <div class="jl-money"><div>Pelanggan<b>${j.cust_price != null ? esc(rm(j.cust_price)) : '—'}</b>${+j.cust_price ? (+j.cust_paid >= (+j.cust_price + (+j.deposit || 0)) ? '✅ dibayar' : `diterima ${esc(rm(j.cust_paid))}`) : ''}</div><div>Owner<b>${j.owner_pay != null ? esc(rm(j.owner_pay)) : '—'}</b>${j.owner_paid_at ? '✅ dibayar ' + esc(fmtD(j.owner_paid_at)) : +j.owner_pay ? '⏳ belum' : ''}</div><div>Komisen<b>${esc(rm(jlCom(j)))}</b>${+j.deposit ? `deposit ${esc(rm(j.deposit))}${j.deposit_back ? ' ✅' : ''}` : ''}</div></div>
+      <div class="jl-money"><div>Pelanggan<b>${j.cust_price != null ? esc(rm(j.cust_price)) : '—'}</b>${+j.cust_price ? (+j.cust_paid >= (+j.cust_price + (+j.deposit || 0)) ? '✅ dibayar' : `diterima ${esc(rm(j.cust_paid))}`) : ''}</div><div>Owner<b>${j.owner_pay != null ? esc(rm(j.owner_pay)) : '—'}</b>${j.owner_paid_at ? '✅ dibayar ' + esc(fmtD(j.owner_paid_at)) : +j.owner_pay ? '⏳ belum' : ''}</div><div>Komisen<b>${esc(rm(jxCom(j)))}</b>${+j.deposit ? `deposit ${esc(rm(j.deposit))}${j.deposit_back ? ' ✅' : ''}` : ''}</div></div>
       ${td.length ? `<div class="small" style="color:#b45309;font-weight:700">⚠️ ${td.map(esc).join(' · ')}</div>` : ''}${j.note ? `<div class="small">📝 ${esc(j.note)}</div>` : ''}
       <div class="tr-acts"><button type="button" class="pri" data-jlx="edit" data-id="${esc(j.id)}">✏️ Kemas kini</button>${j.owner_phone ? `<button type="button" data-jlx="owner" data-id="${esc(j.id)}">💬 Hantar job ke owner</button>` : ''}${j.cust_phone ? `<button type="button" data-jlx="cust" data-id="${esc(j.id)}">💬 Sahkan dengan pelanggan</button>` : ''}${j.status === 'aktif' && j.end_date < t ? `<button type="button" data-jlx="done" data-id="${esc(j.id)}">✅ Tandakan selesai</button>` : ''}</div></article>`; }).join('')
-    : `<div class="panel nt-ok"><b>🤝</b>${jlFilter === 'todo' ? 'Tiada tindakan tertunggak.' : 'Tiada job luar. Tekan "+ Job luar" untuk rekod job kereta owner luar.'}</div>`;
+    : `<div class="panel nt-ok"><b>🤝</b>${jxFilter === 'todo' ? 'Tiada tindakan tertunggak.' : 'Tiada job luar. Tekan "+ Job luar" untuk rekod job kereta owner luar.'}</div>`;
 }
-function jlOwnerText(j){ const co = kvCtx.cfg.name || 'Klang Valley Car Rental';
-  return [`Salam Sejahtera ${j.owner_name || ''}, ada job sewa daripada ${co} 🙏`, '', `🚗 *${j.car_label}*${j.car_plate ? ' · ' + j.car_plate : ''} · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jlTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jlTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
+function jxOwnerText(j){ const co = kvCtx.cfg.name || 'Klang Valley Car Rental';
+  return [`Salam Sejahtera ${j.owner_name || ''}, ada job sewa daripada ${co} 🙏`, '', `🚗 *${j.car_label}*${j.car_plate ? ' · ' + j.car_plate : ''} · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jxTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jxTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
     j.handover === 'owner' ? `👤 Pelanggan: ${j.cust_name}${j.cust_phone ? ' · ' + j.cust_phone : ''}` : null, j.handover === 'owner' ? '🚚 Owner hantar & ambil kereta sendiri' : j.handover === 'kita' ? '🚚 Runner kami akan ambil & hantar' : '🚚 Pelanggan ambil sendiri',
     j.owner_pay != null ? `💵 Bayaran kepada owner: ${rm(j.owner_pay)}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n'); }
-function jlCustText(j){ const co = kvCtx.cfg.name || 'Klang Valley Car Rental', bal = r2((+j.cust_price || 0) + (+j.deposit || 0) - (+j.cust_paid || 0));
-  return [`Salam Sejahtera ${j.cust_name}, terima kasih kerana menyewa dengan ${co} 🙏`, '', `🚗 *${j.car_label}* · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jlTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jlTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
+function jxCustText(j){ const co = kvCtx.cfg.name || 'Klang Valley Car Rental', bal = r2((+j.cust_price || 0) + (+j.deposit || 0) - (+j.cust_paid || 0));
+  return [`Salam Sejahtera ${j.cust_name}, terima kasih kerana menyewa dengan ${co} 🙏`, '', `🚗 *${j.car_label}* · No. ${j.ref}`, `🟢 Ambil: ${fmtD(j.start_date)}${j.start_time ? ' ' + jxTm(j.start_time) : ''}${j.pickup_place ? ' · ' + j.pickup_place : ''}`, `🟥 Pulang: ${fmtD(j.end_date)}${j.end_time ? ' ' + jxTm(j.end_time) : ''}${j.return_place ? ' · ' + j.return_place : ''}`,
     +j.cust_price ? `\n💰 Harga sewa: ${rm(j.cust_price)}${+j.cust_paid ? `\n✅ Sudah dibayar: ${rm(j.cust_paid)}` : ''}${bal > 0 ? `\n🔴 Baki: ${rm(bal)}` : ''}` : null, +j.deposit ? `🔒 Deposit: ${rm(j.deposit)}` : null, '', 'Sila balas "OK" untuk sahkan. Terima kasih!'].filter(x => x !== null).join('\n'); }
-function jlOpen(j){
-  jlEdit = j || null; $('jlTitle').textContent = j ? `Job luar ${j.ref}` : 'Job luar baru'; $('jlErr').textContent = ''; $('jlDel').classList.toggle('hide', !j);
+function jxOpen(j){
+  jxEdit = j || null; $('jxTitle').textContent = j ? `Job luar ${j.ref}` : 'Job luar baru'; $('jxErr').textContent = ''; $('jxDel').classList.toggle('hide', !j);
   const v = (id, x) => { $(id).value = x ?? ''; };
-  v('jl_status', j?.status || 'aktif'); v('jl_hand', j?.handover || 'owner'); v('jl_cname', j?.cust_name); v('jl_cphone', j?.cust_phone); v('jl_car', j?.car_label); v('jl_plate', j?.car_plate);
-  v('jl_oname', j?.owner_name); v('jl_ophone', j?.owner_phone); v('jl_obank', j?.owner_bank); v('jl_sd', j?.start_date || addDays(today(), 1)); v('jl_st', j?.start_time?.slice(0, 5)); v('jl_sp', j?.pickup_place);
-  v('jl_ed', j?.end_date); v('jl_et', j?.end_time?.slice(0, 5)); v('jl_ep', j?.return_place); v('jl_price', j?.cust_price); v('jl_opay', j?.owner_pay); v('jl_dep', j?.deposit); v('jl_paid', j ? j.cust_paid : '');
-  $('jl_opaid').checked = !!j?.owner_paid_at; $('jl_depb').checked = !!j?.deposit_back; v('jl_note', j?.note); v('jl_staff', j ? j.staff_name : kvCtx.myName);
-  $('jlStaffL').innerHTML = [...new Set([kvCtx.myName, ...jlJobs.map(x => x.staff_name)].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
-  jlCalc(); $('jlov').classList.remove('hide');
+  v('jx_status', j?.status || 'aktif'); v('jx_hand', j?.handover || 'owner'); v('jx_cname', j?.cust_name); v('jx_cphone', j?.cust_phone); v('jx_car', j?.car_label); v('jx_plate', j?.car_plate);
+  v('jx_oname', j?.owner_name); v('jx_ophone', j?.owner_phone); v('jx_obank', j?.owner_bank); v('jx_sd', j?.start_date || addDays(today(), 1)); v('jx_st', j?.start_time?.slice(0, 5)); v('jx_sp', j?.pickup_place);
+  v('jx_ed', j?.end_date); v('jx_et', j?.end_time?.slice(0, 5)); v('jx_ep', j?.return_place); v('jx_price', j?.cust_price); v('jx_opay', j?.owner_pay); v('jx_dep', j?.deposit); v('jx_paid', j ? j.cust_paid : '');
+  $('jx_opaid').checked = !!j?.owner_paid_at; $('jx_depb').checked = !!j?.deposit_back; v('jx_note', j?.note); v('jx_staff', j ? j.staff_name : kvCtx.myName);
+  $('jxStaffL').innerHTML = [...new Set([kvCtx.myName, ...jxJobs.map(x => x.staff_name)].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+  jxCalc(); $('jxov').classList.remove('hide');
 }
-function jlCalc(){ const p = +$('jl_price').value || 0, o = +$('jl_opay').value || 0, pd = +$('jl_paid').value || 0, dp = +$('jl_dep').value || 0;
-  $('jlCalc').innerHTML = p || o ? `Komisen kita: <b>${esc(rm(r2(p - o)))}</b>${p ? ` · Perlu bayar ${esc(rm(r2(p + dp)))}${dp ? ' (termasuk deposit)' : ''} · Baki: <b>${esc(rm(r2(Math.max(0, p + dp - pd))))}</b>` : ''}${p && o > p ? ' · ⚠️ bayaran owner lebih dari harga pelanggan' : ''}` : ''; }
-['jl_price', 'jl_opay', 'jl_paid', 'jl_dep'].forEach(i => $(i).addEventListener('input', jlCalc));
-$('jl_sd').addEventListener('change', () => { if (!$('jl_ed').value || $('jl_ed').value < $('jl_sd').value) $('jl_ed').value = $('jl_sd').value; });
-$('jlAdd').onclick = () => jlOpen(null);
-$('jlTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { jlFilter = b.dataset.f; renderLuar(); } });
-$('jlList').addEventListener('click', async e => { const b = e.target.closest('[data-jlx]'); if (!b) return; const j = jlJobs.find(x => x.id === b.dataset.id); if (!j) return;
+function jxCalc(){ const p = +$('jx_price').value || 0, o = +$('jx_opay').value || 0, pd = +$('jx_paid').value || 0, dp = +$('jx_dep').value || 0;
+  $('jxCalc').innerHTML = p || o ? `Komisen kita: <b>${esc(rm(r2(p - o)))}</b>${p ? ` · Perlu bayar ${esc(rm(r2(p + dp)))}${dp ? ' (termasuk deposit)' : ''} · Baki: <b>${esc(rm(r2(Math.max(0, p + dp - pd))))}</b>` : ''}${p && o > p ? ' · ⚠️ bayaran owner lebih dari harga pelanggan' : ''}` : ''; }
+['jx_price', 'jx_opay', 'jx_paid', 'jx_dep'].forEach(i => $(i).addEventListener('input', jxCalc));
+$('jx_sd').addEventListener('change', () => { if (!$('jx_ed').value || $('jx_ed').value < $('jx_sd').value) $('jx_ed').value = $('jx_sd').value; });
+$('jxAdd').onclick = () => jxOpen(null);
+$('jxTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { jxFilter = b.dataset.f; renderLuar(); } });
+$('jxList').addEventListener('click', async e => { const b = e.target.closest('[data-jlx]'); if (!b) return; const j = jxJobs.find(x => x.id === b.dataset.id); if (!j) return;
   const a = b.dataset.jlx;
-  if (a === 'edit') jlOpen(j);
-  else if (a === 'owner') window.open(`https://wa.me/${waIntl(j.owner_phone)}?text=${encodeURIComponent(jlOwnerText(j))}`, '_blank');
-  else if (a === 'cust') window.open(`https://wa.me/${waIntl(j.cust_phone)}?text=${encodeURIComponent(jlCustText(j))}`, '_blank');
-  else if (a === 'done') { const td = jlTodo(j); if (td.length && !confirm('Masih ada: ' + td.join(', ') + '. Tandakan selesai juga?')) return;
+  if (a === 'edit') jxOpen(j);
+  else if (a === 'owner') window.open(`https://wa.me/${waIntl(j.owner_phone)}?text=${encodeURIComponent(jxOwnerText(j))}`, '_blank');
+  else if (a === 'cust') window.open(`https://wa.me/${waIntl(j.cust_phone)}?text=${encodeURIComponent(jxCustText(j))}`, '_blank');
+  else if (a === 'done') { const td = jxTodo(j); if (td.length && !confirm('Masih ada: ' + td.join(', ') + '. Tandakan selesai juga?')) return;
     const { error } = await sb.from('outside_jobs').update({ status: 'selesai', updated_at: new Date().toISOString() }).eq('id', j.id); if (error) return toast('Gagal: ' + error.message); toast(`${j.ref} selesai`); loadLuar(); }
 });
-$('jlSave').onclick = async () => {
+$('jxSave').onclick = async () => {
   const n = id => $(id).value === '' ? null : +$(id).value, tx = id => $(id).value.trim() || null;
-  if (!tx('jl_cname') || !tx('jl_car') || !$('jl_sd').value || !$('jl_ed').value) { $('jlErr').textContent = 'Isi nama pelanggan, kereta, tarikh ambil & pulang.'; return; }
-  if ($('jl_ed').value < $('jl_sd').value) { $('jlErr').textContent = 'Tarikh pulang sebelum tarikh ambil.'; return; }
-  const o = { status: $('jl_status').value, handover: $('jl_hand').value, cust_name: tx('jl_cname'), cust_phone: tx('jl_cphone'), car_label: tx('jl_car'), car_plate: tx('jl_plate'),
-    owner_name: tx('jl_oname'), owner_phone: tx('jl_ophone'), owner_bank: tx('jl_obank'), start_date: $('jl_sd').value, start_time: $('jl_st').value || null, pickup_place: tx('jl_sp'),
-    end_date: $('jl_ed').value, end_time: $('jl_et').value || null, return_place: tx('jl_ep'), cust_price: n('jl_price'), owner_pay: n('jl_opay'), deposit: n('jl_dep'), cust_paid: n('jl_paid') || 0,
-    owner_paid_at: $('jl_opaid').checked ? (jlEdit?.owner_paid_at || today()) : null, deposit_back: $('jl_depb').checked, note: tx('jl_note'), staff_name: tx('jl_staff'), updated_at: new Date().toISOString() };
-  $('jlSave').disabled = true;
-  const { error } = jlEdit ? await sb.from('outside_jobs').update(o).eq('id', jlEdit.id) : await sb.from('outside_jobs').insert(o);
-  $('jlSave').disabled = false;
-  if (error) { $('jlErr').textContent = 'Gagal simpan: ' + error.message; return; }
-  $('jlov').classList.add('hide'); toast(jlEdit ? `${jlEdit.ref} dikemas kini` : 'Job luar disimpan'); loadLuar();
+  if (!tx('jx_cname') || !tx('jx_car') || !$('jx_sd').value || !$('jx_ed').value) { $('jxErr').textContent = 'Isi nama pelanggan, kereta, tarikh ambil & pulang.'; return; }
+  if ($('jx_ed').value < $('jx_sd').value) { $('jxErr').textContent = 'Tarikh pulang sebelum tarikh ambil.'; return; }
+  const o = { status: $('jx_status').value, handover: $('jx_hand').value, cust_name: tx('jx_cname'), cust_phone: tx('jx_cphone'), car_label: tx('jx_car'), car_plate: tx('jx_plate'),
+    owner_name: tx('jx_oname'), owner_phone: tx('jx_ophone'), owner_bank: tx('jx_obank'), start_date: $('jx_sd').value, start_time: $('jx_st').value || null, pickup_place: tx('jx_sp'),
+    end_date: $('jx_ed').value, end_time: $('jx_et').value || null, return_place: tx('jx_ep'), cust_price: n('jx_price'), owner_pay: n('jx_opay'), deposit: n('jx_dep'), cust_paid: n('jx_paid') || 0,
+    owner_paid_at: $('jx_opaid').checked ? (jxEdit?.owner_paid_at || today()) : null, deposit_back: $('jx_depb').checked, note: tx('jx_note'), staff_name: tx('jx_staff'), updated_at: new Date().toISOString() };
+  $('jxSave').disabled = true;
+  const { error } = jxEdit ? await sb.from('outside_jobs').update(o).eq('id', jxEdit.id) : await sb.from('outside_jobs').insert(o);
+  $('jxSave').disabled = false;
+  if (error) { $('jxErr').textContent = 'Gagal simpan: ' + error.message; return; }
+  $('jxov').classList.add('hide'); toast(jxEdit ? `${jxEdit.ref} dikemas kini` : 'Job luar disimpan'); loadLuar();
 };
-$('jlDel').onclick = () => { const j = jlEdit; if (j) confirmDel(`Padam job luar ${j.ref}?`, async () => { await del('outside_jobs', j.id); $('jlov').classList.add('hide'); await loadLuar(); return 'Job luar dipadam'; }); };
-function jlRunner(d){
+$('jxDel').onclick = () => { const j = jxEdit; if (j) confirmDel(`Padam job luar ${j.ref}?`, async () => { await del('outside_jobs', j.id); $('jxov').classList.add('hide'); await loadLuar(); return 'Job luar dipadam'; }); };
+function jxRunner(d){
   if (!$('rLuar')) return;
-  const L = jlJobs.filter(j => j.status !== 'batal' && (j.start_date === d || (j.end_date === d && j.end_date > j.start_date)));
+  const L = jxJobs.filter(j => j.status !== 'batal' && (j.start_date === d || (j.end_date === d && j.end_date > j.start_date)));
   $('rLuar').innerHTML = L.length ? `<div class="r-luar"><h4>🤝 Job luar (${L.length})</h4>${L.map(j => { const out = j.start_date === d;
-    return `<a class="hi-row" href="#luar"><span class="hi-tm">${esc(jlTm(out ? j.start_time : j.end_time) || '—')}</span><span class="hi-tx"><b>${out ? 'Keluar' : 'Pulang'} · ${esc(j.car_label)}</b><small>${esc(j.cust_name)}${j.owner_name ? ' · owner ' + esc(j.owner_name) : ''}${(out ? j.pickup_place : j.return_place) ? ' · ' + esc(out ? j.pickup_place : j.return_place) : ''}</small></span><span class="hp ${j.handover === 'kita' ? 'b' : 'x'}">${esc({ owner: 'Owner hantar', kita: 'Runner kita', pelanggan: 'Pelanggan ambil' }[j.handover] || '')}</span></a>`; }).join('')}</div>` : '';
+    return `<a class="hi-row" href="#luar"><span class="hi-tm">${esc(jxTm(out ? j.start_time : j.end_time) || '—')}</span><span class="hi-tx"><b>${out ? 'Keluar' : 'Pulang'} · ${esc(j.car_label)}</b><small>${esc(j.cust_name)}${j.owner_name ? ' · owner ' + esc(j.owner_name) : ''}${(out ? j.pickup_place : j.return_place) ? ' · ' + esc(out ? j.pickup_place : j.return_place) : ''}</small></span><span class="hp ${j.handover === 'kita' ? 'b' : 'x'}">${esc({ owner: 'Owner hantar', kita: 'Runner kita', pelanggan: 'Pelanggan ambil' }[j.handover] || '')}</span></a>`; }).join('')}</div>` : '';
 }

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612240211">
+<link rel="stylesheet" href="css/admin.css?v=202612241606">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -304,11 +304,11 @@
   </div>
   <div id="pLuar" class="hide">
     <div class="bar"><div><h2>🤝 Job luar</h2><div class="sub">Kereta owner luar (bukan dalam armada). Pelanggan bayar ke akaun syarikat, kita bayar owner &amp; simpan komisen. Masuk Jadual, Hari ini, Runner &amp; notifikasi 9 malam.</div></div>
-      <div class="row"><button class="btn pri" type="button" id="jlAdd">+ Job luar</button></div></div>
-    <div class="hi-kpis" id="jlKpi"></div>
-    <div id="jlStaff"></div>
-    <div class="chipbar" id="jlTabs"></div>
-    <div id="jlList" class="tr-list"></div>
+      <div class="row"><button class="btn pri" type="button" id="jxAdd">+ Job luar</button></div></div>
+    <div class="hi-kpis" id="jxKpi"></div>
+    <div id="jxStaff"></div>
+    <div class="chipbar" id="jxTabs"></div>
+    <div id="jxList" class="tr-list"></div>
   </div>
   <div id="pNotis" class="hide">
     <div class="bar"><div><h2>🔔 Notifikasi</h2><div class="sub">Semua perkara yang perlu tindakan. Tekan untuk terus ke tempatnya.</div></div></div>
@@ -520,40 +520,40 @@
   <div id="blpBody"></div>
   <div class="mfoot"><button class="btn pri" type="button" data-close="blpop">Faham</button></div>
 </div></div>
-<div class="ov hide" id="jlov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="jlTitle">
-  <h3 id="jlTitle">Job luar</h3>
-  <form id="jlForm" class="fgrid" autocomplete="off">
-    <div class="f"><label for="jl_status">Status</label><select id="jl_status"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="batal">Batal</option></select></div>
-    <div class="f"><label for="jl_hand">Siapa serah kereta</label><select id="jl_hand"><option value="owner">Owner hantar sendiri</option><option value="kita">Runner kita</option><option value="pelanggan">Pelanggan ambil sendiri</option></select></div>
-    <div class="f full"><label for="jl_staff">Staf yang dapat job (untuk kira komisen)</label><input id="jl_staff" maxlength="80" list="jlStaffL"><datalist id="jlStaffL"></datalist></div>
+<div class="ov hide" id="jxov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="jxTitle">
+  <h3 id="jxTitle">Job luar</h3>
+  <form id="jxForm" class="fgrid" autocomplete="off">
+    <div class="f"><label for="jx_status">Status</label><select id="jx_status"><option value="aktif">Aktif</option><option value="selesai">Selesai</option><option value="batal">Batal</option></select></div>
+    <div class="f"><label for="jx_hand">Siapa serah kereta</label><select id="jx_hand"><option value="owner">Owner hantar sendiri</option><option value="kita">Runner kita</option><option value="pelanggan">Pelanggan ambil sendiri</option></select></div>
+    <div class="f full"><label for="jx_staff">Staf yang dapat job (untuk kira komisen)</label><input id="jx_staff" maxlength="80" list="jxStaffL"><datalist id="jxStaffL"></datalist></div>
     <div class="f full jl-h">👤 Pelanggan</div>
-    <div class="f"><label for="jl_cname">Nama pelanggan *</label><input id="jl_cname" maxlength="120" required></div>
-    <div class="f"><label for="jl_cphone">Telefon pelanggan</label><input id="jl_cphone" inputmode="tel" maxlength="40"></div>
+    <div class="f"><label for="jx_cname">Nama pelanggan *</label><input id="jx_cname" maxlength="120" required></div>
+    <div class="f"><label for="jx_cphone">Telefon pelanggan</label><input id="jx_cphone" inputmode="tel" maxlength="40"></div>
     <div class="f full jl-h">🚗 Kereta &amp; owner</div>
-    <div class="f"><label for="jl_car">Kereta (model) *</label><input id="jl_car" maxlength="120" required placeholder="cth Toyota Vellfire"></div>
-    <div class="f"><label for="jl_plate">No. plat</label><input id="jl_plate" maxlength="20"></div>
-    <div class="f"><label for="jl_oname">Nama owner</label><input id="jl_oname" maxlength="120"></div>
-    <div class="f"><label for="jl_ophone">Telefon owner</label><input id="jl_ophone" inputmode="tel" maxlength="40"></div>
-    <div class="f full"><label for="jl_obank">Akaun bank owner</label><input id="jl_obank" maxlength="200" placeholder="cth Maybank 1234… · Nama"></div>
+    <div class="f"><label for="jx_car">Kereta (model) *</label><input id="jx_car" maxlength="120" required placeholder="cth Toyota Vellfire"></div>
+    <div class="f"><label for="jx_plate">No. plat</label><input id="jx_plate" maxlength="20"></div>
+    <div class="f"><label for="jx_oname">Nama owner</label><input id="jx_oname" maxlength="120"></div>
+    <div class="f"><label for="jx_ophone">Telefon owner</label><input id="jx_ophone" inputmode="tel" maxlength="40"></div>
+    <div class="f full"><label for="jx_obank">Akaun bank owner</label><input id="jx_obank" maxlength="200" placeholder="cth Maybank 1234… · Nama"></div>
     <div class="f full jl-h">📅 Ambil &amp; pulang</div>
-    <div class="f"><label for="jl_sd">Tarikh ambil *</label><input id="jl_sd" type="date" required></div>
-    <div class="f"><label for="jl_st">Masa ambil</label><input id="jl_st" type="time"></div>
-    <div class="f full"><label for="jl_sp">Lokasi ambil / hantar</label><input id="jl_sp" maxlength="300" placeholder="cth KLIA2"></div>
-    <div class="f"><label for="jl_ed">Tarikh pulang *</label><input id="jl_ed" type="date" required></div>
-    <div class="f"><label for="jl_et">Masa pulang</label><input id="jl_et" type="time"></div>
-    <div class="f full"><label for="jl_ep">Lokasi pulang</label><input id="jl_ep" maxlength="300"></div>
+    <div class="f"><label for="jx_sd">Tarikh ambil *</label><input id="jx_sd" type="date" required></div>
+    <div class="f"><label for="jx_st">Masa ambil</label><input id="jx_st" type="time"></div>
+    <div class="f full"><label for="jx_sp">Lokasi ambil / hantar</label><input id="jx_sp" maxlength="300" placeholder="cth KLIA2"></div>
+    <div class="f"><label for="jx_ed">Tarikh pulang *</label><input id="jx_ed" type="date" required></div>
+    <div class="f"><label for="jx_et">Masa pulang</label><input id="jx_et" type="time"></div>
+    <div class="f full"><label for="jx_ep">Lokasi pulang</label><input id="jx_ep" maxlength="300"></div>
     <div class="f full jl-h">💰 Bayaran</div>
-    <div class="f"><label for="jl_price">Harga sewa pelanggan (RM)</label><input id="jl_price" type="number" min="0" step="0.01"></div>
-    <div class="f"><label for="jl_opay">Bayaran kepada owner (RM)</label><input id="jl_opay" type="number" min="0" step="0.01"></div>
-    <div class="f"><label for="jl_dep">Deposit dipegang kita (RM)</label><input id="jl_dep" type="number" min="0" step="0.01"></div>
-    <div class="f"><label for="jl_paid">Diterima dari pelanggan (RM, termasuk deposit)</label><input id="jl_paid" type="number" min="0" step="0.01"></div>
-    <div class="f full"><label class="chk"><input type="checkbox" id="jl_opaid"> ✅ Owner dah dibayar</label></div>
-    <div class="f full"><label class="chk"><input type="checkbox" id="jl_depb"> ✅ Deposit dah dipulangkan kepada pelanggan</label></div>
-    <div class="f full"><label for="jl_note">Nota</label><input id="jl_note" maxlength="1000"></div>
-    <p class="small full jl-calc" id="jlCalc"></p>
+    <div class="f"><label for="jx_price">Harga sewa pelanggan (RM)</label><input id="jx_price" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="jx_opay">Bayaran kepada owner (RM)</label><input id="jx_opay" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="jx_dep">Deposit dipegang kita (RM)</label><input id="jx_dep" type="number" min="0" step="0.01"></div>
+    <div class="f"><label for="jx_paid">Diterima dari pelanggan (RM, termasuk deposit)</label><input id="jx_paid" type="number" min="0" step="0.01"></div>
+    <div class="f full"><label class="chk"><input type="checkbox" id="jx_opaid"> ✅ Owner dah dibayar</label></div>
+    <div class="f full"><label class="chk"><input type="checkbox" id="jx_depb"> ✅ Deposit dah dipulangkan kepada pelanggan</label></div>
+    <div class="f full"><label for="jx_note">Nota</label><input id="jx_note" maxlength="1000"></div>
+    <p class="small full jl-calc" id="jxCalc"></p>
   </form>
-  <p class="bk-err" id="jlErr" role="alert"></p>
-  <div class="mfoot"><button class="btn del" type="button" id="jlDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="jlov">Batal</button><button class="btn pri" type="button" id="jlSave">Simpan</button></div>
+  <p class="bk-err" id="jxErr" role="alert"></p>
+  <div class="mfoot"><button class="btn del" type="button" id="jxDel">Padam</button><span style="flex:1"></span><button class="btn" type="button" data-close="jxov">Batal</button><button class="btn pri" type="button" id="jxSave">Simpan</button></div>
 </div></div>
 <div class="ov hide" id="trov"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="trTitle">
   <h3 id="trTitle">Agih trip</h3>
@@ -1211,14 +1211,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612240211"></script>
-<script src="js/common.js?v=202612240211"></script>
+<script src="js/config.js?v=202612241606"></script>
+<script src="js/common.js?v=202612241606"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612240211"></script>
-<script src="js/idscan.js?v=202612240211"></script>
-<script src="js/waparse.js?v=202612240211"></script>
-<script src="js/admin.js?v=202612240211"></script>
-<script src="js/blur.js?v=202612240211"></script>
-<script src="js/staf-app.js?v=202612240211"></script>
+<script src="js/agreement-pdf.js?v=202612241606"></script>
+<script src="js/idscan.js?v=202612241606"></script>
+<script src="js/waparse.js?v=202612241606"></script>
+<script src="js/admin.js?v=202612241606"></script>
+<script src="js/blur.js?v=202612241606"></script>
+<script src="js/staf-app.js?v=202612241606"></script>
 </body>
 </html>
