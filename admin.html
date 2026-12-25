@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612242331">
+<link rel="stylesheet" href="css/admin.css?v=202612260119">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -347,7 +347,13 @@
     <div class="bar"><div><h2>Kos kereta</h2><div class="sub">Servis, tayar, baiki, cuci — untuk kira untung bersih setiap kereta.</div></div><div class="row"><input type="month" id="ksMonth" aria-label="Bulan"><button class="btn pri" id="ksNew">+ Kos baru</button></div></div>
     <div class="stats" id="ksStats"></div>
     <div class="panel"><div class="panel-h"><h3 class="h">Untung bersih setiap kereta</h3></div><div class="tbl-wrap"><table class="stack"><thead><tr><th>Kereta</th><th class="num">Hasil sewa</th><th class="num">Kos</th><th class="num">Untung bersih</th><th class="num">Hari disewa</th></tr></thead><tbody id="ksCars"></tbody></table></div></div>
-    <div class="panel"><div class="panel-h"><h3 class="h">Senarai kos</h3></div><div id="ksList"></div></div>
+    <div class="panel"><div class="panel-h"><h3 class="h">Senarai kos</h3></div>
+      <div class="ksf"><input type="search" id="ksQ" placeholder="🔍 Cari plat, model atau nota" aria-label="Cari kos">
+        <select id="ksFCar" aria-label="Kereta"><option value="">Semua kereta</option></select>
+        <select id="ksFCat" aria-label="Jenis kos"><option value="">Semua jenis</option></select>
+        <select id="ksSort" aria-label="Susun"><option value="new">Terbaru dahulu</option><option value="old">Terlama dahulu</option><option value="hi">Paling mahal</option><option value="car">Ikut kereta</option></select>
+        <label class="chk"><input type="checkbox" id="ksAll"> Semua bulan</label></div>
+      <div class="ksf-sum" id="ksSum"></div><div id="ksList"></div></div>
   </div>
 
   <!-- LAPORAN -->
@@ -1211,14 +1217,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612242331"></script>
-<script src="js/common.js?v=202612242331"></script>
+<script src="js/config.js?v=202612260119"></script>
+<script src="js/common.js?v=202612260119"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612242331"></script>
-<script src="js/idscan.js?v=202612242331"></script>
-<script src="js/waparse.js?v=202612242331"></script>
-<script src="js/admin.js?v=202612242331"></script>
-<script src="js/blur.js?v=202612242331"></script>
-<script src="js/staf-app.js?v=202612242331"></script>
+<script src="js/agreement-pdf.js?v=202612260119"></script>
+<script src="js/idscan.js?v=202612260119"></script>
+<script src="js/waparse.js?v=202612260119"></script>
+<script src="js/admin.js?v=202612260119"></script>
+<script src="js/blur.js?v=202612260119"></script>
+<script src="js/staf-app.js?v=202612260119"></script>
 </body>
 </html>

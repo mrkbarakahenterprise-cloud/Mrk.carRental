@@ -2818,11 +2818,21 @@ function carMonth(mo){
 $('ksMonth').value = today().slice(0, 7); $('ksMonth').addEventListener('input', renderKos);
 function renderKos(){
   if (!$('ksCars')) return;
-  const mo = monthOf('ksMonth'), M = carMonth(mo), E = exps.filter(x => (x.spent_on || '').startsWith(mo));
+  const mo = monthOf('ksMonth'), M = carMonth(mo); let E = exps.filter(x => (x.spent_on || '').startsWith(mo));
   const tr = r2(M.reduce((a, x) => a + x.rev, 0)), tc = r2(M.reduce((a, x) => a + x.cost, 0));
   $('ksStats').innerHTML = `<div class="stat g"><b>${esc(rm(tr))}</b>Hasil sewa</div><div class="stat r"><b>${esc(rm(tc))}</b>Kos</div><div class="stat"><b>${esc(rm(r2(tr - tc)))}</b>Untung bersih</div><div class="stat y"><b>${M.length ? Math.round(M.reduce((a, x) => a + x.util, 0) / M.length) : 0}%</b>Purata penggunaan</div>`;
-  $('ksCars').innerHTML = M.sort((a, b) => b.net - a.net).map(x => `<tr><td data-l="Kereta">${esc(carLbl(x.c))}</td><td class="num" data-l="Hasil">${esc(rm(x.rev))}</td><td class="num" data-l="Kos">${esc(rm(x.cost))}</td><td class="num" data-l="Untung"><b class="${x.net < 0 ? 'neg' : ''}">${esc(rm(x.net))}</b></td><td class="num" data-l="Hari">${x.days} <span class="small">(${x.util}%)</span></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Tiada kereta.</td></tr>';
-  $('ksList').innerHTML = E.length ? E.map(x => li(`${esc(KS_CAT[x.category] || x.category)} · ${esc(rm(x.amount))}`, `${esc(carLbl(carById(x.car_id)) || '—')} · ${esc(fmtD(x.spent_on))}${x.note ? ' · ' + esc(x.note) : ''}${expOwner(x.car_id) ? ` · <span class="pill p-agent">🏢 caj ${esc(expOwner(x.car_id))}</span>` : ''}`, `${x.receipt ? `<button class="linkbtn" data-ksrc="${esc(x.id)}">🧾 Resit</button> ` : ''}<button class="linkbtn" data-ksed="${esc(x.id)}">Sunting</button>`)).join('') : none('Tiada kos direkod bulan ini.');
+  $('ksCars').innerHTML = M.sort((a, b) => b.net - a.net).map(x => `<tr class="ks-row" data-kscar="${esc(x.c.id)}" title="Lihat kos kereta ini"><td data-l="Kereta">${esc(carLbl(x.c))} <span class="small">›</span></td><td class="num" data-l="Hasil">${esc(rm(x.rev))}</td><td class="num" data-l="Kos">${esc(rm(x.cost))}</td><td class="num" data-l="Untung"><b class="${x.net < 0 ? 'neg' : ''}">${esc(rm(x.net))}</b></td><td class="num" data-l="Hari">${x.days} <span class="small">(${x.util}%)</span></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Tiada kereta.</td></tr>';
+  { const q = $('ksQ').value.trim().toLowerCase(), fc = $('ksFCar').value, fk = $('ksFCat').value, all = $('ksAll').checked, so = $('ksSort').value;
+    const base = all ? exps : E, cars0 = [...cars].sort((a, b) => carLbl(a).localeCompare(carLbl(b)));
+    const keepC = $('ksFCar').value; $('ksFCar').innerHTML = '<option value="">Semua kereta</option>' + cars0.map(c => `<option value="${esc(c.id)}">${esc(carLbl(c))}</option>`).join(''); $('ksFCar').value = cars0.some(c => c.id === keepC) ? keepC : '';
+    if ($('ksFCat').options.length < 2) $('ksFCat').innerHTML += Object.entries(KS_CAT).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+    let L = base.filter(x => (!$('ksFCar').value || x.car_id === $('ksFCar').value) && (!fk || x.category === fk) && (!q || `${carLbl(carById(x.car_id)) || ''} ${x.note || ''} ${KS_CAT[x.category] || ''} ${expOwner(x.car_id) || ''}`.toLowerCase().includes(q)));
+    const cmp = { new: (a, b) => (b.spent_on || '').localeCompare(a.spent_on || ''), old: (a, b) => (a.spent_on || '').localeCompare(b.spent_on || ''), hi: (a, b) => +b.amount - +a.amount, car: (a, b) => (carLbl(carById(a.car_id)) || '').localeCompare(carLbl(carById(b.car_id)) || '') || (b.spent_on || '').localeCompare(a.spent_on || '') }[so];
+    L = [...L].sort(cmp);
+    const filt = q || $('ksFCar').value || fk || all;
+    $('ksSum').innerHTML = L.length || filt ? `<b>${L.length}</b> rekod · Jumlah <b>${esc(rm(r2(L.reduce((a, x) => a + +x.amount, 0))))}</b>${all ? ' · semua bulan' : ''}${filt ? ' · <button type="button" class="linkbtn" id="ksClr">Kosongkan tapisan</button>' : ''}` : '';
+    E = L; }
+  $('ksList').innerHTML = E.length ? E.map(x => li(`${esc(KS_CAT[x.category] || x.category)} · ${esc(rm(x.amount))}`, `${esc(carLbl(carById(x.car_id)) || '—')} · ${esc(fmtD(x.spent_on))}${x.note ? ' · ' + esc(x.note) : ''}${expOwner(x.car_id) ? ` · <span class="pill p-agent">🏢 caj ${esc(expOwner(x.car_id))}</span>` : ''}`, `${x.receipt ? `<button class="linkbtn" data-ksrc="${esc(x.id)}">🧾 Resit</button> ` : ''}<button class="linkbtn" data-ksed="${esc(x.id)}">Sunting</button>`)).join('') : none($('ksQ').value || $('ksFCar').value || $('ksFCat').value ? 'Tiada kos sepadan dengan tapisan.' : 'Tiada kos direkod bulan ini.');
 }
 // siapa tanggung kos: kereta rakan → automatik dicaj kepada rakan; kereta syarikat → syarikat
 const expOwner = carId => { const c = carById(carId), w = c?.owner_id && owners.find(o => o.id === c.owner_id); return w ? (w.co_name || w.name) : null; };
@@ -2837,6 +2847,9 @@ function openExp(x){
   $('ksDel').classList.toggle('hide', !x); $('ksErr').textContent = ''; $('ksov').classList.remove('hide');
 }
 $('ksNew').onclick = () => openExp(null);
+['ksQ', 'ksFCar', 'ksFCat', 'ksSort', 'ksAll'].forEach(i => $(i).addEventListener(i === 'ksQ' ? 'input' : 'change', renderKos));
+$('ksSum').addEventListener('click', e => { if (e.target.id === 'ksClr') { $('ksQ').value = ''; $('ksFCar').value = ''; $('ksFCat').value = ''; $('ksAll').checked = false; renderKos(); } });
+$('ksCars').addEventListener('click', e => { const r = e.target.closest('[data-kscar]'); if (!r) return; renderKos(); $('ksFCar').value = r.dataset.kscar; renderKos(); $('ksQ').closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('ksList').addEventListener('click', e => { const b = e.target.closest('[data-ksed]'), r = e.target.closest('[data-ksrc]'); if (b) openExp(exps.find(x => x.id === b.dataset.ksed)); if (r) rcOpen(exps.find(x => x.id === r.dataset.ksrc)?.receipt); });
 async function rcOpen(path){ if (!path) return; const w = window.open('', '_blank'); const { data } = await sb.storage.from('inspections').createSignedUrl(path, 600); if (data?.signedUrl) { if (w) w.location = data.signedUrl; else location.href = data.signedUrl; } else { w?.close(); toast('Resit tidak dapat dibuka'); } }
 function rcUi(){
