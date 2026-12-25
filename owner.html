@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612260119">
-<link rel="stylesheet" href="css/agent.css?v=202612260119">
-<link rel="stylesheet" href="css/owner.css?v=202612260119">
+<link rel="stylesheet" href="css/site.css?v=202612260126">
+<link rel="stylesheet" href="css/agent.css?v=202612260126">
+<link rel="stylesheet" href="css/owner.css?v=202612260126">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -116,9 +116,20 @@
         <div class="f full"><button type="submit" class="btn btn-pri">+ Tambah kos tetap</button></div>
       </form>
       <p class="small">Kos tetap ini untuk rekod anda sendiri — membantu anda nampak untung bersih sebenar setiap kereta. Ia tidak ditolak daripada bayaran kami kepada anda.</p></div>
+    <h2 class="ow-h">Kos sendiri anda <span class="small" id="owOcTxt"></span></h2>
+    <div class="ow-panel"><div id="owOc"></div>
+      <form id="ocForm" class="fgrid of-form">
+        <div class="f"><label for="oc_car">Kereta</label><select id="oc_car" required></select></div>
+        <div class="f"><label for="oc_date">Tarikh</label><input id="oc_date" type="date" required></div>
+        <div class="f"><label for="oc_cat">Jenis</label><select id="oc_cat"><option value="cuci">🧽 Cucian</option><option value="minyak">⛽ Minyak</option><option value="servis">🔧 Servis</option><option value="tayar">🛞 Tayar</option><option value="baiki">🛠️ Baiki</option><option value="aksesori">🎁 Aksesori</option><option value="lain">📍 Lain-lain</option></select></div>
+        <div class="f"><label for="oc_amount">Jumlah (RM)</label><input id="oc_amount" type="number" min="0" step="0.01" required></div>
+        <div class="f full"><label for="oc_note">Nota</label><input id="oc_note" maxlength="300" placeholder="cth cuci sebelum hantar"></div>
+        <div class="f full"><button type="submit" class="btn btn-pri">+ Tambah kos sendiri</button></div>
+      </form>
+      <p class="small">Kos yang anda bayar sendiri (cucian, minyak dll.) untuk rekod anda — membantu nampak untung sebenar. Ia tidak mengubah bayaran kami kepada anda.</p></div>
     <h2 class="ow-h">Kos kereta <span id="owKosTxt"></span></h2>
     <div class="ow-panel"><div id="owKos"></div></div>
-    <p class="ag-sub2 small" style="margin-top:14px">Hasil = sewa kereta sahaja (tidak termasuk deposit &amp; caj penghantaran). Bayaran anda = hasil × bahagian anda. Kos kereta (servis, tayar, cuci, baiki dll.) yang direkod oleh pihak kami ditolak daripada bayaran anda. Maklumat pelanggan tidak dipaparkan untuk privasi.</p>
+    <p class="ag-sub2 small" style="margin-top:14px">Hasil = sewa kereta sahaja (tidak termasuk deposit &amp; caj penghantaran). Bayaran anda = hasil × bahagian anda. Kos kereta (servis, tayar, cuci, baiki, kerugian pelanggan tidak bayar dll.) yang direkod oleh pihak kami ditolak daripada bayaran anda. Maklumat pelanggan tidak dipaparkan untuk privasi.</p>
     </div>
 
     <div id="owTabDoc" class="hide">
@@ -181,9 +192,9 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612260119"></script>
-<script src="js/common.js?v=202612260119"></script>
-<script src="js/owner.js?v=202612260119"></script>
-<script src="js/owner-docs.js?v=202612260119"></script>
+<script src="js/config.js?v=202612260126"></script>
+<script src="js/common.js?v=202612260126"></script>
+<script src="js/owner.js?v=202612260126"></script>
+<script src="js/owner-docs.js?v=202612260126"></script>
 </body>
 </html>

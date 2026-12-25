@@ -2260,7 +2260,7 @@ let insps = [], incs = [], blist = [], exps = [], inEdit = null, icEdit = null, 
 const IN_SLOTS = [['depan','Depan'],['belakang','Belakang'],['kiri','Kiri'],['kanan','Kanan'],['dash','Dashboard (minyak & mileage)'],['dalam','Dalam kereta']];
 const IN_KEEP_DAYS = 180, STORE_CAP = 1024 * 1024 * 1024;
 const IC_ST = { baru:['Baru','p-baru'], dimaklumkan:['Dimaklumkan','p-baru'], dibayar:['Dibayar','p-disahkan'], tolak_deposit:['Tolak deposit','p-disahkan'], selesai:['Selesai','p-disahkan'], batal:['Batal','p-batal'] };
-const KS_CAT = { servis:'Servis', tayar:'Tayar', baiki:'Baiki', cuci:'Cuci', minyak:'Minyak', insurans:'Insurans', cukai:'Cukai jalan', saman:'Saman', lain:'Lain-lain' };
+const KS_CAT = { servis:'Servis', tayar:'Tayar', baiki:'Baiki', cuci:'Cuci', minyak:'Minyak', insurans:'Insurans', cukai:'Cukai jalan', saman:'Saman', kerugian:'Kerugian (pelanggan tak bayar)', lain:'Lain-lain' };
 const phKey = p => { const d = waNum(p); return d.length >= 9 ? d.slice(-9) : ''; };
 const icKey = s => String(s || '').replace(/[^0-9A-Z]/gi, '').toUpperCase();
 const carById = id => cars.find(c => c.id === id);

@@ -1495,3 +1495,5 @@ end $function$;
 -- push_runner_tomorrow() kini termasuk job luar keluar/pulang esok (cron 'runner-esok' 13:00 UTC = 9 malam MYT).
 -- outside_jobs.staff_name (2026-12-24): staf yang dapat job; ringkasan 'Komisen ikut staf' bulan semasa di halaman Job luar.
 -- 2026-12-24: push_events ditulis semula dengan if bersarang (rujukan new.submitted_at dll. menyebabkan ralat 'record new has no field' pada UPDATE jadual lain).
+-- 2026-12-26: car_expenses.category tambah 'kerugian' (pelanggan tak bayar; kereta rakan → dicaj penuh kepada owner seperti kos lain).
+-- owner_costs: kos yang pemilik bayar sendiri (cuci/minyak/servis/tayar/baiki/aksesori/lain) — rekod sahaja di portal rakan, tidak mengubah bayaran syarikat. RLS: pemilik CRUD kereta sendiri; staf select.
