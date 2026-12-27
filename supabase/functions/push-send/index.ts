@@ -10,9 +10,9 @@ Deno.serve(async (req) => {
   if (!pub || !priv) { const k = webpush.generateVAPIDKeys(); pub = k.publicKey; priv = k.privateKey; await sb.from("push_config").update({ vapid_public: pub, vapid_private: priv }).eq("id", 1); }
   webpush.setVapidDetails("mailto:admin@klangvalleycarrental.my", pub, priv);
   const b = await req.json().catch(() => ({}));
-  let q = sb.from("push_subs").select("*"); if (b.user_id) q = q.eq("user_id", b.user_id);
+  let q = sb.from("push_subs").select("*"); if (b.user_id) q = q.eq("user_id", b.user_id); else q = q.eq("kind", "staf"); // siaran umum hanya ke telefon staf, bukan rakan armada
   const { data: subs } = await q;
-  const payload = JSON.stringify({ title: String(b.title || "KV Staf").slice(0, 120), body: String(b.body || "").slice(0, 300), url: b.url || "admin.html#notis", tag: b.tag || undefined });
+  const payload = JSON.stringify({ title: String(b.title || "Klang Valley Car Rental").slice(0, 120), body: String(b.body || "").slice(0, 300), url: b.url || "admin.html#notis", tag: b.tag || undefined });
   let ok = 0, gone = 0;
   await Promise.all((subs || []).map(async (s) => {
     try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: "high" }); ok++; await sb.from("push_subs").update({ last_ok: new Date().toISOString() }).eq("id", s.id); }

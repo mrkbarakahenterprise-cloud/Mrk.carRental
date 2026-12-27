@@ -1497,3 +1497,6 @@ end $function$;
 -- 2026-12-24: push_events ditulis semula dengan if bersarang (rujukan new.submitted_at dll. menyebabkan ralat 'record new has no field' pada UPDATE jadual lain).
 -- 2026-12-26: car_expenses.category tambah 'kerugian' (pelanggan tak bayar; kereta rakan → dicaj penuh kepada owner seperti kos lain).
 -- owner_costs: kos yang pemilik bayar sendiri (cuci/minyak/servis/tayar/baiki/aksesori/lain) — rekod sahaja di portal rakan, tidak mengubah bayaran syarikat. RLS: pemilik CRUD kereta sendiri; staf select.
+-- 2026-12-26: Push untuk rakan armada. push_subs.kind ('staf'|'owner'); siaran umum (tiada user) hanya ke kind 'staf' (push-send v2).
+-- Trigger zz_push_owner pada car_blocks INSERT → push_owner_order(): notifikasi "Order baru: <plat>" kepada pemilik kereta (fleet_owners.user_id), tanpa maklumat peribadi pelanggan.
+-- push_owner_test() untuk butang Uji di portal rakan. Portal rakan: rakan.webmanifest + sw-rakan.js (skop owner.html).

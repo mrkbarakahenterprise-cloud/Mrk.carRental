@@ -189,4 +189,40 @@ $('ocForm').addEventListener('submit', async e => {
   $('oc_amount').value = ''; $('oc_note').value = ''; toast('Kos sendiri disimpan'); await loadOc(); render(); renderKos();
 });
 $('owOc').addEventListener('click', async e => { const b = e.target.closest('[data-ocd]'); if (!b || !confirm('Padam kos ini?')) return; await sbO.from('owner_costs').delete().eq('id', b.dataset.ocd); await loadOc(); render(); renderKos(); });
+/* push notifikasi order baru untuk rakan armada */
+const OPUSH = (() => {
+  const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw-rakan.js', { scope: './owner.html' }).catch(() => {});
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  const ui = (txt, on, can = true) => { $('opSt').textContent = txt; $('opOn').classList.toggle('hide', !!on || !can); $('opTest').classList.toggle('hide', !on); $('opOff').classList.toggle('hide', !on); $('opBox').classList.toggle('on', !!on); };
+  const reg = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(() => r(new Error('Tutup & buka semula portal.')), 8000))]);
+  async function state(){
+    if (!$('opBox')) return;
+    if (!ok) return ui(ios && !app ? 'iPhone: tekan Kongsi → "Add to Home Screen", kemudian buka portal dari ikon KV Rakan untuk hidupkan notifikasi.' : 'Pelayar ini tidak menyokong notifikasi. Guna Chrome (Android).', false, false);
+    if (Notification.permission === 'denied') return ui('Notifikasi disekat. Buka Tetapan telefon → Notifikasi → benarkan.', false, false);
+    try { const r = await reg(), s = await r.pushManager.getSubscription(); ui(s && Notification.permission === 'granted' ? '✅ Aktif — anda akan dimaklumkan bila kereta anda dapat order baru.' : 'Dapatkan notifikasi terus ke telefon bila kereta anda dapat order baru.', !!(s && Notification.permission === 'granted')); }
+    catch (e) { ui('Dapatkan notifikasi terus ke telefon bila kereta anda dapat order baru.', false); }
+  }
+  async function on(){
+    try { $('opOn').disabled = true;
+      if (await Notification.requestPermission() !== 'granted') { toast('Kebenaran notifikasi tidak diberi.'); return state(); }
+      const { data: key, error: ke } = await sbO.rpc('push_public_key'); if (ke || !key) throw new Error('Kunci notifikasi belum sedia.');
+      const r = await reg(); let s = await r.pushManager.getSubscription();
+      if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      const j = s.toJSON();
+      await sbO.from('push_subs').delete().eq('endpoint', j.endpoint);
+      const { error } = await sbO.from('push_subs').insert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200), kind: 'owner' });
+      if (error) throw error;
+      toast('Notifikasi dihidupkan ✓ Tekan "Uji" untuk cuba.');
+    } catch (e) { toast('Gagal hidupkan notifikasi: ' + (e.message || e)); }
+    finally { $('opOn').disabled = false; state(); }
+  }
+  async function off(){ try { const r = await reg(), s = await r.pushManager.getSubscription(); if (s) { await sbO.from('push_subs').delete().eq('endpoint', s.endpoint); await s.unsubscribe(); } toast('Notifikasi dimatikan.'); } catch (e) { toast('Gagal: ' + (e.message || e)); } state(); }
+  async function test(){ const { error } = await sbO.rpc('push_owner_test'); toast(error ? 'Gagal: ' + error.message : 'Notifikasi ujian dihantar — tunggu beberapa saat…'); }
+  if ($('opOn')) { $('opOn').onclick = on; $('opOff').onclick = off; $('opTest').onclick = test; }
+  return { state };
+})();
+setTimeout(() => { try { OPUSH.state(); } catch (e) {} }, 1500);
 start();

@@ -1,0 +1,17 @@
+{
+  "id": "./owner.html",
+  "name": "Rakan Armada · Klang Valley Car Rental",
+  "short_name": "KV Rakan",
+  "description": "Portal rakan armada Klang Valley Car Rental — order, hasil & bayaran kereta anda.",
+  "lang": "ms",
+  "start_url": "./owner.html?app=1",
+  "scope": "./owner.html",
+  "display": "standalone",
+  "background_color": "#15181e",
+  "theme_color": "#15181e",
+  "icons": [
+    { "src": "assets/app/rakan-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/rakan-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/rakan-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

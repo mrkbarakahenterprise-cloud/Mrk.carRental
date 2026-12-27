@@ -15,13 +15,16 @@
 <meta name="theme-color" content="#15181e">
 <script>(function(){var t;try{t=localStorage.getItem("rakas-theme")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/app/rakan-180.png">
+<link rel="manifest" href="rakan.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KV Rakan">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=202612260126">
-<link rel="stylesheet" href="css/agent.css?v=202612260126">
-<link rel="stylesheet" href="css/owner.css?v=202612260126">
+<link rel="stylesheet" href="css/site.css?v=202612271615">
+<link rel="stylesheet" href="css/agent.css?v=202612271615">
+<link rel="stylesheet" href="css/owner.css?v=202612271615">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -97,6 +100,8 @@
       <button type="button" role="tab" data-owt="co" aria-selected="false">🏢 Syarikat saya</button>
     </div>
     <div id="owTabSum">
+    <div class="ow-panel ow-push" id="opBox"><div><b>🔔 Notifikasi order baru</b><div class="small" id="opSt">Menyemak…</div></div>
+      <div class="ow-push-b"><button type="button" class="btn btn-pri" id="opOn">Hidupkan notifikasi</button><button type="button" class="btn hide" id="opTest">Uji</button><button type="button" class="btn hide" id="opOff">Matikan</button></div></div>
     <div class="ow-stats" id="owStats"></div>
     <h2 class="ow-h">Kereta anda</h2>
     <div class="ow-cars" id="owCars"></div>
@@ -192,9 +197,9 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612260126"></script>
-<script src="js/common.js?v=202612260126"></script>
-<script src="js/owner.js?v=202612260126"></script>
-<script src="js/owner-docs.js?v=202612260126"></script>
+<script src="js/config.js?v=202612271615"></script>
+<script src="js/common.js?v=202612271615"></script>
+<script src="js/owner.js?v=202612271615"></script>
+<script src="js/owner-docs.js?v=202612271615"></script>
 </body>
 </html>

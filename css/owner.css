@@ -97,3 +97,6 @@
 .of-form{margin:12px 0 8px;background:var(--soft);border-radius:12px;padding:12px}
 .of-li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .of-li:last-child{border-bottom:0}
+
+.ow-push{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;border:1px solid var(--line)}
+.ow-push.on{border-color:#16a34a}.ow-push-b{display:flex;gap:8px;flex-wrap:wrap}
