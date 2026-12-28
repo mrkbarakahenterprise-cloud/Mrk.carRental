@@ -1500,3 +1500,4 @@ end $function$;
 -- 2026-12-26: Push untuk rakan armada. push_subs.kind ('staf'|'owner'); siaran umum (tiada user) hanya ke kind 'staf' (push-send v2).
 -- Trigger zz_push_owner pada car_blocks INSERT → push_owner_order(): notifikasi "Order baru: <plat>" kepada pemilik kereta (fleet_owners.user_id), tanpa maklumat peribadi pelanggan.
 -- push_owner_test() untuk butang Uji di portal rakan. Portal rakan: rakan.webmanifest + sw-rakan.js (skop owner.html).
+-- 2026-12-28: push_owner_order guna start_time/end_time sebagai teks (to_char(text) menyebabkan ralat simpan Jadual). Semua trigger push (push_events, push_outside_job, push_owner_order) kini dibalut exception: kegagalan notifikasi tidak lagi menghalang simpanan.
