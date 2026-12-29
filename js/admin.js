@@ -3410,7 +3410,7 @@ $('pmSave').onclick = async () => {
 $('pmDel').onclick = () => { const p = pmEdit; if (p) confirmDel(`Padam kod ${p.code}?${p.used ? ` Ia sudah digunakan ${p.used} kali (rekod tempahan kekal).` : ''}`, async () => { await del('promo_codes', p.id); $('pmov').classList.add('hide'); await loadPromo(); return `Kod ${p.code} dipadam`; }); };
 
 /* ---------- Borang tempahan 3 langkah ---------- */
-const J_STEP = { 1: ['j_car','j_start','j_stime','j_end','j_etime'], 2: ['j_customer','j_phone','j_ic','j_omode','j_oplace','j_isame','j_imode','j_iplace','j_label'], 3: ['j_total','j_deposit','j_deliv','j_runfee','j_runner','j_note','jInvBox','jInfo'] };
+const J_STEP = { 1: ['j_car','j_start','j_stime','j_end','j_etime'], 2: ['j_customer','j_phone','j_ic','j_omode','j_oplace','j_isame','j_imode','j_iplace','j_label'], 3: ['j_total','j_deposit','j_deliv','j_runfee','j_runner','j_agfee','j_note','jInvBox','jInfo'] };
 let jStep = 1;
 (() => { Object.entries(J_STEP).forEach(([n, ids]) => ids.forEach(id => { const el = $(id); const f = el && (el.id === 'jInvBox' || el.id === 'jInfo' ? el : el.closest('.f')); if (f) f.dataset.step = n; })); })();
 function jStepInit(b){ jStep = 1; jStepShow(); jCustNote(); }
