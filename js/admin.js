@@ -598,13 +598,14 @@ function renderJualan(){
   const mo = $('jMonth').value || today().slice(0,7);
   const r = sales.filter(s => (s.start_date||'').startsWith(mo));
   const tot = r.reduce((a,s) => a + (+s.total||0), 0), dys = r.reduce((a,s) => a + (+s.days||0), 0), un = r.filter(s => s.payment !== 'Dibayar');
-  const dlv = r.reduce((a,s) => a + (+s.delivery_fee||0), 0), rnf = r.reduce((a,s) => a + (+s.runner_fee||0), 0);
+  const dlv = r.reduce((a,s) => a + (+s.delivery_fee||0), 0), rnf = r.reduce((a,s) => a + (+s.runner_fee||0), 0), agf = r.reduce((a,s) => a + (+s.agent_fee||0), 0);
   const held = sales.filter(s => s.deposit_status === 'dipegang').reduce((a,s) => a + (+s.deposit||0), 0);
   const ded = sales.filter(s => (s.deposit_closed_at || '').startsWith(mo)).reduce((a,s) => a + (+s.deposit_deduct||0), 0);
   const dim = new Date(+mo.slice(0,4), +mo.slice(5,7), 0).getDate();
   const util = cars.length ? Math.round(dys / (cars.length * dim) * 100) : 0;
   $('jStats').innerHTML = `<div class="stat g"><b>${esc(rm(tot))}</b>Hasil sewa kereta (bersih)</div><div class="stat"><b>${r.length}</b>Sewaan · ${dys} hari · ${util}% guna</div>`
     + `<div class="stat"><b>${esc(rm(dlv - rnf))}</b>Penghantaran: kutip ${esc(rm(dlv))} − runner ${esc(rm(rnf))}</div>`
+    + `<div class="stat"><b>${esc(rm(agf))}</b>Komisen ejen dibayar</div><div class="stat g"><b>${esc(rm(r2(tot + dlv - rnf - agf)))}</b>Bersih selepas runner &amp; komisen</div>`
     + `<div class="stat y"><b>${esc(rm(held))}</b>Deposit dipegang (amanah)</div>`
     + (ded ? `<div class="stat"><b>${esc(rm(ded))}</b>Potongan deposit (saman / kerosakan)</div>` : '')
     + `<div class="stat r"><b>${un.length}</b>Belum selesai bayar (${esc(rm(un.reduce((a,s) => a + (+s.total||0), 0)))})</div>`;
@@ -683,7 +684,7 @@ $('jSave').onclick = async () => {
   if (k.pts && !redC) return toast('Isi kod pelanggan untuk tebus mata');
   const o = {referral_code: refC || null, redeem_code: k.pts ? redC : null, points_redeemed: k.pts || 0, car_id:c.id, car_label:carLbl(c), customer:$('jCust').value.trim(), phone:$('jPhone').value.trim(), start_date:$('jStart').value, end_date:$('jEnd').value,
     days:k.d, rate:k.rate, extra:k.ex, discount:k.di, total:k.t, payment:$('jPay').value, method:$('jMethod').value, notes:$('jNotes').value.trim(),
-    delivery_fee:k.dl, runner_fee:k.rf, runner_name:$('jRunner').value.trim() || null, deposit:k.dp, deposit_status: k.dp > 0 ? 'dipegang' : 'tiada'};
+    delivery_fee:k.dl, runner_fee:k.rf, agent_fee:+$('jAgFee').value || 0, runner_name:$('jRunner').value.trim() || null, deposit:k.dp, deposit_status: k.dp > 0 ? 'dipegang' : 'tiada'};
   if (saleEdit) {
     const old = sales.find(x => x.id === saleEdit);
     if (old && +old.deposit === k.dp) delete o.deposit_status;
@@ -1515,7 +1516,7 @@ function openBlock(b, pre = {}){
   $('j_omode').value = b?.out_mode || 'base'; $('j_imode').value = b?.in_mode || 'base';
   $('j_oplace').value = b?.out_place ?? (car?.location || cfg.base_name || ''); $('j_iplace').value = b?.in_place ?? (car?.location || cfg.base_name || '');
   $('j_isame').checked = !b || ((b.in_place || '').trim().toLowerCase() === (b.out_place || '').trim().toLowerCase() && (b.out_mode === 'hantar') === (b.in_mode === 'ambil'));
-  $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd(); jSameApply(); pchipsRender($('jov'));
+  $('j_total').value = b?.total ?? ''; $('j_deposit').value = b?.deposit ?? ''; $('j_deliv').value = b?.delivery_fee ?? ''; $('j_runfee').value = b?.runner_fee ?? ''; $('j_agfee').value = b?.agent_fee ?? ''; $('j_runner').value = b?.runner_name || ''; jPlaceUpd(); jSameApply(); pchipsRender($('jov'));
   $('jInfo').textContent = b?.source === 'sheet' ? 'Diimport daripada Google Sheet.' : b?.source === 'whatsapp' ? 'Dicipta daripada mesej WhatsApp.' : '';
   $('jDel').classList.toggle('hide', !b); $('jErr').textContent = ''; jBlWarn(); jInvOpen(b); jStepInit(b); delete $('jbSave').dataset.force; $('jov').classList.remove('hide');
   $('jSale').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jPayB').classList.toggle('hide', !b || !payOn || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jDoc').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jRv').classList.toggle('hide', !b || /^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)); $('jSale').textContent = b?.sale_id ? '✓ Jualan sudah direkod' : '💰 Rekod jualan'; $('jSale').disabled = !!b?.sale_id;
@@ -1601,7 +1602,7 @@ $('jbSave').onclick = async () => {
   const v = id => $(id).value.trim(), n = id => $(id).value === '' ? null : +$(id).value;
   const o = { car_id: $('j_car').value, start_date: s, end_date: addDays(last, 1), note: v('j_note') || null,
     customer: v('j_customer') || null, phone: v('j_phone') || null, ic: v('j_ic') || null, start_time: v('j_stime') || null, end_time: v('j_etime') || null,
-    out_mode: $('j_omode').value, out_place: v('j_oplace') || null, in_mode: $('j_imode').value, in_place: v('j_iplace') || null, total: n('j_total'), deposit: n('j_deposit'), delivery_fee: n('j_deliv'), runner_fee: n('j_runfee'), runner_name: v('j_runner') || null };
+    out_mode: $('j_omode').value, out_place: v('j_oplace') || null, in_mode: $('j_imode').value, in_place: v('j_iplace') || null, total: n('j_total'), deposit: n('j_deposit'), delivery_fee: n('j_deliv'), runner_fee: n('j_runfee'), runner_name: v('j_runner') || null, agent_fee: n('j_agfee') };
   o.label = (v('j_label') || v('j_customer') || 'TEMPAHAN').toUpperCase().slice(0, 40);
   const cl = clashWith(o.car_id, o.start_date, o.end_date, jdEdit?.id);
   if (cl && !$('jbSave').dataset.force) { $('jErr').textContent = `Bertindih dengan "${cl.label}" — hari ambil & pulang dikira penuh (standby) (${fmtD(cl.s)} – ${fmtD(addDays(cl.e, -1))}). Tekan Simpan sekali lagi untuk simpan juga.`; $('jbSave').dataset.force = '1'; return; }
@@ -1632,7 +1633,7 @@ function saleFromBlock(b){
   const d = Math.max(1, blkSpan(b, b.start_date, b.end_date).days);
   if (b.total != null) { $('jRate').value = r2(b.total / d); $('jExtra').value = 0; $('jDisc').value = 0; }
   if ($('jMark')) $('jMark').checked = false;
-  $('jDeliv').value = +b.delivery_fee || 0; $('jDep').value = +b.deposit || 0; $('jRunFee').value = +b.runner_fee || 0;
+  $('jDeliv').value = +b.delivery_fee || 0; $('jDep').value = +b.deposit || 0; $('jRunFee').value = +b.runner_fee || 0; $('jAgFee').value = +b.agent_fee || 0;
   const rn = [...rMarks.values()].find(r => (r.job_key === 'jd-out-' + b.id || r.job_key === 'jd-in-' + b.id) && r.runner); $('jRunner').value = rn ? rn.runner : (b.runner_name || '');
   $('jNotes').value = [b.source === 'whatsapp' ? 'Job WhatsApp' : 'Jadual', b.label && b.label !== (b.customer || '').toUpperCase() ? 'Label: ' + b.label : '', b.deposit ? 'Deposit ' + rm(b.deposit) : '', b.note].filter(Boolean).join('. ');
   $('jNoteAuto').textContent = `Diisi daripada jadual (${b.label}, ${fmtD(b.start_date)} – ${fmtD(last)}). ${b.total == null ? 'Tiada jumlah dalam jadual — semak harga. ' : ''}Semak, kemudian Simpan.`;
@@ -2801,8 +2802,8 @@ function opsUtama(){
 function revRows(mo){
   // hasil sewa sebulan: jualan + job jadual yang belum jadi jualan (ada jumlah)
   const bsi = blockSaleIds(), R = [];
-  sales.filter(s => (s.start_date || '').startsWith(mo)).forEach(s => R.push({ car: s.car_id, total: +s.total || 0, label: (blocks.find(b => b.sale_id === s.id)?.label) || (bookings.find(b => b.sale_id === s.id)?.agent_name) || 'Klang Valley Car Rental', who: s.customer, phone: s.phone }));
-  blocks.filter(b => !b.sale_id && !b.no_sale && b.total != null && (b.start_date || '').startsWith(mo) && !/^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)).forEach(b => R.push({ car: b.car_id, total: +b.total || 0, label: b.label, who: b.customer, phone: b.phone }));
+  sales.filter(s => (s.start_date || '').startsWith(mo)).forEach(s => R.push({ car: s.car_id, total: +s.total || 0, fee: (+s.runner_fee || 0) - (+s.delivery_fee || 0) + (+s.agent_fee || 0), label: (blocks.find(b => b.sale_id === s.id)?.label) || (bookings.find(b => b.sale_id === s.id)?.agent_name) || 'Klang Valley Car Rental', who: s.customer, phone: s.phone }));
+  blocks.filter(b => !b.sale_id && !b.no_sale && b.total != null && (b.start_date || '').startsWith(mo) && !/^(OFF|BELUM MULA|SERVIS)$/i.test(b.label)).forEach(b => R.push({ car: b.car_id, total: +b.total || 0, fee: (+b.runner_fee || 0) - (+b.delivery_fee || 0) + (+b.agent_fee || 0), label: b.label, who: b.customer, phone: b.phone }));
   return R;
 }
 function daysRented(carId, mo){
@@ -2812,7 +2813,7 @@ function daysRented(carId, mo){
 }
 function carMonth(mo){
   const R = revRows(mo), E = exps.filter(x => (x.spent_on || '').startsWith(mo)), nd = new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate();
-  return cars.map(c => { const rev = r2(R.filter(r => r.car === c.id).reduce((a, r) => a + r.total, 0)), cost = r2(E.filter(x => x.car_id === c.id).reduce((a, x) => a + (+x.amount || 0), 0)), days = daysRented(c.id, mo);
+  return cars.map(c => { const rev = r2(R.filter(r => r.car === c.id).reduce((a, r) => a + r.total, 0)), cost = r2(E.filter(x => x.car_id === c.id).reduce((a, x) => a + (+x.amount || 0), 0) + Math.max(0, R.filter(r => r.car === c.id).reduce((a, r) => a + (r.fee || 0), 0))), days = daysRented(c.id, mo);
     return { c, rev, cost, net: r2(rev - cost), days, util: Math.round(days / nd * 100), n: R.filter(r => r.car === c.id).length }; });
 }
 $('ksMonth').value = today().slice(0, 7); $('ksMonth').addEventListener('input', renderKos);

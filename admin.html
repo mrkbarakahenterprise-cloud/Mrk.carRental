@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=202612271615">
+<link rel="stylesheet" href="css/admin.css?v=202612292134">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -712,10 +712,11 @@
     <div class="f hide" id="jPkgF"><label for="jPkg">Harga pakej (RM)</label><input id="jPkg" type="number" min="0" step="0.01" placeholder="cth 4500"><div class="small" id="jPkgInfo"></div></div>
     <div class="f"><label for="jExtra">Add-on / caj lain (RM)</label><input id="jExtra" type="number" min="0" step="0.01" value="0"></div>
     <div class="f"><label for="jDisc">Diskaun (RM)</label><input id="jDisc" type="number" min="0" step="0.01" value="0"></div>
-    <div class="full sale-sec">Penghantaran &amp; runner <span>(tidak dikira dalam hasil sewa)</span></div>
+    <div class="full sale-sec">Penghantaran, runner &amp; komisen ejen <span>(kos dalaman — tidak dipapar pada invois / perjanjian)</span></div>
     <div class="f"><label for="jDeliv">Caj hantar / ambil dikutip (RM)</label><input id="jDeliv" type="number" min="0" step="0.01" value="0"></div>
     <div class="f"><label for="jRunFee">Upah runner dibayar (RM)</label><input id="jRunFee" type="number" min="0" step="0.01" value="0"></div>
-    <div class="f full"><label for="jRunner">Nama runner</label><input id="jRunner" maxlength="60" list="rRunners"></div>
+    <div class="f"><label for="jRunner">Nama runner</label><input id="jRunner" maxlength="60" list="rRunners"></div>
+    <div class="f"><label for="jAgFee">Komisen ejen dibayar (RM) <span class="small">· dalaman</span></label><input id="jAgFee" type="number" min="0" step="0.01" value="0"></div>
     <div class="full sale-sec">Deposit keselamatan <span>(amanah — dipulang 7–14 hari bekerja)</span></div>
     <div class="f"><label for="jDep">Deposit diterima (RM)</label><input id="jDep" type="number" min="0" step="0.01" value="0"></div>
     <div class="f small" id="jDepInfo" style="align-self:end;color:var(--mute)"></div>
@@ -817,6 +818,7 @@
     <div class="f"><label for="j_deliv">Caj hantar / ambil (RM)</label><input id="j_deliv" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="j_runfee">Upah runner (RM)</label><input id="j_runfee" type="number" min="0" step="0.01"></div>
     <div class="f"><label for="j_runner">Nama runner</label><input id="j_runner" maxlength="60" list="rRunners"></div>
+    <div class="f"><label for="j_agfee">Komisen ejen (RM) <span class="small">· dalaman sahaja</span></label><input id="j_agfee" type="number" min="0" step="0.01" placeholder="Tidak dipapar kepada pelanggan"></div>
     <div class="f full"><label for="j_label">Label dalam jadual (ejen / staf / nama)</label><input id="j_label" class="caps" maxlength="40" list="jLabels" placeholder="Kosong = guna nama pelanggan"></div>
     <div class="f full"><label for="j_note">Nota untuk runner</label><input id="j_note" maxlength="300" placeholder="Cth: child seat, kutip baki RM200"></div>
     <div class="f full jinv" id="jInvBox">
@@ -1217,14 +1219,14 @@
 <div class="toast hide" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=202612271615"></script>
-<script src="js/common.js?v=202612271615"></script>
+<script src="js/config.js?v=202612292134"></script>
+<script src="js/common.js?v=202612292134"></script>
 <script src="js/vendor/pdf-lib.min.js"></script>
-<script src="js/agreement-pdf.js?v=202612271615"></script>
-<script src="js/idscan.js?v=202612271615"></script>
-<script src="js/waparse.js?v=202612271615"></script>
-<script src="js/admin.js?v=202612271615"></script>
-<script src="js/blur.js?v=202612271615"></script>
-<script src="js/staf-app.js?v=202612271615"></script>
+<script src="js/agreement-pdf.js?v=202612292134"></script>
+<script src="js/idscan.js?v=202612292134"></script>
+<script src="js/waparse.js?v=202612292134"></script>
+<script src="js/admin.js?v=202612292134"></script>
+<script src="js/blur.js?v=202612292134"></script>
+<script src="js/staf-app.js?v=202612292134"></script>
 </body>
 </html>

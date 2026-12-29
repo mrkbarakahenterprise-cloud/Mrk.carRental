@@ -1501,3 +1501,4 @@ end $function$;
 -- Trigger zz_push_owner pada car_blocks INSERT → push_owner_order(): notifikasi "Order baru: <plat>" kepada pemilik kereta (fleet_owners.user_id), tanpa maklumat peribadi pelanggan.
 -- push_owner_test() untuk butang Uji di portal rakan. Portal rakan: rakan.webmanifest + sw-rakan.js (skop owner.html).
 -- 2026-12-28: push_owner_order guna start_time/end_time sebagai teks (to_char(text) menyebabkan ralat simpan Jadual). Semua trigger push (push_events, push_outside_job, push_owner_order) kini dibalut exception: kegagalan notifikasi tidak lagi menghalang simpanan.
+-- 2026-12-29: car_blocks.agent_fee & sales.agent_fee — komisen ejen (kos dalaman). Tidak dipapar pada invois/perjanjian. Jualan: stat 'Komisen ejen dibayar' & 'Bersih selepas runner & komisen'. Kos kereta (carMonth) tolak runner bersih + komisen.
