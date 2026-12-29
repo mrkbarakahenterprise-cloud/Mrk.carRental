@@ -124,7 +124,7 @@ $('lGoogle').onclick = async () => {
 
 /* ---------- Navigasi ---------- */
 function route(){
-  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis', trip:'pTrip', sejarah:'pLog', luar:'pLuar'}; if (isOwner) P.staf = 'pStaf';
+  const P = {utama:'pUtama', tempahan:'pBook', kereta:'pArmada', jualan:'pJualan', mileage:'pMil', fleet:'pFleet', ejen:'pEjen', perjanjian:'pAgr', jadual:'pJadual', affiliate:'pAff', serah:'pSerah', kos:'pKos', laporan:'pLaporan', pelanggan:'pPelanggan', insiden:'pInsiden', tetapan:'pTetapan', dokumen:'pDokumen', ulasan:'pUlasan', runner:'pRunner', prestasi:'pPrestasi', gps:'pGps', pembekal:'pSupply', statistik:'pStats', kod:'pPromo', notis:'pNotis', trip:'pTrip', sejarah:'pLog', luar:'pLuar', senaraiharga:'pHarga'}; if (isOwner) P.staf = 'pStaf';
   let h = location.hash.slice(1); if (!P[h]) h = 'utama';
   $('pStaf').classList.add('hide');
   Object.entries(P).forEach(([k,id]) => $(id).classList.toggle('hide', k !== h));
@@ -1119,7 +1119,7 @@ function renderHariIni(){
 /* ---------- Menu "Lagi" (telefon) ---------- */
 function buildMore(){
   const IC = { '#perjanjian':'📝', '#runner':'🚚', '#serah':'📸', '#dokumen':'🧾', '#kod':'🏷️', '#statistik':'📊', '#pembekal':'🔎', '#gps':'📍', '#prestasi':'📈', '#kos':'🔧', '#laporan':'📑',
-    '#pelanggan':'👥', '#ulasan':'⭐', '#trip':'🧑‍✈️', '#luar':'🤝', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#sejarah':'📜', '#senarai-hitam':'⛔', '#hitam':'⛔' };
+    '#pelanggan':'👥', '#ulasan':'⭐', '#trip':'🧑‍✈️', '#luar':'🤝', '#senaraiharga':'💲', '#insiden':'⚠️', '#kereta':'🚗', '#mileage':'⏱️', '#fleet':'🏢', '#ejen':'🤝', '#affiliate':'🎁', '#tetapan':'⚙️', '#staf':'🧑‍💼', '#sejarah':'📜', '#senarai-hitam':'⛔', '#hitam':'⛔' };
   const els = [...document.querySelectorAll('#nav .m-more')].filter(el => !el.classList.contains('hide'));
   let html = '<div class="mg-head"><b>Lagi</b><span>Semua alat, dikumpul ikut tugas</span></div>', open = false, foot = [];
   els.forEach(el => {
@@ -1170,7 +1170,7 @@ const agLink = a => new URL('agent.html?k=' + a.token, location.href).href;
 async function loadAgents(){
   const [a, p, d] = await Promise.all([sb.from('agents').select('*').order('created_at', {ascending:true}), sb.from('car_agent_prices').select('*'), sb.from('agent_settings').select('*').eq('id', 1).maybeSingle()]);
   if (a.error) { console.warn(a.error.message); return; }
-  agents = a.data || []; agPrices = p.data || []; agDefault = d.data ? +d.data.default_pct : 10;
+  agents = a.data || []; agPrices = p.data || []; agDefault = d.data ? +d.data.default_pct : 10; if (location.hash === '#senaraiharga') setTimeout(() => { try { renderHarga(); } catch (e) {} }, 0);
   const pend = agents.filter(x => x.user_id && !x.approved_at && x.active).length;
   $('egBadge').textContent = pend; $('egBadge').classList.toggle('hide', !pend); updateMoreBadge();
   renderAgents(); renderAgentPrices();
@@ -1252,6 +1252,31 @@ $('egForm').addEventListener('submit', async e => {
   const { error } = await sb.from('agent_settings').update({ default_pct: Math.min(90, Math.max(0, +$('egPct').value || 0)) }).eq('id', 1);
   toast(error ? 'Gagal simpan' : 'Diskaun ejen lalai disimpan'); if (!error) loadAgents();
 });
+
+/* ---------- Senarai harga (rujukan pantas, baca sahaja) ---------- */
+function shRows(){
+  const q = ($('shQ').value || '').trim().toLowerCase(), cat = $('shCat').value, so = $('shSort').value, t = today();
+  const busy = new Set((typeof blocks !== 'undefined' ? blocks : []).filter(b => b.start_date <= t && b.end_date > t).map(b => b.car_id));
+  let L = cars.filter(c => c.status !== 'tidak aktif' && (!cat || c.category === cat) && (!q || `${c.brand} ${c.name} ${c.plate} ${c.location || ''}`.toLowerCase().includes(q)) && (!$('shFree').checked || !busy.has(c.id)));
+  const ag = c => { const p = agPrices.find(x => x.car_id === c.id); return p ? { v: +p.price, auto: false } : { v: r2(+c.price * (1 - agDefault / 100)), auto: true }; };
+  L = L.map(c => ({ c, d: +c.price || 0, w: +c.price_week || 0, m: +c.price_month || 0, a: ag(c), busy: busy.has(c.id) }));
+  const cmp = { nama: (x, y) => byName(x.c, y.c), murah: (x, y) => x.d - y.d, mahal: (x, y) => y.d - x.d, lokasi: (x, y) => (x.c.location || '').localeCompare(y.c.location || '') || byName(x.c, y.c) }[so];
+  return L.sort(cmp);
+}
+function renderHarga(){
+  if (!$('shBody')) return;
+  if ($('shCat').options.length < 2) $('shCat').innerHTML += [...new Set(cars.map(c => c.category).filter(Boolean))].sort().map(c => `<option>${esc(c)}</option>`).join('');
+  const L = shRows(), f = (v, est) => v ? esc(rm(v)) : `<span class="small">≈ ${esc(rm(est))}</span>`;
+  $('shBody').innerHTML = L.length ? L.map(x => `<tr><td data-l="Kereta"><b>${esc(x.c.brand)} ${esc(x.c.name)}</b><div class="small">${esc(x.c.plate)}${x.c.location ? ' · 📍 ' + esc(x.c.location) : ''}${x.busy ? ' · <span style="color:#dc2626">disewa hari ini</span>' : ' · <span style="color:#16a34a">kosong hari ini</span>'}</div></td>
+    <td class="num" data-l="Sehari"><b>${esc(rm(x.d))}</b></td><td class="num" data-l="Seminggu">${f(x.w, x.d * 7)}</td><td class="num" data-l="Sebulan">${f(x.m, x.d * 30)}</td>
+    <td class="num sh-ag" data-l="Ejen / hari">${esc(rm(x.a.v))}${x.a.auto ? '*' : ''}</td><td class="num" data-l="Deposit">${x.c.deposit != null ? esc(rm(x.c.deposit)) : '—'}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">Tiada kereta sepadan.</td></tr>';
+}
+['shQ', 'shCat', 'shSort', 'shFree'].forEach(i => $(i).addEventListener(i === 'shQ' ? 'input' : 'change', renderHarga));
+$('shCopy').onclick = async () => {
+  const L = shRows(), txt = ['*Senarai harga kereta — ' + (cfg.name || 'Klang Valley Car Rental') + '*', ''].concat(L.map(x => `🚗 *${x.c.brand} ${x.c.name}* (${x.c.plate})${x.c.location ? ' · ' + x.c.location : ''}\n   Sehari ${rm(x.d)} · Seminggu ${rm(x.w || x.d * 7)}${x.w ? '' : '≈'} · Sebulan ${rm(x.m || x.d * 30)}${x.m ? '' : '≈'}\n   Ejen ${rm(x.a.v)}/hari · Deposit ${x.c.deposit != null ? rm(x.c.deposit) : '-'}`)).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Senarai harga disalin (dalaman — ada harga ejen)'); } catch (e) { prompt('Salin:', txt); }
+};
 
 /* ---------- Harga pakej mingguan & bulanan (jadual pantas) ---------- */
 function renderPackages(){
@@ -2292,7 +2317,7 @@ function onPage(h){
   if (h === 'notis') setTimeout(() => { try { PUSH.state(); } catch (e) {} }, 0);
   if (h === 'runner') { const q = new URLSearchParams(location.search); rDay = q.get('rday') === '1' ? 1 : 0; if (q.has('rday')) { q.delete('rday'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } $('rDate').value = ''; renderRunner(); }
   if (h === 'serah') renderSerah(); if (h === 'kos') renderKos(); if (h === 'laporan') renderLaporan();
-  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips(); if (h === 'luar') renderLuar();
+  if (h === 'pelanggan') renderPelanggan(); if (h === 'insiden') renderInsiden(); if (h === 'dokumen') renderDocs(); if (h === 'ulasan') renderReviews(); if (h === 'prestasi') renderPrestasi(); if (h === 'gps') renderGpsPage(); if (h === 'pembekal') renderSupply(); if (h === 'statistik') loadStats(); if (h === 'kod') renderPromo(); if (h === 'notis') renderNotis(); if (h === 'trip') renderTrips(); if (h === 'luar') renderLuar(); if (h === 'senaraiharga') renderHarga();
 }
 
 /* ---------- Senarai hitam ---------- */
