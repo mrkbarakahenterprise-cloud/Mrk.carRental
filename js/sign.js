@@ -33,7 +33,8 @@ function render(){
     + line('Caj sewa', K.charges) + line('Caj hantar & ambil', K.delivery) + line('Lanjutan jam', K.extend) + line('CDW', K.cdw)
     + line(K.extra1_label || 'Lain-lain', K.extra1) + line(K.extra2_label || 'Lain-lain', K.extra2)
     + line('Jumlah', K.total ?? agrTotal(K), 'tot') + (K.deposit ? `<div class="row dep"><span>Deposit keselamatan (dipulangkan)</span><b>${esc(rm(K.deposit))}</b></div>` : '');
-  if (!A.ready) $('sgPay').innerHTML = pend('Akan diisi oleh syarikat');
+  if (K.no_price && !(+K.charges > 0)) $('sgPay').innerHTML = (K.days ? `<div class="row"><span>Tempoh</span><b>${esc(K.days)} hari</b></div>` : '') + '<p class="small">Harga sewa dan deposit seperti yang dipersetujui dengan ejen.</p>';
+  else if (!A.ready) $('sgPay').innerHTML = pend('Akan diisi oleh syarikat');
   $('sgRemWrap').classList.toggle('hide', !A.remarks); $('sgRem').textContent = A.remarks || '';
   $('sgTerms').innerHTML = AGR_TERMS.map(s => `<h3>${esc(s.h)}</h3><ol>${s.items.map(([n, t]) => `<li value="${n}">${esc(t)}</li>`).join('')}</ol>`).join('');
   const self = A.self_fill && !signed, need = self && (!selfDone() || editing);

@@ -1502,3 +1502,9 @@ end $function$;
 -- push_owner_test() untuk butang Uji di portal rakan. Portal rakan: rakan.webmanifest + sw-rakan.js (skop owner.html).
 -- 2026-12-28: push_owner_order guna start_time/end_time sebagai teks (to_char(text) menyebabkan ralat simpan Jadual). Semua trigger push (push_events, push_outside_job, push_owner_order) kini dibalut exception: kegagalan notifikasi tidak lagi menghalang simpanan.
 -- 2026-12-29: car_blocks.agent_fee & sales.agent_fee — komisen ejen (kos dalaman). Tidak dipapar pada invois/perjanjian. Jualan: stat 'Komisen ejen dibayar' & 'Bersih selepas runner & komisen'. Kos kereta (carMonth) tolak runner bersih + komisen.
+
+-- 2026-12-31: job ejen tanpa harga — calc.no_price = true membolehkan perjanjian ditandatangan tanpa caj sewa
+create or replace function public.agreement_ready(a agreements) returns boolean language sql immutable as $$
+  select coalesce(a.vehicle->>'plate','') <> '' and coalesce(a.pickup->>'date','') <> ''
+     and (coalesce(nullif(a.calc->>'charges','')::numeric, 0) > 0 or coalesce((a.calc->>'no_price')::boolean, false))
+$$;
